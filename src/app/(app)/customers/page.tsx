@@ -24,7 +24,7 @@ function Slab({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col justify-between gap-1.5 rounded-[18px] bg-white px-6 py-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+    <div className="kpi-slab flex min-w-0 flex-col justify-between gap-1.5 rounded-[18px] bg-white px-6 py-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
       <span className="text-[15px] font-medium text-ink3">{label}</span>
       <span className="whitespace-nowrap text-[30px] font-bold leading-none [@media(max-height:840px)]:text-[25px]">{children}</span>
       {note ? <span className="text-[14px] leading-snug text-ink3">{note}</span> : null}
@@ -229,7 +229,7 @@ export default async function CustomersPage({
                 <Count value={openCustody.length} digits={digits} />
               </span>
             </div>
-            <div className="min-h-0 flex-1 overflow-auto">
+            <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-auto">
               <table className="tbl min-w-[820px] [&_td]:!px-3 [&_td]:!py-2.5 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-6 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-6">
                 <thead>
                   <tr className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-white">
@@ -360,7 +360,7 @@ export default async function CustomersPage({
                 <Count value={customers.length} digits={digits} />
               </span>
             </div>
-            <div className="min-h-0 flex-1 overflow-auto">
+            <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-auto">
               <table className="tbl min-w-[720px] [&_td]:!px-3 [&_td]:!py-2.5 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-6 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-6">
                 <thead>
                   <tr className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-white">

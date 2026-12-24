@@ -173,6 +173,7 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
     if (palette) paletteRef.current?.focus();
   }, [palette]);
 
+  const pageTitle = pathname === "/" ? "حالة المحل" : pathname.startsWith("/pos") ? m.nav.pos : pathname.startsWith("/inventory") ? m.nav.inventory : pathname.startsWith("/customers") ? m.nav.customers : pathname.startsWith("/workshops") ? m.nav.workshops : pathname.startsWith("/closing") ? m.nav.closing : pathname.startsWith("/settings") ? "الإعدادات" : pathname.startsWith("/board") ? "شاشة الأسعار" : pathname.startsWith("/system") ? "النظام" : m.appName;
   const items = useMemo(() => NAV.filter((n) => (n.roles as readonly string[]).includes(role)), [role]);
   const line = board?.lines.find((l) => l.karat === karat) ?? null;
   const boardAgeMs = board ? now - new Date(board.createdAt).getTime() : Number.POSITIVE_INFINITY;
@@ -216,13 +217,11 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
       <div className="shell-main">
         {/* ── الشريط العلوي: شعار + فلاتر + بحث ── */}
         <header className="topbar no-print">
-          <Link href={home} className="flex shrink-0 items-baseline gap-2 text-ink no-underline">
-            <span className="text-[20px] font-bold leading-none">
-              {m.appName}
-              <span className="text-primary">.</span>
-            </span>
-            
+          <Link href={home} className="brand-mark" aria-label={m.appName}>
+            <Scale size={21} strokeWidth={2.1} aria-hidden />
           </Link>
+          <h1 className="topbar-title">{pageTitle}</h1>
+          <span className="topbar-shop">{shopName}</span>
 
           <span className="filter ms-6">
             {m.common.karat}

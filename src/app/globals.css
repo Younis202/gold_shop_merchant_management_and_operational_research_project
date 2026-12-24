@@ -1176,3 +1176,164 @@ table.tbl tfoot td{border-top:0!important;background:#f7f7f5}
 .icon-btn,.filter select,.filter .filter-tile{box-shadow:none!important;border:0!important}
 .rail a,.rail button{box-shadow:none!important}
 h1,h2{letter-spacing:0}
+
+/* ══ v26 — clipping/voids fix only (docs/research/26). v25 language
+   preserved: borderless, tone/gutter separation, radial dock.
+   1) Dock lane: content ends above the dock, never under it.
+   2) Rail tile wide enough for «الورش والموردين» on one line.
+   3) Internal scrollers: visible thin scrollbar + row snap; long
+      lists fade at the cut edge instead of slicing a row/number.
+   4) Names: one line, ellipsis + title; sublines may wrap.
+   5) POS empty invoice: designed state + anchored breakdown;
+      disabled pay is a designed state, not washed-out. */
+.topbar{height:54px;margin:10px 24px 0;padding-block:8px}
+main.sys-main{padding:12px 24px 86px!important}
+main.sys-main>*{gap:12px}
+.org-head,.pos-head{padding:11px 20px}
+.org-head h1,.pos-head h1{font-size:25px}
+.kpi-slab{padding:12px 16px!important}
+section.module:not(.\!p-0),details.module:not(.\!p-0){padding:16px 20px!important}
+aside.module{padding:18px!important}
+@media(min-width:761px){
+  .sys-shell{grid-template-columns:126px minmax(0,1fr)}
+  .rail{padding:14px 10px}
+  .rail a,.rail button{width:106px;height:64px;padding-inline:4px}
+  .rail a span,.rail button span{font-size:12px;line-height:1.35}
+}
+@media(max-width:900px){
+  .sys-shell{grid-template-columns:76px minmax(0,1fr)}
+  .rail a,.rail button{width:56px;height:56px}
+}
+@media(max-width:760px){
+  main.sys-main{padding:12px 12px 154px!important}
+  .topbar{margin:10px 12px 0}
+}
+/* tables: whole rows, one-line names */
+table.tbl td{padding:10px}
+table.tbl th{padding:8px 10px}
+table.tbl td span.block{white-space:normal}
+.tbl-fixed{table-layout:fixed}
+.cell-name-text{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl-scroll,.pos-scroll{scrollbar-width:thin;scrollbar-color:#c6c6c0 transparent;
+  scroll-snap-type:y proximity;scroll-padding-top:42px;overscroll-behavior:contain}
+.tbl-scroll::-webkit-scrollbar,.pos-scroll::-webkit-scrollbar{width:8px;height:8px}
+.tbl-scroll::-webkit-scrollbar-thumb,.pos-scroll::-webkit-scrollbar-thumb{
+  background:#c6c6c0;border-radius:99px;border:2px solid #fff}
+.tbl-scroll::-webkit-scrollbar-track,.pos-scroll::-webkit-scrollbar-track{background:transparent}
+.tbl-scroll tbody tr,.tbl-scroll li,.pos-scroll tbody tr{scroll-snap-align:start}
+.tbl-scroll--fade,.pos-scroll{
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent 100%)}
+.tbl-scroll--foot{scroll-padding-bottom:58px}
+/* POS: compact designed empty state, actions wrap inside panel */
+.pos-panel .pos-scroll{display:flex;flex-direction:column}
+.pos-panel .pos-scroll>*{flex-shrink:0}
+.pos-empty-state{margin:auto;display:flex;flex-direction:column;align-items:center;
+  gap:6px;padding:28px 20px;text-align:center}
+.pos-empty-tile{display:grid;place-items:center;width:64px;height:64px;border-radius:16px;
+  background:#f3f3f1;color:#111;margin-bottom:6px}
+.pos-empty-title{font-size:19px;font-weight:700;color:#111}
+.pos-empty-note{font-size:15px;color:var(--ink3)}
+.pos-actions{flex-wrap:wrap;row-gap:8px}
+.pos-table td{padding-block:9px}
+.pos-piece-tile{width:40px;height:40px}
+/* disabled primary = designed quiet state, readable label */
+.btn-primary:disabled{background:#e7e7e2;color:#6d6d68;opacity:1;box-shadow:none;cursor:not-allowed}
+.pos-pay:disabled{background:#e7e7e2;color:#6d6d68}
+/* short screens (1366×768): same layout, tighter rhythm so bottom
+   modules fit whole above the dock lane */
+@media(max-height:840px){
+  .topbar{height:48px;margin-top:8px}
+  main.sys-main{padding:10px 24px 82px!important}
+  .org-head,.pos-head{padding:9px 18px}
+  .org-head h1,.pos-head h1{font-size:23px}
+  .kpi-slab{padding:10px 14px!important}
+  section.module:not(.\!p-0),details.module:not(.\!p-0){padding:13px 18px!important}
+  table.tbl td{padding:8px 10px}
+  .pos-panel-head{padding:13px 18px 8px}
+  .pos-actions{padding:9px 18px}
+  .pos-paystrip{padding:11px 18px 13px;gap:8px}
+  .pos-tenders input{height:42px}
+  .pos-pay{min-height:50px}
+  .pos-empty-state{padding:18px}
+  .pos-empty-tile{width:52px;height:52px;border-radius:13px}
+}
+
+.tbl-fixed td span.block{font-size:12.5px;line-height:1.5}
+
+/* ══ v27 — إعادة بناء من جوه المكونات (يونس: شريطين بيض إهدار،
+   نصوص سايحة على خلفية مش منتج). شريط واحد مدمج: عنوان الصفحة
+   + المحل + سعر العيار + بحث. الصفوف وحدات مصممة بدرجة لون،
+   البطاقة لها بنية داخلية، لا حدود رمادية. ══ */
+.topbar{height:56px;margin:12px 24px 0;padding:8px 14px;gap:14px;background:#fff;border-radius:14px;
+ box-shadow:0 1px 2px rgba(35,38,43,.04),0 12px 32px rgba(35,38,43,.05)}
+.brand-mark{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;
+ background:#14171b;color:#fff;text-decoration:none;flex-shrink:0}
+.topbar-title{font-size:22px;font-weight:600;line-height:1;white-space:nowrap}
+.topbar-shop{font-size:14px;color:#8b9096;white-space:nowrap;padding-inline-start:14px;
+ box-shadow:inset 1px 0 0 #efede8}
+.topbar .filter{margin-inline-start:auto;background:#f5f5f3;border-radius:11px;padding:7px 12px}
+.topbar .filter+.filter{margin-inline-start:0}
+.topbar .filter select{background:transparent;box-shadow:none;padding:2px 4px;font-weight:600}
+.topbar .icon-btn{width:40px;height:40px;border-radius:11px;background:#f5f5f3}
+main.sys-main{padding:12px 24px 84px!important}
+/* هيدر الصفحة لم يعد شريطًا: الأكشن والملحوظة فقط، العنوان في الشريط المدمج */
+.org-head,.pos-head{background:transparent!important;box-shadow:none!important;
+ padding:0 2px!important;min-height:0;align-items:center}
+.org-head h1,.pos-head h1{display:none}
+.org-head .org-sub,.pos-head .org-sub{font-size:14.5px;color:#8b9096}
+.org-page,.pos-screen{gap:12px}
+/* صفوف الجداول: وحدة مصممة لكل صف بدرجة لون وفجوة، لا نص سايح */
+table.tbl,.org-table,.pos-table{border-collapse:separate!important;border-spacing:0 5px}
+table.tbl th,.org-table th,.pos-table th{background:transparent!important;padding:4px 12px 2px;
+ font-size:13.5px;color:#9a9a94}
+table.tbl td,.org-table td,.pos-table td{background:#fbfbfa;padding:11px 12px;vertical-align:middle}
+table.tbl td:first-child,.org-table td:first-child,.pos-table td:first-child{border-start-start-radius:10px;border-end-start-radius:10px}
+table.tbl td:last-child,.org-table td:last-child,.pos-table td:last-child{border-start-end-radius:10px;border-end-end-radius:10px}
+table.tbl tbody tr:hover td,.org-table tbody tr:hover td,.pos-table tbody tr:hover td{background:#f2f5f2}
+table.tbl tfoot td{background:#eef3ee;font-weight:600}
+/* بطاقات KPI: بنية داخلية — ليبل، قيمة، ملحوظة، أيقونة بلاطة */
+.kpi,.org-kpi{border-radius:14px!important;min-height:96px;padding:16px 18px;
+ box-shadow:0 1px 2px rgba(35,38,43,.03),0 10px 28px rgba(35,38,43,.04)!important}
+.kpi .kpi-icon,.org-kpi .kpi-icon{background:#f3f3f1;border-radius:11px}
+/* الموديولات: رأس مصمم بعدّاد درجة لون */
+.module,.org-panel,.pos-panel{border-radius:14px!important;
+ box-shadow:0 1px 2px rgba(35,38,43,.03),0 10px 28px rgba(35,38,43,.04)!important}
+.org-count,.ds-count{background:#f3f3f1;border-radius:99px;padding:2px 10px;font-size:13.5px}
+.org-row{background:#fbfbfa;border-radius:10px;padding:12px 14px;margin-bottom:5px}
+.field,select.field,input.field{background:#f5f5f3;border-radius:10px}
+.btn-primary{border-radius:11px}.btn-ghost{border-radius:11px;background:#f5f5f3}
+.dock-core{width:52px;height:52px}
+@media(max-height:840px){.topbar{height:50px;margin-top:8px}.topbar-title{font-size:20px}
+ .kpi,.org-kpi{min-height:84px}table.tbl td,.org-table td,.pos-table td{padding:8px 11px}}
+@media(max-width:900px){.topbar-shop{display:none}}
+
+/* v26 clipping continuation (after v27 layer): affordance without
+   snap for form/page scrollers; short-screen centre/balance fit. */
+.scroll-afford{scrollbar-width:thin;scrollbar-color:#c6c6c0 transparent;overscroll-behavior:contain;
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent 100%)}
+.scroll-afford::-webkit-scrollbar{width:8px;height:8px}
+.scroll-afford::-webkit-scrollbar-thumb{background:#c6c6c0;border-radius:99px;border:2px solid #fff}
+.scroll-afford::-webkit-scrollbar-track{background:transparent}
+@media(max-height:840px){
+  /* dashboard centre module: whole numbers, formula inside panel */
+  section.module dl{margin-top:10px!important;gap:12px}
+  section.module dl dd{font-size:17px!important}
+  .kpi-slab p{margin-top:4px}
+  /* workshops balance: both rows whole at 768 */
+  .tbl-fixed td{padding-block:7px!important}
+  .tbl-fixed td span.block{line-height:1.4}
+  /* POS empty state fits its scroll area at 768 */
+  .pos-empty-state{padding:10px;gap:3px}
+  .pos-empty-tile{width:44px;height:44px;border-radius:12px;margin-bottom:2px}
+  .pos-empty-title{font-size:17px}
+}
+@media(max-height:840px){
+  main.sys-main{padding-top:8px!important;padding-bottom:78px!important}
+  .org-head .btn-primary{min-height:38px}
+  .kpi-slab p{font-size:23px!important;line-height:1.2}
+  .kpi-slab h2,.kpi-slab>span:first-child{font-size:14px}
+  section.module>div:first-child{margin-bottom:8px}
+  section.module details{margin-top:4px;padding-top:4px}
+}

@@ -193,7 +193,7 @@ export default async function SettingsPage() {
         <section className={`${panel} flex min-h-0 flex-1 flex-col`} aria-label={m.settings.params}>
           <PanelHead title={m.settings.params} sub={m.settings.paramsNote} />
           <form action={updateSettingsAction} className="flex min-h-0 flex-1 flex-col">
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+            <div className="scroll-afford min-h-0 flex-1 overflow-y-auto px-6 py-4">
               <GroupTitle>{m.nav.dashboard}</GroupTitle>
               <RuleRow label={m.settings.shopName}>
                 <input name="shopName" className="field !min-h-11 !w-[168px] shrink-0 text-[17px] font-semibold max-sm:w-[150px]" defaultValue={settings.shopName} />
@@ -258,7 +258,7 @@ export default async function SettingsPage() {
 
           <section className={`${panel} flex h-[224px] shrink-0 flex-col`} aria-label={m.settings.example}>
             <PanelHead title={m.settings.example} sub={m.settings.exampleText} />
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-3">
+            <div className="scroll-afford min-h-0 flex-1 overflow-y-auto px-6 py-3">
               <div className="grid grid-cols-2 gap-x-6">
               {[
                 { label: m.common.metalValue, value: example.metalPiasters },
@@ -301,7 +301,7 @@ export default async function SettingsPage() {
                 </span>
               }
             />
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-2">
+            <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-y-auto px-6 py-2">
               {sessions.length ? (
                 <table className="tbl [&_td]:!px-0 [&_td]:!py-2.5 [&_th]:!bg-white [&_th]:!px-0 [&_th]:!py-2">
                   <thead>

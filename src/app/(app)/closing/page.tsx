@@ -61,7 +61,7 @@ function shortSummary(summary: string, actorName: string | null, digits: DigitSt
 
 const panel = "rounded-[18px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
 const tblCls =
-  "tbl [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:!bg-white [&_th]:!px-4 [&_th]:!py-2.5 [&_th]:!font-semibold [&_td]:!px-4 [&_td]:!py-2.5";
+  "tbl [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:!bg-white [&_th]:!px-2 [&_th]:!py-2.5 [&_th]:!font-semibold [&_td]:!px-2 [&_td]:!py-2.5";
 
 export default async function ClosingPage({
   searchParams,

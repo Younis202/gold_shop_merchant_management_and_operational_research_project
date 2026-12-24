@@ -82,7 +82,7 @@ export default function SystemPage() {
           ))}
         </nav>
 
-        <div className="min-h-0 overflow-y-auto rounded-[18px] bg-white px-7 py-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:px-9">
+        <div className="scroll-afford min-h-0 overflow-y-auto rounded-[18px] bg-white px-7 py-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:px-9">
           <Section
             id="tokens"
             title="الألوان"

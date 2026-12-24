@@ -479,7 +479,11 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
           <div className="pos-panel-head"><h2>{m.pos.invoice}</h2></div>
           <div className="pos-scroll">
             {selected.length === 0 && scrap.length === 0 ? (
-              <p className="pos-empty">{m.pos.emptyTicket} — {m.pos.scanNote}</p>
+              <div className="pos-empty-state">
+                <span className="pos-empty-tile" aria-hidden><ReceiptText size={30} strokeWidth={1.7} /></span>
+                <p className="pos-empty-title">{m.pos.emptyTicket}</p>
+                <p className="pos-empty-note">{m.pos.scanNote}</p>
+              </div>
             ) : null}
             {selected.length > 0 ? (
               <table className="pos-table">
@@ -578,7 +582,7 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
           </div>
 
           <div className="pos-paystrip">
-            {hasLines ? (
+            {(
               <table className="pos-table pos-breakdown" aria-label={m.common.details}>
                 <tbody>
                   {selected.length > 0 ? (<>
@@ -595,7 +599,7 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
                   </tr>
                 </tbody>
               </table>
-            ) : null}
+            )}
             <div className="pos-tenders">
               {TENDERS.map((t) => (
                 <div key={t.method}>

@@ -23,7 +23,7 @@ function statusClass(status: string): string {
 /** لوح ملخص أبيض سادة: عنوان صغير فوق ورقم كبير تحت — من غير أيقونة ولا باستيل. */
 function Slab({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col justify-between gap-2 rounded-[18px] bg-white px-6 py-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+    <div className="kpi-slab flex min-w-0 flex-col justify-between gap-2 rounded-[18px] bg-white px-6 py-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
       <span className="text-[15px] font-medium text-ink3">{label}</span>
       <span className="whitespace-nowrap text-[30px] font-bold leading-none [@media(max-height:840px)]:text-[25px]">{children}</span>
     </div>
@@ -218,7 +218,7 @@ export default async function InventoryPage({
             </form>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-auto">
+          <div className="tbl-scroll tbl-scroll--foot min-h-0 flex-1 overflow-auto">
             <table className="tbl min-w-[640px] [&_td]:!px-2 [&_td]:!py-2.5 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-6 [&_th]:!px-2 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-6">
               <thead>
                 <tr className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-white">
@@ -357,7 +357,7 @@ export default async function InventoryPage({
             {deadCount === 0 ? (
               <p className="px-6 pb-5 text-[15px] font-semibold text-primary-dark">{m.common.allGood}</p>
             ) : (
-              <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto px-6 pb-2">
+              <ul className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 divide-y divide-line overflow-y-auto px-6 pb-2">
                 {deadPieces.map(({ piece, assessment }) => (
                   <li key={piece.id} className="flex items-center gap-3 py-2.5">
                     <span className="min-w-0 flex-1">

@@ -124,7 +124,7 @@ export function UsersPanel({
       {notice ? <Banner tone="green">{notice}</Banner> : null}
       {error ? <Banner tone="warn">{error}</Banner> : null}
 
-      <ul className="min-h-0 flex-1 divide-y divide-[#f0f0f0] overflow-y-auto px-6">
+      <ul className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 divide-y divide-[#f0f0f0] overflow-y-auto px-6">
         {users.map((u) => {
           const isSelf = u.id === currentUserId;
           const isLastOwner = u.role === "OWNER" && u.active && activeOwners <= 1;
@@ -197,7 +197,7 @@ export function UsersPanel({
 
       <details className="group shrink-0 border-t border-[#f0f0f0]">
         <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-3 px-6 text-[16px] font-bold transition-colors duration-150 hover:bg-[#fafafa] [&::-webkit-details-marker]:hidden">
-          {m.settings.addUser}
+          <span className="shrink-0 whitespace-nowrap">{m.settings.addUser}</span>
           <span className="min-w-0 truncate text-[14px] font-medium text-ink3">{m.settings.addUserNote}</span>
           <span aria-hidden className="ms-auto shrink-0 text-ink3 transition-transform duration-150 group-open:rotate-180">
             ▾

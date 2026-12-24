@@ -344,7 +344,7 @@ export function ClosingSideTabs({
           );
         })}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto" role="tabpanel">
+      <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-y-auto" role="tabpanel">
         {current?.content}
       </div>
     </section>

@@ -23,7 +23,7 @@ function SummarySlab({
   children: React.ReactNode;
 }) {
   return (
-    <section className="min-w-0 rounded-[18px] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+    <section className="kpi-slab min-w-0 rounded-[18px] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
       <h2 className="text-[15px] font-medium text-[#737373]">{label}</h2>
       <p className={`mt-1.5 text-[26px] font-bold leading-tight text-[#111] ${valueClassName}`}>{children}</p>
       <p className="mt-1 min-h-[18px] text-[13px] text-[#737373]">{note}</p>
@@ -139,13 +139,14 @@ export default async function WorkshopsPage() {
       <div className="grid min-h-0 flex-1 gap-3.5 lg:grid-cols-[minmax(0,1.7fr)_minmax(320px,0.8fr)]">
         {/* ── الأرصدة وكشف الحركات ── */}
         <div className="flex min-h-0 min-w-0 flex-col gap-3.5">
-          <section className="module flex min-h-0 flex-[1.2] flex-col !px-6 !py-5">
+          <section className="module flex min-h-0 flex-[1.5] flex-col !px-6 !py-5">
             <ModuleHead title={m.common.balance} count={balances.length} digits={digits} />
             {ledger.length === 0 ? (
               <p className="py-2 text-[15px] text-[#737373]">{m.common.empty}</p>
             ) : (
-              <div className="min-h-0 flex-1 overflow-auto">
-                <table className="tbl [&_td]:!px-3 [&_th]:sticky [&_th]:top-0 [&_th]:!px-3">
+              <div className="tbl-scroll min-h-0 flex-1 overflow-auto">
+                <table className="tbl tbl-fixed [&_td]:!px-3 [&_th]:sticky [&_th]:top-0 [&_th]:!px-3">
+                  <colgroup><col style={{width:"23%"}} /><col style={{width:"7%"}} /><col style={{width:"18%"}} /><col style={{width:"14%"}} /><col style={{width:"22%"}} /><col style={{width:"16%"}} /></colgroup>
                   <thead>
                     <tr>
                       <th>{m.common.name}</th>
@@ -169,7 +170,7 @@ export default async function WorkshopsPage() {
                       return (
                         <tr key={b.id}>
                           <td>
-                            <span className="text-[16px] font-bold">{b.name}</span>
+                            <span className="cell-name-text text-[16px] font-bold" title={b.name}>{b.name}</span>
                             {b.byKarat.length > 1 || (b.byKarat.length === 1 && b.byKarat[0].karat !== 21) ? (
                               <span className="mt-0.5 block text-[13px] leading-relaxed text-[#737373]">
                                 {b.byKarat.map((r) => (
@@ -273,8 +274,9 @@ export default async function WorkshopsPage() {
             {movements.length === 0 ? (
               <p className="py-2 text-[15px] text-[#737373]">{m.common.empty}</p>
             ) : (
-              <div className="min-h-0 flex-1 overflow-auto">
-                <table className="tbl [&_td]:!px-3 [&_th]:sticky [&_th]:top-0 [&_th]:!px-3">
+              <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-auto">
+                <table className="tbl tbl-fixed [&_td]:!px-3 [&_th]:sticky [&_th]:top-0 [&_th]:!px-3">
+                  <colgroup><col style={{width:"15%"}} /><col style={{width:"18%"}} /><col style={{width:"17%"}} /><col style={{width:"14%"}} /><col style={{width:"14%"}} /><col style={{width:"22%"}} /></colgroup>
                   <thead>
                     <tr>
                       <th>{m.common.date}</th>
@@ -289,7 +291,7 @@ export default async function WorkshopsPage() {
                     {movements.map((mv) => (
                       <tr key={mv.id}>
                         <td className="whitespace-nowrap text-[#3f3f3f]">{formatDate(mv.createdAt, { digits })}</td>
-                        <td className="font-semibold">{mv.counterparty.name}</td>
+                        <td className="font-semibold"><span className="cell-name-text" title={mv.counterparty.name}>{mv.counterparty.name}</span></td>
                         <td className="whitespace-nowrap">
                           {m.workshops.movementType[mv.type as keyof typeof m.workshops.movementType] ?? m.workshops.movement}
                           <span className="block text-[13px] text-[#737373]">
@@ -340,7 +342,7 @@ export default async function WorkshopsPage() {
         </div>
 
         {/* ── عمود الحركة: النموذج منظم وزر الحفظ ظاهر، وإضافة ورشة مطوية تحته ── */}
-        <div className="flex min-h-0 min-w-0 flex-col gap-3.5 overflow-y-auto">
+        <div className="scroll-afford flex min-h-0 min-w-0 flex-col gap-3.5 overflow-y-auto">
           <section className="module shrink-0 !px-6 !py-5">
             <ModuleHead title={m.workshops.movement} sub={m.workshops.movementNote} digits={digits} />
             <form action={counterpartyMovementAction} className="grid grid-cols-2 gap-x-3 gap-y-3">
