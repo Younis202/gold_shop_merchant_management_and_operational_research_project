@@ -36,7 +36,7 @@ function CustodyPill({ status, overdue }: { status: string; overdue: boolean }) 
         : "bg-[#f3f3f1] text-ink2";
   return (
     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[13.5px] font-bold leading-none ${tone}`}>
-      {overdue ? m.customers.overdueBy : m.customers.custodyStatus[status as keyof typeof m.customers.custodyStatus]}
+      {m.customers.custodyStatus[status as keyof typeof m.customers.custodyStatus]}
     </span>
   );
 }
@@ -218,12 +218,12 @@ export default async function CustomersPage({
         >
           <Money piasters={moneyOutside} digits={digits} />
         </BandCell>
-        <BandCell label={`${m.customers.custodyTitle} · ${m.customers.custodyStatus.READY}`}>
+        <BandCell label={m.customers.markReady}>
           <span className={readyCustody.length > 0 ? "text-primary-dark" : undefined}>
             <Count value={readyCustody.length} digits={digits} />
           </span>
         </BandCell>
-        <BandCell label={`${m.customers.custodyTitle} · ${m.customers.overdueBy}`}>
+        <BandCell label={m.customers.overdueBy}>
           <span className={overdueCustody.length > 0 ? "text-warn" : undefined}>
             <Count value={overdueCustody.length} digits={digits} />
           </span>
@@ -239,16 +239,15 @@ export default async function CustomersPage({
           <section className="module flex min-h-0 flex-[0.92] flex-col overflow-hidden !p-0">
             <div className="flex shrink-0 items-baseline gap-x-3 px-6 pb-2 pt-4">
               <h2 className="text-[20px] font-bold leading-none">{m.customers.custodyTitle}</h2>
-              <span className="text-[14.5px] text-ink3">
+              <span className="text-[15px] font-semibold text-ink2">
                 <Count value={openCustody.length} digits={digits} />
-                
               </span>
               <Link href={link({ side: "intake" })} className="btn-ghost ms-auto !min-h-10 !px-4 text-[15px]">
                 {m.customers.addCustody}
               </Link>
             </div>
-            <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-auto">
-              <table className="tbl min-w-[780px] [&_td]:!px-3 [&_td]:!py-2.5 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-5 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-5">
+            <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-auto scroll-pb-3 pb-2">
+              <table className="tbl min-w-[780px] [&_tbody_tr:last-child_td]:!border-b-0 [&_td]:!px-3 [&_td]:!py-2.5 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-5 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-5">
                 <thead>
                   <tr className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-white">
                     <th>{m.common.customer}</th>
@@ -263,30 +262,27 @@ export default async function CustomersPage({
                   {openCustody.map((c) => {
                     const ready = c.status === "READY";
                     const overdue = !ready && c.promisedAt !== null && cairoDay(c.promisedAt) < cairoToday;
-                    const waitingDays = Math.max(0, daysBetween(cairoDay(c.createdAt), cairoToday));
                     const rel = c.promisedAt ? daysBetween(cairoToday, cairoDay(c.promisedAt)) : null;
                     return (
                       <tr key={c.id} className={selected?.id === c.customerId ? "!bg-[#eef6f1]" : undefined}>
                         <td className="min-w-0">
                           <Link href={link({ c: c.customerId, side: "customer" })} className="block">
                             <span className="block max-w-48 truncate font-bold leading-snug" title={c.customer.name}>{c.customer.name}</span>
-                            <span className="mt-0.5 block max-w-56 truncate text-[13.5px] text-ink3" title={c.description}>
-                              {m.customers.custodyType[c.type as keyof typeof m.customers.custodyType]} · {c.description} · {m.customers.waitingFrom}{" "}
-                              <Count value={waitingDays} digits={digits} /> {m.common.day}
+                            <span className="mt-0.5 block max-w-56 truncate text-[14px] text-ink2" title={c.description}>
+                              {c.description}
                             </span>
                           </Link>
                         </td>
                         <td className="whitespace-nowrap">
                           <span className="font-bold"><Weight mg={c.netMg} digits={digits} /></span>
-                          <span className="text-[13.5px] text-ink3"> · {m.common.karat} <Count value={c.karat} digits={digits} /></span>
+                          <span className="text-[14px] font-semibold text-ink2"> · {m.common.karat} <Count value={c.karat} digits={digits} /></span>
                         </td>
                         <td className="num-cell whitespace-nowrap">
                           {c.depositPiasters > 0 ? <Money piasters={c.depositPiasters} digits={digits} unit={false} fixed /> : <span className="text-ink3">—</span>}
                         </td>
                         <td className="whitespace-nowrap">
                           {c.promisedAt && rel !== null ? (
-                            <>
-                              <span className={overdue ? "font-bold text-warn" : rel <= 1 ? "font-bold" : "text-ink2"}>
+                            <span title={formatDate(c.promisedAt, { digits })} className={overdue ? "font-bold text-warn" : rel <= 1 ? "font-bold" : "font-semibold text-ink2"}>
                                 {rel < 0 ? (
                                   <>{m.customers.overdueBy} <Count value={-rel} digits={digits} /> {m.common.day}</>
                                 ) : rel === 0 ? (
@@ -296,9 +292,7 @@ export default async function CustomersPage({
                                 ) : (
                                   <>بعد <Count value={rel} digits={digits} /> {m.common.day}</>
                                 )}
-                              </span>
-                              <span className="block text-[13px] text-ink3" style={{ whiteSpace: "nowrap" }}>{formatDate(c.promisedAt, { digits }).replace(/ /g, "\u00a0")}</span>
-                            </>
+                            </span>
                           ) : (
                             <span className="text-ink3">—</span>
                           )}
@@ -358,7 +352,7 @@ export default async function CustomersPage({
           <section className="module flex min-h-0 flex-[1.18] flex-col overflow-hidden !p-0">
             <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-6 pb-2 pt-4">
               <h2 className="text-[20px] font-bold leading-none">{m.customers.registered}</h2>
-              <span className="text-[14.5px] text-ink3"><Count value={ledger.length} digits={digits} /></span>
+              <span className="text-[15px] font-semibold text-ink2"><Count value={ledger.length} digits={digits} /></span>
               <form action="/customers" className="relative w-56 max-w-full">
                 <input type="hidden" name="f" value={f} />
                 <input name="q" defaultValue={q} placeholder="دوّر باسم أو موبايل…" className="field !min-h-10" />
@@ -382,8 +376,8 @@ export default async function CustomersPage({
                 ))}
               </div>
             </div>
-            <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-auto">
-              <table className="tbl min-w-[640px] [&_td]:!px-3 [&_td]:!py-2.5 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-4 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-4">
+            <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-auto scroll-pb-3 pb-2">
+              <table className="tbl min-w-[640px] [&_tbody_tr:last-child_td]:!border-b-0 [&_td]:!px-3 [&_td]:!py-2.5 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-4 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-4">
                 <thead>
                   <tr className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-white">
                     <th>{m.common.customer}</th>
@@ -402,12 +396,7 @@ export default async function CustomersPage({
                       <tr key={c.id} className={isSel ? "!bg-[#eef6f1]" : undefined}>
                         <td className="min-w-0">
                           <Link href={link({ c: c.id, side: "customer" })} className="flex items-center gap-3" aria-current={isSel || undefined}>
-                            <span className="min-w-0">
-                              <span className="block max-w-48 truncate font-bold leading-snug" title={c.name}>{c.name}</span>
-                              {c.phone ? (
-                                <span dir="ltr" className="num mt-0.5 block text-start text-[13.5px] text-ink3">{phoneAr(c.phone)}</span>
-                              ) : null}
-                            </span>
+                            <span className="block max-w-52 truncate font-bold leading-snug" title={c.name}>{c.name}</span>
                           </Link>
                         </td>
                         <td className="num-cell whitespace-nowrap">
@@ -418,8 +407,8 @@ export default async function CustomersPage({
                               <span className={`text-[17px] font-bold ${balance > 0 && age.days > 30 ? "text-warn" : balance > 0 ? "text-primary-dark" : ""}`} title={balance > 0 ? m.common.owedToUs : m.common.owedByUs}>
                                 <Money piasters={balance} digits={digits} unit={false} fixed sign={balance > 0 ? "+" : "−"} />
                               </span>
-                              {balance > 0 && age.days > 0 ? (
-                                <span className={`block text-[13px] ${age.days > 30 ? "font-semibold text-warn" : "text-ink3"}`}>
+                              {balance > 0 && age.days > 30 ? (
+                                <span className="block text-[13.5px] font-bold text-warn">
                                   <Count value={age.days} digits={digits} /> {m.common.day}
                                 </span>
                               ) : null}
@@ -474,14 +463,14 @@ export default async function CustomersPage({
             ))}
           </nav>
 
-          <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-y-auto">
+          <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-y-auto scroll-pb-4 pb-3">
             {side === "customer" && selected ? (
               <div className="px-6 py-5">
                 <div className="flex items-center gap-3.5">
                   <div className="min-w-0 flex-1">
                     <h2 className="truncate text-[21px] font-bold leading-snug" title={selected.name}>{selected.name}</h2>
                     {selected.phone ? (
-                      <p dir="ltr" className="num mt-0.5 text-start text-[14.5px] text-ink3">{phoneAr(selected.phone)}</p>
+                      <p dir="ltr" className="num mt-0.5 text-start text-[15px] font-semibold text-ink2">{phoneAr(selected.phone)}</p>
                     ) : null}
                   </div>
                   {selected.phone ? (
@@ -518,7 +507,7 @@ export default async function CustomersPage({
 
                 {selOpenInvoices.length > 0 ? (
                   <div className="mt-4">
-                    <h3 className="text-[15px] font-bold">{m.customers.openInvoices} · <Count value={selOpenInvoices.length} digits={digits} /></h3>
+                    <h3 className="text-[15px] font-bold">{m.customers.openInvoices} · <Count value={selOpenInvoices.length} digits={digits} /> <span className="font-semibold text-ink2">({m.common.egp})</span></h3>
                     <ul className="mt-1.5 divide-y divide-dashed divide-line">
                       {selOpenInvoices.map((inv, i) => (
                         <li key={inv.invoiceId} className="flex items-baseline justify-between gap-4 py-2 text-[14.5px]">
@@ -526,7 +515,7 @@ export default async function CustomersPage({
                             {m.pos.invoiceNo} <Count value={inv.number} digits={digits} />
                             
                           </span>
-                          <span className="whitespace-nowrap font-bold"><Money piasters={inv.openPiasters} digits={digits} /></span>
+                          <span className="whitespace-nowrap font-bold"><Money piasters={inv.openPiasters} digits={digits} unit={false} fixed /></span>
                         </li>
                       ))}
                     </ul>
@@ -577,7 +566,7 @@ export default async function CustomersPage({
                           <li key={c.id} className="flex items-center gap-3 py-2.5">
                             <span className="min-w-0 flex-1">
                               <span className="block truncate font-semibold leading-snug" title={c.description}>{c.description}</span>
-                              <span className="mt-0.5 block whitespace-nowrap text-[13.5px] text-ink3">
+                              <span className="mt-0.5 block whitespace-nowrap text-[14px] text-ink2">
                                 {m.customers.custodyType[c.type as keyof typeof m.customers.custodyType]} · <Weight mg={c.netMg} digits={digits} /> · {m.common.karat}{" "}
                                 <Count value={c.karat} digits={digits} />
                                 {c.depositPiasters > 0 ? (
@@ -594,7 +583,7 @@ export default async function CustomersPage({
                 ) : null}
 
                 <div className="mt-5">
-                  <h3 className="text-[15px] font-bold">آخر فواتيره</h3>
+                  <h3 className="text-[15px] font-bold">آخر فواتيره <span className="font-semibold text-ink2">({m.common.egp})</span></h3>
                   {selInvoices.length === 0 ? (
                     <p className="mt-1.5 text-[14.5px] text-ink3">لسه ما اشتراش من عندنا.</p>
                   ) : (
@@ -603,10 +592,10 @@ export default async function CustomersPage({
                         <li key={inv.id} className="flex items-baseline justify-between gap-4 py-2 text-[14.5px]">
                           <span className="min-w-0 text-ink2">
                             <span className="font-semibold text-ink">{INVOICE_TYPE[inv.type] ?? inv.type}</span> · {m.pos.invoiceNo}{" "}
-                            <Count value={inv.number} digits={digits} /> · <Count value={inv._count.lines} digits={digits} /> سطر
-                            <span className="block text-[13px] text-ink3">{formatDate(inv.createdAt, { digits })}{inv.status === "REVERSED" ? " · اتعكست" : ""}</span>
+                            <Count value={inv.number} digits={digits} /> · {formatDate(inv.createdAt, { digits })}
+                            {inv.status === "REVERSED" ? <span className="font-bold text-warn"> · اتعكست</span> : null}
                           </span>
-                          <span className="whitespace-nowrap font-bold"><Money piasters={inv.netDuePiasters} digits={digits} /></span>
+                          <span className="whitespace-nowrap font-bold"><Money piasters={inv.netDuePiasters} digits={digits} unit={false} fixed /></span>
                         </li>
                       ))}
                     </ul>

@@ -184,8 +184,8 @@ export default async function InventoryPage({
               <span className="shrink-0 whitespace-nowrap font-bold">
                 <Weight mg={row.netMg} digits={digits} />
               </span>
-              <span className="w-[72px] shrink-0 whitespace-nowrap text-end text-ink3">
-                <Count value={row.pieces} digits={digits} /> {m.common.pieces}
+              <span className="w-[44px] shrink-0 whitespace-nowrap text-end font-semibold text-ink2" title={m.common.pieces}>
+                <Count value={row.pieces} digits={digits} />
               </span>
             </div>
           ))}
@@ -196,7 +196,7 @@ export default async function InventoryPage({
                 <span className="block h-full rounded-full bg-[#c9a94e]" style={{ width: `${totalMg > 0 ? Math.max(2, Math.min(100, (Math.abs(looseMg) / totalMg) * 100)) : 0}%` }} />
               </span>
               <span className="shrink-0 whitespace-nowrap font-bold"><Weight mg={looseMg} digits={digits} /></span>
-              <span className="w-[72px] shrink-0" />
+              <span className="w-[44px] shrink-0" />
             </div>
           ) : null}
           {position.stockByKarat.length === 0 && looseMg === 0 ? <p className="text-[15px] text-ink3">{m.common.empty}</p> : null}
@@ -208,11 +208,11 @@ export default async function InventoryPage({
         <section className="module flex min-h-0 flex-col overflow-hidden !p-0">
           <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-6 pb-3 pt-4">
             <h2 className="text-[20px] font-bold leading-none">{m.inventory.piece}</h2>
-            <span className="text-[14.5px] text-ink3">
-              <Count value={shown.length} digits={digits} /> {m.common.pieces}
+            <span className="text-[15px] font-semibold text-ink2">
+              <Count value={shown.length} digits={digits} />
               {shown.length < pieces.length ? (
                 <>
-                  {" "}· {m.inventory.shownOf} {m.inventory.ofTotal} <Count value={pieces.length} digits={digits} />
+                  {" / "}<Count value={pieces.length} digits={digits} />
                 </>
               ) : null}
             </span>
@@ -270,8 +270,8 @@ export default async function InventoryPage({
             </button>
           </form>
 
-          <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-auto">
-            <table className="tbl min-w-[660px] [&_td]:!px-3 [&_td]:!py-2.5 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-4 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-4">
+          <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-auto scroll-pb-3 pb-2">
+            <table className="tbl min-w-[660px] [&_tbody_tr:last-child_td]:!border-b-0 [&_td]:!px-3 [&_td]:!py-2.5 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-4 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-4">
               <thead>
                 <tr className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-white">
                   <th>{m.inventory.piece}</th>
@@ -298,9 +298,9 @@ export default async function InventoryPage({
                           ) : null}
                           <span className="min-w-0">
                             <span className="block max-w-44 truncate font-bold leading-snug" title={piece.name}>{piece.name}</span>
-                            <span className="mt-0.5 block max-w-52 truncate text-[13.5px] text-ink3">
+                            <span className="mt-0.5 block max-w-52 truncate text-[14px] text-ink2">
                               <bdi>{piece.tag}</bdi>
-                              {piece.stoneMg > 0 ? <> · {m.inventory.stoneShort}</> : null}
+                              {piece.stoneMg > 0 ? <span className="font-bold text-[#9a5a12]"> · {m.inventory.stoneShort}</span> : null}
                             </span>
                           </span>
                         </Link>
@@ -313,7 +313,7 @@ export default async function InventoryPage({
                         <Money piasters={piece.makingPiastersPerGram} digits={digits} unit={false} fixed />
                       </td>
                       <td className="whitespace-nowrap">
-                        <span className={isDead ? "font-bold text-warn" : "text-ink2"}>
+                        <span className={isDead ? "font-bold text-warn" : "font-semibold text-ink2"}>
                           <Count value={ageDays} digits={digits} /> {m.inventory.day}
                         </span>
                         
@@ -369,7 +369,7 @@ export default async function InventoryPage({
             ))}
           </nav>
 
-          <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-y-auto">
+          <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-y-auto scroll-pb-4 pb-3">
             {side === "piece" && selected ? (
               <div className="px-6 py-5">
                 <div className="flex items-start gap-3.5">
@@ -379,7 +379,7 @@ export default async function InventoryPage({
                   ) : null}
                   <div className="min-w-0 flex-1">
                     <h2 className="truncate text-[21px] font-bold leading-snug" title={selected.name}>{selected.name}</h2>
-                    <p className="mt-1 flex flex-wrap items-center gap-2 text-[14px] text-ink3">
+                    <p className="mt-1 flex flex-wrap items-center gap-2 text-[14.5px] text-ink2">
                       <bdi className="font-semibold text-ink2">{selected.tag}</bdi>
                       <span>· {m.common.karat} <Count value={selected.karat} digits={digits} /></span>
                     </p>
@@ -397,7 +397,7 @@ export default async function InventoryPage({
                     <span className="h-full bg-primary" style={{ width: `${selected.grossMg > 0 ? (selected.netMg / selected.grossMg) * 100 : 100}%` }} />
                     {selected.stoneMg > 0 ? <span className="h-full bg-[#d8c690]" style={{ width: `${(selected.stoneMg / selected.grossMg) * 100}%` }} /> : null}
                   </div>
-                  <p className="mt-2 flex flex-wrap gap-x-4 text-[13.5px] text-ink3">
+                  <p className="mt-2 flex flex-wrap gap-x-4 text-[14px] text-ink2">
                     <span>{m.inventory.grossShort} <span className="font-semibold text-ink2"><Weight mg={selected.grossMg} digits={digits} /></span></span>
                     <span>{m.inventory.stoneShort} <span className="font-semibold text-ink2"><Weight mg={selected.stoneMg} digits={digits} /></span></span>
                   </p>
@@ -486,9 +486,9 @@ export default async function InventoryPage({
                         <Link href={link({ piece: piece.tag, side: "piece" })} className="flex items-center gap-3 py-3">
                           <span className="min-w-0 flex-1">
                             <span className="block truncate font-semibold leading-snug" title={piece.name}>{piece.name}</span>
-                            <span className="mt-0.5 block max-w-52 truncate text-[13.5px] text-ink3">
+                            <span className="mt-0.5 block max-w-52 truncate text-[14px] text-ink2">
                               <bdi>{piece.tag}</bdi> · {m.common.karat} <Count value={piece.karat} digits={digits} /> ·{" "}
-                              <Count value={assessment?.ageDays ?? 0} digits={digits} /> {m.inventory.day}
+                              <span className="font-bold text-warn"><Count value={assessment?.ageDays ?? 0} digits={digits} /> {m.inventory.day}</span>
                             </span>
                           </span>
                           <span className="shrink-0 text-end">

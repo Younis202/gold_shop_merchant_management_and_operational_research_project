@@ -33,11 +33,16 @@ export default async function BoardPage() {
           </span>
           {isDemo ? <span className="text-[16px] font-bold text-warn">{m.demoBadge}</span> : null}
           {board ? (
-            <span className="ms-auto text-end text-[16px] font-semibold leading-snug text-ink3">
-              {m.common.lastUpdate}{" "}
-              <span className={`font-bold ${stale ? "text-warn" : "text-ink"}`}>
-                {formatDateTime(board.createdAt, { digits })}
+            <span className="ms-auto flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="text-[16px] font-semibold leading-snug text-ink3">
+                {m.common.lastUpdate}{" "}
+                <span className={`font-bold ${stale ? "text-warn" : "text-ink"}`}>
+                  {formatDateTime(board.createdAt, { digits })}
+                </span>
               </span>
+              <Link href="/" className="btn-ghost no-print !min-h-9 px-4 text-[15px]">
+                {m.common.back}
+              </Link>
             </span>
           ) : null}
         </header>
@@ -131,7 +136,7 @@ export default async function BoardPage() {
                   </thead>
                   <tbody>
                     {others.map((l) => (
-                      <tr key={l.karat} className="">
+                      <tr key={l.karat} className="border-t border-[#f0f0f0]">
                         <td className="whitespace-nowrap py-4 text-[24px] font-bold">
                           <Count value={l.karat} digits={digits} />
                         </td>
@@ -147,18 +152,6 @@ export default async function BoardPage() {
                 </table>
               </section>
             </div>
-
-            <footer className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[18px] bg-white px-8 py-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-              <span className="text-[16px] font-semibold text-ink3">
-                {m.priceStrip.version} <Num>{formatNumber(board.version, { digits })}</Num>
-              </span>
-              <span className={`text-[16px] font-bold ${stale ? "text-warn" : "text-primary-dark"}`}>
-                {stale ? m.common.stalePrice : m.common.today}
-              </span>
-              <Link href="/" className="btn-ghost no-print ms-auto px-6 text-[16px]">
-                {m.common.back}
-              </Link>
-            </footer>
           </>
         ) : (
           <section className="grid flex-1 place-items-center py-16">

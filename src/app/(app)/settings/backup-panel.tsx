@@ -112,15 +112,13 @@ export function BackupPanel() {
   const field = "field !min-h-11 w-full text-[16px]";
   return (
     <div className="border-t border-[#f0f0f0] py-4">
-      <p className="text-[16px] font-bold leading-snug">نسخة احتياطية كاملة واستعادة</p>
+      <p className="text-[16px] font-bold leading-snug">نسخة احتياطية كاملة</p>
       <p className="mt-1 text-[15px] leading-relaxed text-ink3">
-        النسخة الكاملة فيها كل الدفتر والمستخدمين، وبيها النظام يرجع زي ما كان لو الجهاز ضاع.
-        شفرها بكلمة سر قبل ما تحفظها بره المحل. الاستعادة بتمسح الدفتر الحالي وترجع النسخة،
-        وبعدها كل الجلسات بتتلغي.
+        شفّرها قبل ما تطلع بره المحل. الاستعادة بتمسح الدفتر الحالي وبتلغي كل الجلسات.
       </p>
 
       <label className="mt-4 block text-[15px] font-bold text-ink2">
-        كلمة سر التشفير (٨ حروف على الأقل — للتنزيل المشفر ولفتح نسخة مشفرة)
+        كلمة سر التشفير — ٨ حروف على الأقل
         <input
           type="password"
           value={passphrase}
@@ -129,22 +127,24 @@ export function BackupPanel() {
           autoComplete="new-password"
         />
       </label>
-      <button
-        type="button"
-        onClick={downloadEncrypted}
-        disabled={busy !== null}
-        className="btn-ghost mt-3 !min-h-11 px-6 text-[16px] disabled:opacity-50"
-      >
-        {passphrase ? "نزل نسخة مشفرة" : "نزل نسخة كاملة"}
-      </button>
-      <button
-        type="button"
-        onClick={() => void verify(true)}
-        disabled={busy !== null}
-        className="btn-ghost ms-2 mt-3 !min-h-11 px-6 text-[16px] disabled:opacity-50"
-      >
-        {busy === "verifyCurrent" ? "بيفحص…" : "افحص نسخة المحل الحالية"}
-      </button>
+      <div className="mt-3 flex flex-wrap gap-2.5">
+        <button
+          type="button"
+          onClick={downloadEncrypted}
+          disabled={busy !== null}
+          className="btn-ghost !min-h-11 px-6 text-[16px] disabled:opacity-50"
+        >
+          {passphrase ? "نزل نسخة مشفرة" : "نزل نسخة كاملة"}
+        </button>
+        <button
+          type="button"
+          onClick={() => void verify(true)}
+          disabled={busy !== null}
+          className="btn-ghost !min-h-11 px-6 text-[16px] disabled:opacity-50"
+        >
+          {busy === "verifyCurrent" ? "بيفحص…" : "افحص نسخة المحل"}
+        </button>
+      </div>
 
       <div className="mt-6 border-t border-[#f0f0f0] pt-4">
         <p className="text-[16px] font-bold leading-snug">استعادة من نسخة</p>
@@ -169,22 +169,24 @@ export function BackupPanel() {
             <input value={confirm} onChange={(e) => setConfirm(e.target.value)} className={`${field} mt-1.5`} />
           </label>
         </div>
-        <button
-          type="button"
-          onClick={() => void verify(false)}
-          disabled={busy !== null}
-          className="btn-ghost mt-4 !min-h-11 px-6 text-[16px] disabled:opacity-50"
-        >
-          {busy === "verify" ? "بيفحص…" : "افحص الملف قبل الاستعادة"}
-        </button>
-        <button
-          type="button"
-          onClick={restore}
-          disabled={busy !== null || confirm !== "استعادة" || !pin}
-          className="ms-2 mt-4 min-h-11 rounded-[12px] border border-warn bg-white px-6 text-[16px] font-bold text-warn transition-colors duration-150 hover:bg-[#fdecea] disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {busy === "restore" ? "بيستعيد…" : "استعيد النسخة وامسح الحالي"}
-        </button>
+        <div className="mt-4 flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            onClick={() => void verify(false)}
+            disabled={busy !== null}
+            className="btn-ghost !min-h-11 px-6 text-[16px] disabled:opacity-50"
+          >
+            {busy === "verify" ? "بيفحص…" : "افحص الملف"}
+          </button>
+          <button
+            type="button"
+            onClick={restore}
+            disabled={busy !== null || confirm !== "استعادة" || !pin}
+            className="min-h-11 rounded-[12px] border border-warn bg-white px-6 text-[16px] font-bold text-warn transition-colors duration-150 hover:bg-[#fdecea] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {busy === "restore" ? "بيستعيد…" : "استعيد النسخة وامسح الحالي"}
+          </button>
+        </div>
       </div>
 
       {message ? (

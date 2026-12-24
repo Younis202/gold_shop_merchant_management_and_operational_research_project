@@ -110,7 +110,7 @@ export function UsersPanel({
 
   return (
     <section
-      className="flex min-h-0 flex-[1.25] flex-col rounded-[18px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+      className="flex min-h-0 flex-[1.25] flex-col overflow-hidden rounded-[18px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
       aria-label={m.settings.users}
     >
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-[#f0f0f0] px-6 pb-3.5 pt-5">
@@ -123,7 +123,7 @@ export function UsersPanel({
       {notice ? <Banner tone="green">{notice}</Banner> : null}
       {error ? <Banner tone="warn">{error}</Banner> : null}
 
-      <ul className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 divide-y divide-[#f0f0f0] overflow-y-auto px-6">
+      <ul className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 divide-y divide-[#f0f0f0] overflow-y-auto px-6 pb-2">
         {users.map((u) => {
           const isSelf = u.id === currentUserId;
           const isLastOwner = u.role === "OWNER" && u.active && activeOwners <= 1;
@@ -133,7 +133,7 @@ export function UsersPanel({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[17px] font-bold leading-snug">
                     {u.name}
-                    {isSelf ? <span className="ms-2 text-[14px] font-semibold text-ink3">({m.settings.you})</span> : null}
+                    {isSelf ? <span className="ms-2 text-[14.5px] font-semibold text-ink3">({m.settings.you})</span> : null}
                   </span>
                   <span className="mt-0.5 block text-[15px] font-medium leading-snug text-ink3">
                     {m.roles[u.role]}
@@ -143,7 +143,6 @@ export function UsersPanel({
                   <button
                     type="button"
                     disabled={busy !== null || isSelf || isLastOwner}
-                    title={isLastOwner ? m.settings.lastOwnerNote : undefined}
                     onClick={() => void run(`active-${u.id}`, () => setUserActiveAction(u.id, false), m.settings.userDeactivated)}
                     className="min-h-10 shrink-0 rounded-[10px] border border-[#e2e2e2] bg-white px-3.5 text-[15px] font-bold text-warn transition-colors duration-150 hover:border-warn hover:bg-[#fdecea] disabled:cursor-not-allowed disabled:opacity-40"
                   >
@@ -161,7 +160,7 @@ export function UsersPanel({
                 )}
               </div>
               {isLastOwner ? (
-                <p className="mt-1.5 text-[14px] font-semibold leading-snug text-ink3">{m.settings.lastOwnerNote}</p>
+                <p className="mt-1.5 text-[14.5px] font-semibold leading-snug text-ink3">{m.settings.lastOwnerNote}</p>
               ) : null}
               <details className="group mt-1">
                 <summary className="flex min-h-10 cursor-pointer list-none items-center text-[15px] font-bold text-ink2 transition-colors duration-150 hover:text-ink [&::-webkit-details-marker]:hidden">
@@ -194,13 +193,12 @@ export function UsersPanel({
       <details className="group shrink-0 border-t border-[#f0f0f0]">
         <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-3 px-6 text-[16px] font-bold transition-colors duration-150 hover:bg-[#fafafa] [&::-webkit-details-marker]:hidden">
           <span className="shrink-0 whitespace-nowrap">{m.settings.addUser}</span>
-          <span className="min-w-0 truncate text-[14px] font-medium text-ink3">{m.settings.addUserNote}</span>
           <span aria-hidden className="ms-auto shrink-0 text-ink3 transition-transform duration-150 group-open:rotate-180">
             ▾
           </span>
         </summary>
         <form
-          className="grid max-h-[320px] gap-3.5 overflow-y-auto px-6 pb-5 pt-1"
+          className="grid max-h-[min(400px,62dvh)] gap-3.5 overflow-y-auto px-6 pb-5 pt-1"
           onSubmit={(e) => {
             e.preventDefault();
             const form = e.currentTarget;

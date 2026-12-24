@@ -56,7 +56,7 @@ export function StocktakeClient({
               {piece.name}
             </span>
           ) : null}
-          <span className="mt-0.5 block text-[14px] text-ink3">
+          <span className="mt-0.5 block text-[14px] text-ink2">
             <bdi className="break-all">{tag}</bdi>
           </span>
         </span>
@@ -73,7 +73,7 @@ export function StocktakeClient({
     <section className="module flex min-h-0 shrink flex-col !p-5">
       <div className="flex shrink-0 items-baseline justify-between gap-3">
         <h2 className="text-[18px] font-bold leading-snug">{m.inventory.stocktake}</h2>
-        <span className="text-[14px] text-ink3">{m.inventory.blindNote}</span>
+        <span className="text-[14px] font-medium text-ink2">{m.inventory.blindNote}</span>
       </div>
 
       <div className="mt-3 flex shrink-0 items-center gap-2">

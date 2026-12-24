@@ -35,7 +35,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           {board ? (
             <div className="mt-10 max-w-[420px] rounded-[18px] bg-white px-6 py-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] max-lg:mx-auto">
               <p className="text-[16px] font-bold text-ink2">
-                {m.common.karat} <Num>{formatNumber(21, { digits })}</Num> {m.common.perGram}
+                {m.common.karat} <Num>{formatNumber(21, { digits })}</Num> {m.common.perGram} ({m.common.egp})
                 {boardStale ? <span className="ms-2 font-bold text-warn">· {m.common.stalePrice}</span> : null}
               </p>
               <p className="mt-2 flex flex-wrap items-baseline gap-x-8 gap-y-1 max-lg:justify-center">
@@ -62,7 +62,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           className="w-full rounded-[18px] bg-white p-7 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-9"
         >
           <h2 className="text-[21px] font-bold leading-snug">{m.login.who}</h2>
-          <div className="mt-4 grid max-h-[320px] gap-2.5 overflow-y-auto" role="radiogroup" aria-label={m.login.who}>
+          <div className="scroll-afford mt-4 grid max-h-[320px] gap-2.5 overflow-y-auto pb-1" role="radiogroup" aria-label={m.login.who}>
             {users.map((u, i) => (
               <label
                 key={u.id}

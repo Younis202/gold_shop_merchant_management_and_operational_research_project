@@ -19,14 +19,13 @@ const DENOMS = [200, 100, 50, 20, 10, 5];
 
 const panel = "flex min-h-0 flex-1 flex-col rounded-[18px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
 
-function StepHead({ n, title, state }: { n: number; title: string; state?: string }) {
+function StepHead({ n, title }: { n: number; title: string }) {
   return (
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <span aria-hidden className="text-[17px] font-bold text-ink3">
+      <span aria-hidden className="text-[17px] font-bold text-primary-dark">
         <Count value={n} />
       </span>
       <h3 className="text-[18px] font-bold leading-snug">{title}</h3>
-      {state ? <span className="ms-auto text-[14px] font-bold text-ink3">{state}</span> : null}
     </div>
   );
 }
@@ -45,14 +44,10 @@ function DefRow({
   danger?: boolean;
 }) {
   return (
-    <div
-      className={`flex items-baseline justify-between gap-4 py-2.5 ${
-        strong ? "mt-1 border-t border-[#dedede] pt-3" : "border-b border-[#f0f0f0]"
-      }`}
-    >
+    <div className={`flex items-baseline justify-between gap-4 py-2 ${strong ? "mt-2 pt-3" : ""}`}>
       <span className={`min-w-0 text-[16px] leading-snug ${strong ? "font-bold" : "text-ink2"}`}>
         {label}
-        {note ? <span className="block text-[14px] font-medium text-ink3">{note}</span> : null}
+        {note ? <span className="ms-2 text-[14px] font-semibold text-ink2">{note}</span> : null}
       </span>
       <span
         className={`shrink-0 whitespace-nowrap ${strong ? "text-[22px] font-bold" : "text-[17px] font-semibold"} ${
@@ -103,9 +98,9 @@ export function ClosingClient({
 
   return (
     <section className={panel} aria-label={m.closing.closeToday}>
-      <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-[#f0f0f0] px-6 pb-4 pt-5">
+      <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-6 pb-2 pt-5">
         <h2 className="text-[20px] font-bold leading-snug">{m.closing.closeToday}</h2>
-        <span className={`text-[15px] font-semibold ${locked ? "text-warn" : "text-ink3"}`}>
+        <span className={`text-[15px] font-semibold ${locked ? "text-warn" : "text-ink2"}`}>
           {locked ? m.closing.dayLocked : m.closing.blindCount}
         </span>
         {alreadyClosed && !locked ? (
@@ -142,31 +137,30 @@ export function ClosingClient({
               {alreadyClosed.note}
             </p>
           ) : null}
-          <p className="mt-5 text-[15px] leading-relaxed text-ink3">{m.closing.dayLockedNote}</p>
         </div>
       ) : (
         <form action={closeDayAction} className="flex min-h-0 flex-1 flex-col">
           <div className="scroll-afford flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-5">
             {/* ١ — عدّ الدرج: فئات مضغوطة، ومفيش متوقع في الصفحة */}
             <section aria-label={m.closing.countCash} className="shrink-0">
-              <StepHead n={1} title={m.closing.countCash} state={reveal ? "اتعدّ واتقارن" : hasCount ? "العد شغال" : "اكتب عدد كل فئة"} />
+              <StepHead n={1} title={m.closing.countCash} />
               <div className="mt-3 grid auto-rows-[clamp(102px,13vh,124px)] grid-cols-3 gap-3 max-sm:grid-cols-2">
                 {DENOMS.map((d) => {
                   const n = Number(normalizeDigits(counts[d] ?? "")) || 0;
                   return (
                     <div
                       key={d}
-                      className={`flex flex-col rounded-[12px] border px-4 py-3.5 transition-colors duration-150 focus-within:border-primary ${
-                        n > 0 ? "border-[#cfe3d8] bg-[#f7faf8]" : "border-[#ececec] bg-white"
+                      className={`flex flex-col rounded-[12px] px-4 py-3.5 transition-colors duration-150 ${
+                        n > 0 ? "bg-[#eef6f1]" : "bg-[#f7f7f5]"
                       }`}
                     >
                       <div className="flex items-baseline justify-between gap-2">
                         <label htmlFor={`closing-denom-${d}`} className="whitespace-nowrap text-[19px] font-bold leading-none">
                           <Num>{formatNumber(d, { digits })}</Num>{" "}
-                          <span className="text-[14px] font-semibold text-ink3">{m.common.egp}</span>
+                          <span className="text-[14px] font-semibold text-ink2">{m.common.egp}</span>
                         </label>
-                        <span className="whitespace-nowrap text-[14px] font-semibold text-ink3">
-                          {n > 0 ? <Money piasters={d * n * 100} digits={digits} /> : "—"}
+                        <span className="whitespace-nowrap text-[15px] font-bold text-primary-dark">
+                          {n > 0 ? <Money piasters={d * n * 100} digits={digits} unit={false} /> : null}
                         </span>
                       </div>
                       <div aria-hidden className="min-h-3 flex-1" />
@@ -175,7 +169,7 @@ export function ClosingClient({
                         name={`denom${d}`}
                         inputMode="numeric"
                         aria-label={`${formatNumber(d, { digits })} ${m.common.egp}`}
-                        className="mt-auto h-12 w-full min-w-0 rounded-[10px] border border-transparent bg-[#f3f3f1] px-2 pt-0 text-center text-[26px] font-bold outline-none transition-colors duration-150 placeholder:text-ink3/40 focus:border-primary focus:bg-white"
+                        className="mt-auto h-12 w-full min-w-0 rounded-[10px] border border-transparent bg-white px-2 pt-0 text-center text-[26px] font-bold outline-none transition-colors duration-150 placeholder:text-ink3/60 focus:border-primary focus:bg-white"
                         placeholder="٠"
                         value={counts[d] ?? ""}
                         onChange={(e) => {
@@ -189,17 +183,11 @@ export function ClosingClient({
               </div>
             </section>
 
-            <div className="mt-auto grid shrink-0 gap-x-10 gap-y-6 border-t border-[#f0f0f0] pt-5 [margin-top:max(1.5rem,auto)] lg:grid-cols-2">
+            <div className="mt-auto grid shrink-0 gap-x-10 gap-y-6 pt-2 [margin-top:max(1.5rem,auto)] lg:grid-cols-2">
               {/* ٢ — المتوقع: بيبان بعد الكشف بس */}
               <section aria-label={m.closing.expectedCash} className="min-w-0">
                 <StepHead n={2} title={m.closing.expectedCash} />
-                {reveal === null ? (
-                  <div className="mt-2">
-                    <DefRow label={m.closing.openingCounted}><span className="text-ink3">—</span></DefRow>
-                    <DefRow label={m.closing.movements}><span className="text-ink3">—</span></DefRow>
-                    <DefRow label={m.closing.expenses}><span className="text-ink3">—</span></DefRow>
-                  </div>
-                ) : (
+                {reveal === null ? null : (
                   <div className="mt-2">
                     <DefRow
                       label={
@@ -210,7 +198,7 @@ export function ClosingClient({
                       note={
                         reveal.openingSource === "PREVIOUS_COUNTED" && reveal.openingDayKey
                           ? formatDate(new Date(`${reveal.openingDayKey}T12:00:00Z`), { digits })
-                          : m.closing.openingSettingsNote
+                          : undefined
                       }
                     >
                       <Money piasters={reveal.openingPiasters} digits={digits} />
@@ -231,9 +219,7 @@ export function ClosingClient({
               {/* ٣ — الفرق والسبب */}
               <section aria-label={m.closing.variance} className="min-w-0">
                 <StepHead n={3} title={m.closing.variance} />
-                {reveal === null ? (
-                  <div className="mt-2"><p className="text-[22px] font-bold leading-snug text-ink3">—</p></div>
-                ) : (
+                {reveal === null ? null : (
                   <div className="mt-3">
                     <p
                       role="status"
@@ -252,10 +238,8 @@ export function ClosingClient({
                                 type="button"
                                 aria-pressed={active}
                                 onClick={() => setNote(reason)}
-                                className={`min-h-10 rounded-[10px] border px-3.5 text-[15px] font-semibold transition-colors duration-150 ${
-                                  active
-                                    ? "border-[#111] bg-[#111] text-white"
-                                    : "border-[#e2e2e2] bg-white text-ink2 hover:border-[#c9c9c9] hover:text-ink"
+                                className={`min-h-10 rounded-[10px] px-3.5 text-[15px] font-semibold transition-colors duration-150 ${
+                                  active ? "bg-[#111] text-white" : "bg-[#f3f3f1] text-ink2 hover:text-ink"
                                 }`}
                               >
                                 {reason}
@@ -265,14 +249,12 @@ export function ClosingClient({
                         </div>
                       </>
                     ) : null}
-                    <label htmlFor="closing-note" className="mt-4 block text-[15px] font-bold text-ink2">
-                      {m.common.notes}
-                    </label>
                     <input
                       id="closing-note"
                       name="note"
-                      className="field mt-1.5"
-                      placeholder={m.closing.notePlaceholder}
+                      aria-label={m.common.notes}
+                      className="field mt-4 !border-transparent"
+                      placeholder={varianceOk ? m.closing.expenseNote : "سبب الفرق"}
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
                     />
@@ -283,11 +265,11 @@ export function ClosingClient({
           </div>
 
           {/* الزر الأساسي ثابت: مقارنة قبل الكشف، اعتماد بعده */}
-          <footer className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-[#f0f0f0] px-6 py-4">
-            <span className="text-[15px] font-semibold text-ink3">
+          <footer className="flex flex-wrap items-center gap-x-5 gap-y-3 px-6 py-4">
+            <span className="text-[15px] font-semibold text-ink2">
               {m.closing.countedCash}{" "}
               <span className="text-[20px] font-bold text-ink">
-                {hasCount ? <Money piasters={countedPiasters} digits={digits} /> : "—"}
+                <Money piasters={countedPiasters} digits={digits} />
               </span>
             </span>
             {reveal === null ? (
@@ -325,7 +307,7 @@ export function ClosingSideTabs({
   const current = tabs.find((t) => t.id === active) ?? tabs[0];
   return (
     <section className="flex min-h-0 flex-1 flex-col rounded-[18px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-[#f0f0f0] px-4 pb-3 pt-4" role="tablist">
+      <div className="flex flex-wrap items-center gap-1.5 px-4 pb-2 pt-4" role="tablist">
         {tabs.map((t) => {
           const selected = t.id === current?.id;
           return (

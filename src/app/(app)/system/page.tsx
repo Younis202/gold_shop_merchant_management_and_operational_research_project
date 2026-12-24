@@ -21,7 +21,7 @@ const NAV = [
 
 function Section({ id, title, rule, children }: { id: string; title: string; rule: string; children: ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-2 border-t border-[#f0f0f0] py-8 first:border-t-0 first:pt-2">
+    <section id={id} className="scroll-mt-6 border-t border-[#f0f0f0] py-8 first:border-t-0 first:pt-2">
       <h2 className="text-[21px] font-bold leading-snug">{title}</h2>
       <p className="mt-1.5 max-w-[640px] text-[16px] leading-relaxed text-ink2">{rule}</p>
       <div className="mt-6">{children}</div>
@@ -50,13 +50,14 @@ const TYPE_SCALE: { size: number; use: string; sample: string }[] = [
 ];
 
 const RULES: { title: string; body: string }[] = [
-  { title: "شاشة ثابتة", body: "الصفحة ما بتسكرولش. اللوحات والجداول بتسكرول جواها، والزر الأساسي باين دايمًا." },
-  { title: "تنظيم قبل زخرفة", body: "جداول وسطور تعريف ولوحات بيضاء واسعة. مفيش كارت جوه كارت ولا بلاطات ملونة بلا معنى." },
-  { title: "إشارة واحدة", body: "الأخضر للفعل الأساسي والصح. الأحمر للخطر والفرق بس. الباقي حبر ورمادي." },
-  { title: "عنوان بلا مربع أيقونة", body: "العنوان كلام واضح. مفيش مربع أيقونة جنبه ولا كبسولة نقطة ولا ختم ولا دايرة تقدم." },
-  { title: "رقم واحد مرة واحدة", body: "الرقم بيظهر في مكانه الصح بس، ما بيتكررش في عنوان وبلاطة وزر." },
-  { title: "أرقام عربية", body: "الأرقام عربية مشرقية (٠١٢٣) في كل حتة، والاتجاه من اليمين لليسار أساس." },
-  { title: "فراغ محسوب", body: "مفيش فراغ ميت جنب زحمة. كل لوحة واخدة مساحتها على قد شغلها." },
+  { title: "شاشة ثابتة", body: "اللوحات والجداول بتسكرول جواها، والزر الأساسي باين دايمًا." },
+  { title: "تنظيم قبل زخرفة", body: "جداول وسطور تعريف ولوحات بيضاء واسعة — مفيش كارت جوه كارت." },
+  { title: "إشارة واحدة", body: "الأخضر للفعل والصح، والأحمر للخطر والفرق بس." },
+  { title: "عنوان بلا مربع أيقونة", body: "العنوان كلام واضح، من غير كبسولة ولا ختم ولا دايرة تقدم." },
+  { title: "رقم واحد مرة واحدة", body: "الرقم في مكانه الصح بس — ما بيتكررش في عنوان وبلاطة وزر." },
+  { title: "عنوان واحد مرة واحدة", body: "«الحساب بيتم إزاي؟» مرة تحت الشاشة، مش سطر رمادي في كل لوحة." },
+  { title: "أرقام عربية", body: "أرقام عربية مشرقية (٠١٢٣) واتجاه من اليمين لليسار أساس." },
+  { title: "فراغ محسوب", body: "مفيش فراغ ميت جنب زحمة، ولا محتوى مقصوص تحت لوحة." },
 ];
 
 export default function SystemPage() {
@@ -66,11 +67,11 @@ export default function SystemPage() {
       <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto lg:grid-cols-[220px_minmax(0,1fr)] lg:overflow-visible">
         <SystemNav items={[...NAV]} />
 
-        <div className="scroll-afford min-h-0 scroll-smooth overflow-y-auto rounded-[18px] bg-white px-7 py-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:px-9">
+        <div className="scroll-afford min-h-0 scroll-smooth overflow-y-auto rounded-[18px] bg-white px-7 pb-12 pt-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:px-9">
           <Section
             id="tokens"
             title="الألوان"
-            rule="بورسلين وأبيض وحبر، وإشارة خضراء واحدة للفعل، وأحمر للخطر بس. مفيش ألوان باستيل بلا معنى."
+            rule="بورسلين وأبيض وحبر، وإشارة خضراء واحدة، وأحمر للخطر بس."
           >
             <table className="w-full border-collapse text-[16px]">
               <tbody>
@@ -97,7 +98,7 @@ export default function SystemPage() {
           <Section
             id="type"
             title="الخط والأرقام"
-            rule="خمس درجات بس، ومفيش نص أصغر من ١٥. الأرقام عربية مشرقية ومتساوية العرض عشان الأعمدة تستقيم."
+            rule="خمس درجات بس. الأرقام عربية مشرقية ومتساوية العرض عشان الأعمدة تستقيم."
           >
             <div>
               {TYPE_SCALE.map((t) => (
@@ -114,7 +115,7 @@ export default function SystemPage() {
                 </div>
               ))}
               <div className="flex flex-wrap items-baseline gap-x-8 gap-y-1 py-3.5">
-                <span className="w-[190px] shrink-0 text-[15px] font-semibold text-ink3">رقم بطل</span>
+                <span className="w-[190px] shrink-0 text-[15px] font-semibold text-ink3">رقم بطل · <Num>٥٢</Num></span>
                 <span className="text-[52px] font-bold leading-none">
                   <Num>٥٬٢٤٠</Num>
                   <span className="ms-2 text-[18px] font-semibold text-ink3">{m.common.egp}</span>
@@ -126,7 +127,7 @@ export default function SystemPage() {
           <Section
             id="controls"
             title="الأزرار والحقول"
-            rule="زر أساسي أخضر واحد في الشاشة. الباقي أبيض بحد خفيف أو نص. الحقل هادي وبيوضح لما يتلمس، والغلط أحمر بكلام واضح."
+            rule="زر أساسي أخضر واحد في الشاشة. الحقل هادي وبيوضح لما يتلمس، والغلط أحمر بكلام واضح."
           >
             <div className="flex flex-wrap items-center gap-3">
               <Button>{m.pos.payAndPrint}</Button>
@@ -187,7 +188,7 @@ export default function SystemPage() {
           <Section
             id="table"
             title="الجدول والحالات"
-            rule="الجدول هو الشغل: عنوان عمود هادي، سطور بفواصل خفيفة، أرقام شمال متساوية، وإجمالي بخط فوقه. الحالة كلمة بلونها، مش كبسولة."
+            rule="عنوان عمود هادي، سطور بفواصل خفيفة، وإجمالي بخط فوقه. الحالة كلمة بلونها، مش كبسولة."
           >
             <div className="overflow-x-auto">
               <table className="tbl min-w-[560px] [&_th]:!bg-white [&_th]:!px-4 [&_td]:!px-4">

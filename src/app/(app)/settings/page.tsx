@@ -94,19 +94,19 @@ export default async function SettingsPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
 
-      <div className="max-h-[300px] shrink-0 overflow-y-auto empty:hidden">
+      <div className="max-h-[260px] shrink-0 overflow-y-auto empty:hidden">
         <ApprovalsPanel digits={digits} />
       </div>
 
-      <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)_minmax(0,1fr)] xl:overflow-visible">
+      <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto pb-1 xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)_minmax(0,1fr)] xl:overflow-visible">
         {/* ── سعر اليوم + نشر + مثال حي ─────────────────────────────── */}
         <div className="flex min-h-0 min-w-0 flex-col max-xl:min-h-[640px]">
-          <section className={`${panel} flex min-h-0 flex-1 flex-col`} aria-label={m.priceStrip.title}>
+          <section className={`${panel} flex min-h-0 flex-1 flex-col overflow-hidden`} aria-label={m.priceStrip.title}>
             <PanelHead
               title={m.priceStrip.title}
               end={
                 board ? (
-                  <span className="text-[14px] font-semibold text-ink3">
+                  <span className="text-[14.5px] font-semibold text-ink3">
                     {m.priceStrip.version} <Num>{formatNumber(board.version, { digits })}</Num> ·{" "}
                     {formatDateTime(board.createdAt, { digits })} · {board.createdBy.name}
                   </span>
@@ -115,7 +115,7 @@ export default async function SettingsPage() {
                 )
               }
             />
-            <div className="flex flex-wrap items-end gap-x-10 gap-y-4 px-6 py-6">
+            <div className="flex shrink-0 flex-wrap items-end gap-x-10 gap-y-4 px-6 py-5">
               <div className="min-w-0">
                 <p className="text-[16px] font-bold leading-snug text-primary-dark">
                   {m.common.sell} · {m.common.karat} <Count value={21} digits={digits} />
@@ -136,7 +136,7 @@ export default async function SettingsPage() {
               </div>
             </div>
 
-            <form action={publishBoardAction} className="flex min-h-0 flex-1 flex-col border-t border-[#f0f0f0] px-6 py-4">
+            <form action={publishBoardAction} className="scroll-afford flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-[#f0f0f0] px-6 py-4">
               <table className="w-full border-collapse text-[16px]">
                 <thead>
                   <tr className="text-[15px] font-semibold text-ink3">
@@ -184,7 +184,7 @@ export default async function SettingsPage() {
                 </tbody>
               </table>
               <div aria-hidden className="min-h-4 flex-1" />
-              <button type="submit" className="btn-primary w-full">
+              <button type="submit" className="btn-primary w-full shrink-0">
                 {m.settings.newBoard}
               </button>
             </form>
@@ -194,10 +194,10 @@ export default async function SettingsPage() {
 
         {/* ── قواعد المحل + مثال حي ─────────────────────────────────── */}
         <div className="flex min-h-0 min-w-0 flex-col gap-4 max-xl:min-h-[880px]">
-        <section className={`${panel} flex min-h-0 flex-1 flex-col`} aria-label={m.settings.params}>
+        <section className={`${panel} flex min-h-0 flex-1 flex-col overflow-hidden`} aria-label={m.settings.params}>
           <PanelHead title={m.settings.params} />
           <form action={updateSettingsAction} className="flex min-h-0 flex-1 flex-col">
-            <div className="scroll-afford min-h-0 flex-1 overflow-y-auto px-6 py-4">
+            <div className="scroll-afford min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-4">
               <GroupTitle>{m.nav.dashboard}</GroupTitle>
               <RuleRow label={m.settings.shopName}>
                 <input name="shopName" className="field !min-h-11 !w-[168px] shrink-0 text-[17px] font-semibold max-sm:w-[150px]" defaultValue={settings.shopName} />
@@ -260,9 +260,9 @@ export default async function SettingsPage() {
           </form>
         </section>
 
-          <section className={`${panel} flex h-[196px] shrink-0 flex-col`} aria-label={m.settings.example}>
+          <section className={`${panel} shrink-0 overflow-hidden`} aria-label={m.settings.example}>
             <PanelHead title={m.settings.example} sub={m.settings.exampleText} />
-            <div className="scroll-afford min-h-0 flex-1 overflow-y-auto px-6 py-3">
+            <div className="px-6 pb-4 pt-3">
               <div className="grid grid-cols-2 gap-x-6">
               {[
                 { label: m.common.metalValue, value: example.metalPiasters },
@@ -296,7 +296,7 @@ export default async function SettingsPage() {
             digits={digits}
           />
 
-          <section className={`${panel} flex min-h-0 flex-1 flex-col`} aria-label={m.settings.sessions}>
+          <section className={`${panel} flex min-h-0 flex-1 flex-col overflow-hidden`} aria-label={m.settings.sessions}>
             <PanelHead
               title={m.settings.sessions}
               end={
@@ -305,7 +305,7 @@ export default async function SettingsPage() {
                 </span>
               }
             />
-            <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-y-auto px-6 py-2">
+            <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-y-auto px-6 pb-8 pt-2">
               {sessions.length ? (
                 <table className="tbl [&_td]:!px-0 [&_td]:!py-2.5 [&_th]:!bg-white [&_th]:!px-0 [&_th]:!py-2">
                   <thead>
@@ -323,26 +323,24 @@ export default async function SettingsPage() {
                           <td className="!min-w-0">
                             <span className="block max-w-[140px] truncate font-semibold">
                               {userName(sess.userId)}
-                              {sess.id === mySessionId ? <span className="ms-1.5 text-[14px] font-bold text-primary-dark">· الجهاز ده</span> : null}
+                              {sess.id === mySessionId ? <span className="ms-1.5 text-[14.5px] font-bold text-primary-dark">· الجهاز ده</span> : null}
                             </span>
-                            {dev ? <span className="block text-[14px] text-ink3">{dev}</span> : null}
+                            {dev ? <span className="block text-[14.5px] text-ink3">{dev}</span> : null}
                           </td>
                           <td className="whitespace-nowrap text-[15px] text-ink2">
                             {formatDateTime(sess.createdAt, { digits })}
                           </td>
                           <td className="whitespace-nowrap text-end">
-                            <form action={revokeSessionAction.bind(null, sess.id)}>
-                              {sess.id === mySessionId ? (
-                                <span className="text-[14px] font-semibold text-ink3">خروج من السكة</span>
-                              ) : (
+                            {sess.id === mySessionId ? null : (
+                              <form action={revokeSessionAction.bind(null, sess.id)}>
                                 <button
                                   type="submit"
                                   className="min-h-10 rounded-[10px] border border-[#e2e2e2] bg-white px-3.5 text-[15px] font-bold text-warn transition-colors duration-150 hover:border-warn hover:bg-[#fdecea]"
                                 >
                                   {m.settings.revoke}
                                 </button>
-                              )}
-                            </form>
+                              </form>
+                            )}
                           </td>
                         </tr>
                       );
@@ -360,9 +358,9 @@ export default async function SettingsPage() {
                     <>
                       سليمة — <Count value={auditVerdict.verified} digits={digits} /> حدث اتعاد حساب بصمته وطابق
                       {auditVerdict.legacy > 0 ? (
-                        <>، و<Count value={auditVerdict.legacy} digits={digits} /> حدث قديم رابطه سليم وبصمته من قبل نظام التحقق</>
+                        <>، و<Count value={auditVerdict.legacy} digits={digits} /> قديم بالربط بس</>
                       ) : null}
-                      . أي تعديل أو حذف في الدفتر بيكسرها ويبان هنا.
+                      .
                     </>
                   ) : (
                     <>
@@ -374,12 +372,9 @@ export default async function SettingsPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-4 border-t border-[#f0f0f0] py-4">
-                <div className="min-w-0 flex-1">
-                  <p className="text-[16px] font-bold leading-snug">{m.settings.exportData}</p>
-                  <p className="mt-0.5 text-[15px] leading-snug text-ink3">{m.settings.exportNote}</p>
-                </div>
+                <p className="min-w-0 flex-1 text-[16px] font-bold leading-snug">{m.settings.exportData}</p>
                 <a href="/api/export" className="btn-ghost px-6 text-[16px]">
-                  {m.settings.exportData}
+                  نزّل
                 </a>
               </div>
 

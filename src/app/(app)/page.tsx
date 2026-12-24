@@ -20,16 +20,25 @@ import { ArrowUpLeft, ArrowDownLeft, Hammer, Wallet } from "lucide-react";
 const m = messages("ar");
 export const dynamic = "force-dynamic";
 
-/** «الحساب بيتم إزاي؟» — سطر مطوي هادي، من غير بلاطات ولا أسطح ملوّنة. */
-function FormulaDetails({ lines }: { lines: string[] }) {
+/** «الحساب بيتم إزاي؟» مرة واحدة تحت الشاشة كلها — مش سطر رمادي مكرر في كل لوحة.
+ *  الفتح بيطفو فوق اللوحات، فمفيش حاجة بتتزاحم ولا بتتقص. */
+function FormulaPopover({ groups }: { groups: { title: string; lines: string[] }[] }) {
   return (
-    <details className="group mt-2 shrink-0 pt-0.5 [@media(max-height:840px)]:mt-1.5">
-      <summary className="flex cursor-pointer list-none items-center gap-1 text-[14px] font-medium text-[#737373] [&::-webkit-details-marker]:hidden">
+    <details className="group relative -mt-1 shrink-0 self-end">
+      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 px-1 text-[15px] font-medium text-[#737373] transition-colors duration-150 hover:text-[#111] [&::-webkit-details-marker]:hidden">
         {m.common.formula}
+        <span aria-hidden className="text-[14px] transition-transform duration-150 group-open:rotate-180">▾</span>
       </summary>
-      <div className="space-y-1 pt-1.5 text-[14px] leading-relaxed text-[#3f3f3f]">
-        {lines.map((line) => (
-          <p key={line}>{line}</p>
+      <div className="absolute bottom-full end-0 z-20 mb-2 max-h-[min(420px,70dvh)] w-[min(560px,92vw)] space-y-4 overflow-y-auto rounded-[18px] bg-white p-5 shadow-[0_12px_40px_rgba(0,0,0,0.16)]">
+        {groups.map((g) => (
+          <div key={g.title}>
+            <h3 className="text-[15px] font-bold text-[#111]">{g.title}</h3>
+            <div className="mt-1 space-y-1 text-[15px] leading-relaxed text-[#3f3f3f]">
+              {g.lines.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
     </details>
@@ -37,13 +46,12 @@ function FormulaDetails({ lines }: { lines: string[] }) {
 }
 
 /** لوح KPI: وحدة واحدة — عنوان وأيقونة في سطر، قيمة مثبتة تحت، ملحوظة حقيقية. */
-function KpiSlab({ label, note, icon, children }: { label: string; note?: React.ReactNode; icon: React.ReactNode; children: React.ReactNode }) {
+function KpiSlab({ label, icon, children }: { label: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="kpi-slab relative min-w-0 rounded-[8px] bg-white p-5 shadow-none [@media(max-height:840px)]:p-4">
       <h2 className="text-[15px] font-medium text-[#737373]">{label}</h2>
       <span aria-hidden className="absolute end-5 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-[8px] bg-[#f7f7f5] text-[#111]">{icon}</span>
-      <p className="mt-5 text-[28px] font-bold leading-none text-[#111] [@media(max-height:840px)]:mt-3 [@media(max-height:840px)]:text-[24px]">{children}</p>
-      {note ? <p className="mt-2 text-[14px] text-[#8b9096]">{note}</p> : null}
+      <p className="mt-5 pe-[68px] text-[28px] font-bold leading-none text-[#111] [@media(max-height:840px)]:mt-3 [@media(max-height:840px)]:text-[24px]">{children}</p>
     </section>
   );
 }
@@ -52,18 +60,8 @@ function ModuleHead({ title, sub, end }: { title: string; sub?: string; end?: Re
   return (
     <div className="mb-2.5 flex shrink-0 [@media(max-height:840px)]:mb-1.5 flex-wrap items-center gap-x-4 gap-y-2">
       <h2 className="text-[19px] font-bold text-[#111]">{title}</h2>
-      {sub ? <span className="text-[14px] text-[#737373]">{sub}</span> : null}
+      {sub ? <span className="text-[14.5px] text-[#737373]">{sub}</span> : null}
       {end ? <div className="ms-auto flex items-center gap-3">{end}</div> : null}
-    </div>
-  );
-}
-
-/** سطر تعريف واحد: اسم رمادي وقيمة عريضة، فاصل شعري — مش كرت جوه كرت. */
-function DefRow({ label, valueClassName = "", children }: { label: string; valueClassName?: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 border-t border-[#f0f0f0] py-2.5 first:border-t-0">
-      <dt className="text-[15px] text-[#737373]">{label}</dt>
-      <dd className={`whitespace-nowrap text-[17px] font-bold text-[#111] ${valueClassName}`}>{children}</dd>
     </div>
   );
 }
@@ -72,7 +70,7 @@ function DefRow({ label, valueClassName = "", children }: { label: string; value
 function DefCol({ label, valueClassName = "", sharePct, children }: { label: string; valueClassName?: string; sharePct?: number; children: React.ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col justify-between gap-2 rounded-[12px] bg-[#f7f7f5] px-3.5 py-3 [@media(max-height:840px)]:px-3 [@media(max-height:840px)]:py-2">
-      <dt className="truncate text-[13.5px] text-[#8b9096]">{label}</dt>
+      <dt className="truncate text-[14.5px] text-[#8b9096]">{label}</dt>
       <dd className={`whitespace-nowrap text-[21px] font-bold leading-none text-[#111] [@media(max-height:840px)]:text-[18px] ${valueClassName}`}>{children}</dd>
       {sharePct !== undefined ? (
         <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-[#e9e9e4]">
@@ -181,12 +179,10 @@ export default async function DashboardPage() {
     settings.hedgeHighFineMg - position.netFineMg,
   );
 
-  const outLines = invoices.flatMap((i) => i.lines).filter((l) => l.direction === "OUT").length;
-  const inLines = invoices.flatMap((i) => i.lines).filter((l) => l.direction === "IN").length;
-  const discountToday = invoices.reduce((s2, i) => s2 + i.discountPiasters, 0);
   const todayLabel = new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
   const stockPiecesMg = position.stockByKarat.reduce((s, r) => s + r.netMg, 0);
-  const totalStockMg = stockPiecesMg + position.looseByKarat.reduce((s, r) => s + r.netMg, 0);
+  const looseMg = position.looseByKarat.reduce((s, r) => s + r.netMg, 0);
+  const totalStockMg = stockPiecesMg + looseMg;
 
   // مسطرة المركز: مقياس واحد حقيقي — الحد الأدنى والأقصى علامتين عليه،
   // والمركز مؤشر بيتحرك عليه؛ لو بره الحدود المقياس بيوسع عشان المسافة تبان.
@@ -276,7 +272,7 @@ export default async function DashboardPage() {
                   style={{ insetInlineStart: `calc(${rulerPct(position.netFineMg)}% - 1px)` }}
                 />
               </div>
-              <div className="mt-1.5 flex items-baseline justify-between text-[13px] text-[#8b9096]">
+              <div className="mt-1.5 flex items-baseline justify-between text-[14.5px] text-[#8b9096]">
                 <span>
                   الأدنى <strong className="font-semibold text-[#555a61]"><Weight mg={settings.hedgeLowFineMg} digits={digits} unit={false} /></strong>
                 </span>
@@ -312,15 +308,12 @@ export default async function DashboardPage() {
               )}
             </dl>
 
-            <FormulaDetails
-              lines={hedge.status !== "IN_BAND" ? [hedge.formula, m.dashboard.replacementFormula] : [hedge.formula]}
-            />
           </section>
 
           <section className="module shrink-0 !px-5 !py-3.5 [@media(max-height:840px)]:!px-4 [@media(max-height:840px)]:!py-2.5">
             <ModuleHead
               title={m.dashboard.breakEven}
-              sub={m.dashboard.breakEvenNote}
+              sub={contributionAssumed ? `${m.dashboard.breakEvenNote} · ${m.dashboard.breakEvenAssumed}` : m.dashboard.breakEvenNote}
               end={
                 breakEvenNeededMg > 0 ? (
                   <span className={`rounded-[10px] px-3 py-1.5 text-[19px] font-bold leading-none ${breakEvenRemainingMg > 0 ? "bg-[#f3f3f1] text-[#111]" : "bg-[#e7f2ea] text-[#0a6b3f]"}`}>
@@ -356,7 +349,6 @@ export default async function DashboardPage() {
             ) : (
               <p className="text-[16px] font-semibold text-[#b42318]">{m.dashboard.marginNegative}</p>
             )}
-            <FormulaDetails lines={[breakEven.formula]} />
           </section>
         </div>
 
@@ -411,12 +403,9 @@ export default async function DashboardPage() {
                       </li>
                     ))}
                   </ul>
-                  <div className="mt-1.5 flex items-baseline justify-between gap-3">
-                    <p className="truncate text-[14.5px] text-[#737373]">
-                      في الشهر <strong className="font-semibold text-[#555a61]"><Money piasters={deadCarryingPiasters} digits={digits} /></strong>
-                    </p>
-                    <FormulaDetails lines={[deadAll[0].assessment!.formula]} />
-                  </div>
+                  <p className="mt-1.5 truncate text-[14.5px] text-[#737373]">
+                    {m.dashboard.carryingCost} <strong className="font-semibold text-[#555a61]"><Money piasters={deadCarryingPiasters} digits={digits} /></strong>
+                  </p>
                 </div>
               ) : null}
             </div>
@@ -440,7 +429,7 @@ export default async function DashboardPage() {
                     const shareBps = totalStockMg > 0 ? Math.round((r.netMg / totalStockMg) * 10_000) : 0;
                     return (
                       <li key={r.karat} className="flex items-center gap-3 rounded-[12px] bg-[#f7f7f5] px-4 py-2.5 [@media(max-height:840px)]:py-2">
-                        <span className="shrink-0 rounded-[8px] bg-white px-2.5 py-0.5 text-[14px] font-bold text-[#111]">
+                        <span className="shrink-0 rounded-[8px] bg-white px-2.5 py-0.5 text-[14.5px] font-bold text-[#111]">
                           {m.common.karat} <Count value={r.karat} digits={digits} />
                         </span>
                         <span className="shrink-0 text-[18px] font-bold leading-none text-[#111]">
@@ -449,26 +438,39 @@ export default async function DashboardPage() {
                         <span className="h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-[#e9e9e4]" aria-hidden>
                           <span className="block h-full rounded-full bg-[#111]" style={{ width: `${shareBps / 100}%` }} />
                         </span>
-                        <span className="shrink-0 text-[14px] font-semibold text-[#8b9096]">
+                        <span className="shrink-0 text-[14.5px] font-semibold text-[#8b9096]">
                           <Num>{formatPercentBps(shareBps, { digits })}</Num>
                         </span>
                       </li>
                     );
                   })}
                 </ul>
-                <p className="mt-2.5 flex flex-wrap items-baseline gap-x-3 text-[14px] [@media(max-height:840px)]:mt-2 text-[#8b9096]">
-                  <span>
-                    قطع <strong className="text-[16px] font-bold text-[#111]"><Weight mg={stockPiecesMg} digits={digits} /></strong>
-                  </span>
-                  <span>
-                    بالسايب <strong className="text-[16px] font-bold text-[#111]"><Weight mg={totalStockMg} digits={digits} /></strong>
-                  </span>
-                </p>
+                {looseMg > 0 ? (
+                  <p className="mt-2.5 flex flex-wrap items-baseline gap-x-4 text-[14.5px] text-[#8b9096] [@media(max-height:840px)]:mt-2">
+                    <span>
+                      بالسايب <strong className="text-[16px] font-bold text-[#111]"><Weight mg={looseMg} digits={digits} /></strong>
+                    </span>
+                    <span>
+                      {m.common.total} <strong className="text-[16px] font-bold text-[#111]"><Weight mg={totalStockMg} digits={digits} /></strong>
+                    </span>
+                  </p>
+                ) : null}
               </>
             )}
           </section>
         </div>
       </div>
+
+      <FormulaPopover
+        groups={[
+          {
+            title: m.dashboard.shopCenter,
+            lines: hedge.status !== "IN_BAND" ? [hedge.formula, m.dashboard.replacementFormula] : [hedge.formula],
+          },
+          { title: m.dashboard.breakEven, lines: [breakEven.formula] },
+          ...(deadAll.length > 0 ? [{ title: m.dashboard.deadStock, lines: [deadAll[0].assessment!.formula] }] : []),
+        ]}
+      />
     </div>
   );
 }

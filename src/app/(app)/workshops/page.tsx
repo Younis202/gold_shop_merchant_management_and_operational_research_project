@@ -142,7 +142,7 @@ export default async function WorkshopsPage({
         >
           <Weight mg={totalOwedMg} digits={digits} sign={totalOwedMg > 0 ? "−" : undefined} />
         </BandCell>
-        <BandCell label={`${m.workshops.moneyBalance} · ${m.workshops.totalOwed}`}>
+        <BandCell label={m.workshops.moneyBalance}>
           <Money piasters={moneyOwedPiasters} digits={digits} sign={moneyOwedPiasters > 0 ? "−" : undefined} />
         </BandCell>
         <BandCell
@@ -150,6 +150,7 @@ export default async function WorkshopsPage({
         >
           <span className={overTolerance.length > 0 ? "text-warn" : undefined}>
             <Weight mg={totalWastageMg} digits={digits} />
+            <span className="ms-2 text-[17px] font-bold text-ink2"><Num>{formatPercentBps(totalWastageBps, { digits })}</Num></span>
           </span>
         </BandCell>
       </section>
@@ -160,19 +161,19 @@ export default async function WorkshopsPage({
           <section className="module flex min-h-0 flex-[0.85] flex-col overflow-hidden !p-0">
             <div className="flex shrink-0 items-baseline gap-x-3 px-6 pb-1.5 pt-3.5">
               <h2 className="text-[20px] font-bold leading-none">{m.common.balance}</h2>
-              <span className="text-[14.5px] text-ink3"><Count value={balances.length} digits={digits} /></span>
+              <span className="text-[15px] font-semibold text-ink2"><Count value={balances.length} digits={digits} /></span>
               <Link href={link({ side: "move" })} className="btn-primary ms-auto !min-h-10 !px-4 text-[15px]">
                 {m.workshops.movement} جديدة
               </Link>
             </div>
-            <div className="tbl-scroll min-h-0 flex-1 overflow-auto">
-              <table className="tbl min-w-[720px] [&_td]:!px-3 [&_td]:!py-2 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-4 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-4">
+            <div className="tbl-scroll min-h-0 flex-1 overflow-auto scroll-pb-3 pb-2">
+              <table className="tbl min-w-[720px] [&_tbody_tr:last-child_td]:!border-b-0 [&_td]:!px-3 [&_td]:!py-2 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-4 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-4">
                 <thead>
                   <tr className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-white">
                     <th>{m.common.name}</th>
-                    <th className="num-cell">رصيد الدهب</th>
-                    <th className="num-cell">{m.workshops.moneyBalance}</th>
-                    <th>{m.workshops.wastage}</th>
+                    <th className="num-cell">رصيد الدهب ({m.common.gram})</th>
+                    <th className="num-cell">{m.workshops.moneyBalance} ({m.common.egp})</th>
+                    <th>{m.workshops.wastage} ({m.common.gram})</th>
                     <th>{m.common.lastUpdate}</th>
                   </tr>
                 </thead>
@@ -195,7 +196,7 @@ export default async function WorkshopsPage({
                             <span className="text-ink3">—</span>
                           ) : (
                             <span className={`whitespace-nowrap text-[17px] font-bold ${goldOutside ? "text-primary-dark" : ""}`} title={goldOutside ? m.common.owedToUs : m.common.owedByUs}>
-                              <Weight mg={b.gramBalanceMg} digits={digits} sign={goldOutside ? "+" : "−"} />
+                              <Weight mg={b.gramBalanceMg} digits={digits} unit={false} sign={goldOutside ? "+" : "−"} />
                             </span>
                           )}
                         </td>
@@ -204,7 +205,7 @@ export default async function WorkshopsPage({
                             <span className="text-ink3">—</span>
                           ) : (
                             <span className={`whitespace-nowrap text-[17px] font-bold ${b.moneyBalancePiasters < 0 ? "text-primary-dark" : ""}`} title={b.moneyBalancePiasters > 0 ? m.common.owedByUs : m.common.owedToUs}>
-                              <Money piasters={b.moneyBalancePiasters} digits={digits} sign={b.moneyBalancePiasters < 0 ? "+" : "−"} />
+                              <Money piasters={b.moneyBalancePiasters} digits={digits} unit={false} fixed sign={b.moneyBalancePiasters < 0 ? "+" : "−"} />
                             </span>
                           )}
                         </td>
@@ -213,8 +214,8 @@ export default async function WorkshopsPage({
                             <span className="block">
                               <span className={`whitespace-nowrap font-bold ${over ? "text-warn" : ""}`}>
                                 <Num>{formatPercentBps(w.bps, { digits })}</Num>
-                                <span className="ms-1.5 text-[13.5px] font-semibold text-ink3">
-                                  <Weight mg={w.wastageMg} digits={digits} />
+                                <span className="ms-1.5 text-[14px] font-semibold text-ink2">
+                                  <Weight mg={w.wastageMg} digits={digits} unit={false} />
                                 </span>
                               </span>
                               <span className="mt-1.5 block">
@@ -228,7 +229,7 @@ export default async function WorkshopsPage({
                         <td className="whitespace-nowrap">
                           {b.lastMovementAt ? (
                             <>
-                              <span className="text-ink2">
+                              <span className={days === 0 ? "font-bold text-primary-dark" : "font-semibold text-ink2"}>
                                 {days === 0 ? m.common.today : <>من <Count value={days ?? 0} digits={digits} /> {m.common.day}</>}
                               </span>
                             </>
@@ -253,7 +254,7 @@ export default async function WorkshopsPage({
           <section className="module flex min-h-0 flex-[1.15] flex-col overflow-hidden !p-0">
             <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-6 pb-2 pt-4">
               <h2 className="text-[20px] font-bold leading-none">{m.workshops.history}</h2>
-              <span className="truncate text-[14.5px] text-ink3">
+              <span className="truncate text-[15px] font-semibold text-ink2">
                 {showAll || !selected ? "كل الأطراف" : selected.name} · <Count value={shownMovements.length} digits={digits} />
               </span>
               <div className="ms-auto flex shrink-0 gap-1 rounded-xl bg-[#f3f3f1] p-1" role="group" aria-label={m.workshops.history}>
@@ -273,15 +274,15 @@ export default async function WorkshopsPage({
                 </Link>
               </div>
             </div>
-            <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-auto">
-              <table className="tbl min-w-[680px] [&_td]:!px-3 [&_td]:!py-2.5 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-5 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-5">
+            <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-auto scroll-pb-3 pb-2">
+              <table className="tbl min-w-[680px] [&_tbody_tr:last-child_td]:!border-b-0 [&_td]:!px-3 [&_td]:!py-2.5 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-5 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-5">
                 <thead>
                   <tr className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-white">
                     <th>{m.common.date}</th>
                     <th>{m.workshops.movement}</th>
-                    <th className="num-cell">{m.workshops.grams}</th>
-                    <th className="num-cell">{m.common.making}</th>
-                    <th className="num-cell">{m.workshops.wastage}</th>
+                    <th className="num-cell">{m.workshops.grams} ({m.common.gram})</th>
+                    <th className="num-cell">{m.common.making} ({m.common.egp})</th>
+                    <th className="num-cell">{m.workshops.wastage} ({m.common.gram})</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -291,14 +292,14 @@ export default async function WorkshopsPage({
                       <td className="min-w-0">
                         <span className="block whitespace-nowrap font-semibold leading-snug">
                           {m.workshops.movementType[mv.type as keyof typeof m.workshops.movementType] ?? m.workshops.movement}
-                          <span className="text-[13.5px] font-medium text-ink3"> · {m.common.karat} <Count value={mv.karat} digits={digits} /></span>
+                          <span className="text-[14px] font-semibold text-ink2"> · {m.common.karat} <Count value={mv.karat} digits={digits} /></span>
                         </span>
                       </td>
                       <td className="num-cell whitespace-nowrap text-[16.5px] font-bold">
                         {mv.gramsMg !== 0 ? (
                           <>
                             <span className="num-digits">{mv.gramsMg >= 0 ? "+" : "−"}</span>
-                            <Weight mg={Math.abs(mv.gramsMg)} digits={digits} />
+                            <Weight mg={Math.abs(mv.gramsMg)} digits={digits} unit={false} />
                           </>
                         ) : (
                           <span className="text-ink3">—</span>
@@ -357,13 +358,13 @@ export default async function WorkshopsPage({
             ))}
           </nav>
 
-          <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-y-auto">
+          <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-y-auto scroll-pb-4 pb-3">
             {side === "detail" && selected && selW ? (
               <div className="px-6 py-5">
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
                     <h2 className="truncate text-[21px] font-bold leading-snug" title={selected.name}>{selected.name}</h2>
-                    <p className="mt-1 text-[14px] text-ink3">
+                    <p className="mt-1 text-[14.5px] font-medium text-ink2">
                       {m.workshops.type[selected.type as keyof typeof m.workshops.type]}
                       {selected.phone ? (
                         <>
@@ -406,13 +407,13 @@ export default async function WorkshopsPage({
 
                 {selected.byKarat.length > 0 ? (
                   <div className="mt-4">
-                    <h3 className="text-[15px] font-bold">الرصيد بالعيار</h3>
+                    <h3 className="text-[15px] font-bold">الرصيد بالعيار <span className="font-semibold text-ink2">({m.common.gram})</span></h3>
                     <ul className="mt-1 divide-y divide-dashed divide-line">
                       {selected.byKarat.map((r) => (
                         <li key={r.karat} className="flex items-baseline justify-between gap-4 py-2 text-[14.5px]">
                           <span className="text-ink2">{m.common.karat} <Count value={r.karat} digits={digits} /></span>
                           <span className={`whitespace-nowrap font-bold ${r.netMg < 0 ? "text-primary-dark" : ""}`} title={r.netMg < 0 ? m.common.owedToUs : m.common.owedByUs}>
-                            <Weight mg={r.netMg} digits={digits} sign={r.netMg < 0 ? "+" : "−"} />
+                            <Weight mg={r.netMg} digits={digits} unit={false} sign={r.netMg < 0 ? "+" : "−"} />
                           </span>
                         </li>
                       ))}

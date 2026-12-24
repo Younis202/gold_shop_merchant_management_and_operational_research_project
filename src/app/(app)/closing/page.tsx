@@ -61,7 +61,7 @@ function shortSummary(summary: string, actorName: string | null, digits: DigitSt
 
 const panel = "rounded-[18px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
 const tblCls =
-  "tbl [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:!bg-white [&_th]:!px-2 [&_th]:!py-2.5 [&_th]:!font-semibold [&_td]:!px-2 [&_td]:!py-2.5";
+  "tbl [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:!border-b-0 [&_th]:!bg-white [&_th]:!px-2 [&_th]:!py-2.5 [&_th]:!font-semibold [&_th]:!text-ink2 [&_td]:!border-b-0 [&_td]:!px-2 [&_td]:!py-2.5";
 
 export default async function ClosingPage({
   searchParams,
@@ -112,7 +112,7 @@ export default async function ClosingPage({
 
   const invoicesTable = (
     <div>
-      <p className="flex flex-wrap gap-x-5 gap-y-1 px-4 pb-1 pt-3 text-[15px] font-semibold text-ink3">
+      <p className="flex flex-wrap gap-x-5 gap-y-1 px-4 pb-1 pt-3 text-[15px] font-semibold text-ink2">
         <span>
           {m.common.out}{" "}
           <span className="font-bold text-ink">
@@ -127,7 +127,7 @@ export default async function ClosingPage({
         </span>
       </p>
       {invoices.length === 0 ? (
-        <p className="px-4 py-10 text-center text-[16px] font-medium text-ink3">{m.common.empty}</p>
+        <p className="px-4 py-10 text-center text-[16px] font-medium text-ink2">{m.common.empty}</p>
       ) : (
         <table className={tblCls}>
           <thead>
@@ -161,19 +161,18 @@ export default async function ClosingPage({
                     <span className="font-bold">
                       <Num>{formatNumber(inv.number, { digits })}</Num>
                     </span>
-                    <span className={`block text-[14px] font-semibold ${reversed ? "text-warn" : "text-ink3"}`}>
+                    <span className={`ms-2 text-[14px] font-semibold ${reversed ? "text-warn" : "text-ink2"}`}>
                       {typeLabel}
                     </span>
                   </td>
-                  <td className="min-w-0">
+                  <td className="min-w-0" title={inv.actor.name}>
                     <span className="block max-w-[150px] truncate font-semibold">{inv.customer?.name ?? m.common.walkIn}</span>
-                    <span className="block max-w-[150px] truncate text-[14px] text-ink3">{inv.actor.name}</span>
                   </td>
                   <td className="num-cell whitespace-nowrap">
-                    {outMg > 0 ? <Weight mg={outMg} digits={digits} /> : <span className="text-ink3">—</span>}
+                    {outMg > 0 ? <Weight mg={outMg} digits={digits} /> : null}
                   </td>
                   <td className="num-cell whitespace-nowrap">
-                    {inMg > 0 ? <Weight mg={inMg} digits={digits} /> : <span className="text-ink3">—</span>}
+                    {inMg > 0 ? <Weight mg={inMg} digits={digits} /> : null}
                   </td>
                   <td className="num-cell whitespace-nowrap font-bold">
                     <Money piasters={inv.netDuePiasters} digits={digits} />
@@ -184,7 +183,7 @@ export default async function ClosingPage({
                         <form action={reverseInvoiceAction.bind(null, inv.id)}>
                           <button
                             type="submit"
-                            className="min-h-10 rounded-[10px] border border-[#e2e2e2] bg-white px-3.5 text-[15px] font-bold text-ink2 transition-colors duration-150 hover:border-warn hover:text-warn"
+                            className="min-h-10 rounded-[10px] bg-[#f3f3f1] px-3.5 text-[15px] font-bold text-ink2 transition-colors duration-150 hover:bg-[#fdecea] hover:text-warn"
                           >
                             {m.closing.reverse}
                           </button>
@@ -210,7 +209,7 @@ export default async function ClosingPage({
 
   const closingsTable =
     closings.length === 0 ? (
-      <p className="px-4 py-10 text-center text-[16px] font-medium text-ink3">{m.common.empty}</p>
+      <p className="px-4 py-10 text-center text-[16px] font-medium text-ink2">{m.common.empty}</p>
     ) : (
       <table className={tblCls}>
         <thead>
@@ -226,21 +225,19 @@ export default async function ClosingPage({
           {closings.map((c) => {
             const ok = c.variancePiasters === 0;
             return (
-              <tr key={c.id}>
+              <tr
+                key={c.id}
+                title={`${c.actor.name} · ${m.closing.movements} ${formatMoneyPiasters(c.movementsPiasters, { digits })} ${m.common.egp} · ${m.closing.expenses} ${formatMoneyPiasters(-c.expensesPiasters, { digits })} ${m.common.egp} · ${m.common.out} ${formatWeightMg(c.gramsOutMg, { digits })} ${m.common.gram} · ${m.common.in} ${formatWeightMg(c.gramsInMg, { digits })} ${m.common.gram}`}
+              >
                 <td className="!min-w-0">
                   <span className="whitespace-nowrap font-bold">
                     {formatDate(new Date(`${c.dayKey}T12:00:00Z`), { digits })}
                   </span>
-                  <span className="block max-w-[230px] text-[14px] leading-relaxed text-ink3">
-                    {c.actor.name} · {m.closing.movements}{" "}
-                    <Money piasters={c.movementsPiasters} digits={digits} /> · {m.closing.expenses}{" "}
-                    <Money piasters={-c.expensesPiasters} digits={digits} />
-                    <span className="block">
-                      {m.common.out} <Weight mg={c.gramsOutMg} digits={digits} /> · {m.common.in}{" "}
-                      <Weight mg={c.gramsInMg} digits={digits} />
+                  {c.note ? (
+                    <span className="block max-w-[230px] text-[14px] font-medium leading-relaxed text-ink2 [overflow-wrap:anywhere]">
+                      {c.note}
                     </span>
-                    {c.note ? <span className="block text-ink2 [overflow-wrap:anywhere]">{c.note}</span> : null}
-                  </span>
+                  ) : null}
                 </td>
                 <td className="num-cell whitespace-nowrap">
                   <Money piasters={c.expectedCashPiasters} digits={digits} />
@@ -253,10 +250,11 @@ export default async function ClosingPage({
                     <span className="font-bold text-primary-dark">{m.closing.varianceOk}</span>
                   ) : (
                     <span className="font-bold text-warn">
-                      <Money piasters={Math.abs(c.variancePiasters)} digits={digits} />
-                      <span className="block text-[14px] font-semibold">
-                        {c.variancePiasters < 0 ? m.closing.varianceShort : m.closing.varianceOver}
-                      </span>
+                      <Money
+                        piasters={c.variancePiasters}
+                        digits={digits}
+                        sign={c.variancePiasters > 0 ? "+" : "−"}
+                      />
                     </span>
                   )}
                 </td>
@@ -272,9 +270,8 @@ export default async function ClosingPage({
 
   const auditTable = (
     <div>
-      <p className="px-4 pb-1 pt-3 text-[15px] font-medium text-ink3">{m.closing.auditNote}</p>
       {audit.length === 0 ? (
-        <p className="px-4 py-10 text-center text-[16px] font-medium text-ink3">{m.common.empty}</p>
+        <p className="px-4 py-10 text-center text-[16px] font-medium text-ink2">{m.common.empty}</p>
       ) : (
         <table className={tblCls}>
           <thead>
@@ -291,11 +288,8 @@ export default async function ClosingPage({
                   {shortSummary(ev.summary, ev.actor?.name ?? null, digits)}
                 </td>
                 <td className="whitespace-nowrap font-semibold">{ev.actor?.name ?? "—"}</td>
-                <td className="whitespace-nowrap text-[15px] text-ink2">
-                  {formatDate(ev.createdAt, { digits })}
-                  <span className="block text-ink3">
-                    <Num>{formatTime(ev.createdAt, { digits })}</Num>
-                  </span>
+                <td className="whitespace-nowrap text-[15px] font-medium text-ink2">
+                  {formatDate(ev.createdAt, { digits })} · <Num>{formatTime(ev.createdAt, { digits })}</Num>
                 </td>
               </tr>
             ))}
@@ -307,8 +301,6 @@ export default async function ClosingPage({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      {dayLocked ? <p className="shrink-0 text-[15px] font-bold text-warn">{m.closing.dayLocked}</p> : null}
-
       <div className="max-h-[300px] shrink-0 overflow-y-auto empty:hidden">
         <ApprovalsPanel digits={digits} kind="INVOICE_REVERSAL" />
       </div>
@@ -350,8 +342,7 @@ export default async function ClosingPage({
                     id="unlock-reason"
                     name="reason"
                     required
-                    className="field"
-                    placeholder={m.closing.unlockReasonPlaceholder}
+                    className="field !border-transparent"
                   />
                 </label>
                 <button
@@ -391,9 +382,9 @@ export default async function ClosingPage({
           />
 
           <section className={`${panel} flex h-[288px] shrink-0 flex-col`} aria-label={m.closing.expensesToday}>
-            <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-[#f0f0f0] px-5 pb-3 pt-4">
+            <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-5 pb-1 pt-4">
               <h2 className="text-[18px] font-bold leading-snug">{m.closing.expensesToday}</h2>
-              <span className="ms-auto text-[15px] font-semibold text-ink3">
+              <span className="ms-auto text-[15px] font-semibold text-ink2">
                 {m.common.total}{" "}
                 <span className={`text-[18px] font-bold ${expensesTotal > 0 ? "text-warn" : "text-ink"}`}>
                   <Money piasters={-expensesTotal} digits={digits} />
@@ -408,7 +399,7 @@ export default async function ClosingPage({
                 <div className="flex flex-wrap gap-2.5">
                   <label className="min-w-[150px] flex-1">
                     <span className="sr-only">{m.closing.expenseCategory}</span>
-                    <select name="category" required className="field !min-h-11" defaultValue="">
+                    <select name="category" required className="field !min-h-11 !border-transparent" defaultValue="">
                       <option value="" disabled>
                         {m.closing.expenseCategory}
                       </option>
@@ -425,7 +416,7 @@ export default async function ClosingPage({
                       name="amountEgp"
                       required
                       inputMode="decimal"
-                      className="field !min-h-11 text-center text-[17px] font-bold"
+                      className="field !min-h-11 !border-transparent text-center text-[17px] font-bold"
                       placeholder={m.closing.expenseAmount}
                     />
                   </label>
@@ -433,7 +424,7 @@ export default async function ClosingPage({
                 <div className="mt-2.5 flex flex-wrap gap-2.5">
                   <label className="min-w-[180px] flex-1">
                     <span className="sr-only">{m.closing.expenseNote}</span>
-                    <input name="note" className="field !min-h-11" placeholder={m.closing.expenseNotePlaceholder} />
+                    <input name="note" className="field !min-h-11 !border-transparent" placeholder={m.closing.expenseNote} />
                   </label>
                   <button type="submit" className="btn-primary !min-h-11 px-6 text-[16px]">
                     {m.closing.recordExpense}
@@ -442,26 +433,26 @@ export default async function ClosingPage({
               </form>
             )}
 
-            <div className="min-h-0 flex-1 overflow-y-auto border-t border-[#f0f0f0]">
+            <div className="min-h-0 flex-1 overflow-y-auto">
               {expenses.length === 0 ? (
-                <p className="px-5 py-6 text-center text-[15px] font-medium text-ink3">{m.closing.noExpenses}</p>
+                <p className="px-5 py-6 text-center text-[15px] font-medium text-ink2">{m.closing.noExpenses}</p>
               ) : (
                 <table className={tblCls}>
                   <tbody>
                     {expenses.map((expense) => {
                       const category = isExpenseCategory(expense.category) ? expense.category : "OTHER";
                       return (
-                        <tr key={expense.id}>
+                        <tr key={expense.id} title={expense.actor.name}>
                           <td className="!min-w-0">
                             <span className="font-semibold">{EXPENSE_CATEGORY_LABELS[category]}</span>
+                            <span className="ms-2 text-[14px] font-medium text-ink2">
+                              <Num>{formatTime(expense.createdAt, { digits })}</Num>
+                            </span>
                             {expense.note ? (
                               <span className="block text-[14px] leading-relaxed text-ink2 [overflow-wrap:anywhere]">
                                 {expense.note}
                               </span>
                             ) : null}
-                            <span className="block text-[14px] text-ink3">
-                              {expense.actor.name} · <Num>{formatTime(expense.createdAt, { digits })}</Num>
-                            </span>
                           </td>
                           <td className="num-cell whitespace-nowrap font-bold text-warn">
                             <Money piasters={-expense.amountPiasters} digits={digits} />
