@@ -404,16 +404,16 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
         {/* القطع: جدول واحد، سطر لكل قطعة، scroll جوه الجدول */}
         <section className="pos-panel" aria-label={m.pos.availablePieces}>
           <div className="pos-panel-head">
-            <h2>{m.pos.availablePieces} (<Count value={catalogue.length} digits={digits} />)</h2>
+            <h2>{m.pos.availablePieces}</h2>
             <div className="pos-search !bg-[#f3f3f1] focus-within:!border-[#0a6b3f] focus-within:!bg-white">
-              <input ref={searchRef} aria-label={m.pos.scanPlaceholder} placeholder={m.pos.scanPlaceholder}
+              <input ref={searchRef} className="ps-3" aria-label={m.pos.scanPlaceholder} placeholder={m.pos.scanPlaceholder}
                 value={query} onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && addByScan()} autoFocus />
             </div>
             <button type="button" className="btn-ghost !border-transparent !bg-[#f3f3f1]" onClick={scanCamera}>{m.pos.scanCamera}</button>
             <div className="pos-tabs w-full" role="group" aria-label={m.inventory.category}>
               {TABS.map((t) => {
-                const count = pieces.filter((p) => !selectedIds.includes(p.id) && (t.cats === null || t.cats.includes(p.category))).length;
+                const count = available.filter((p) => t.cats === null || t.cats.includes(p.category)).length;
                 return (
                   <button key={t.id} type="button" aria-pressed={catFilter === t.id} onClick={() => setCatFilter(t.id)} className="flex-1 whitespace-nowrap">
                     {t.label} <span className={catFilter === t.id ? "text-white/60" : "text-ink3"}><Count value={count} digits={digits} /></span>
@@ -427,7 +427,7 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
               <colgroup><col className="w-[86px]" /><col /><col className="w-[74px]" /><col className="w-[104px]" /><col className="w-[118px]" /><col className="w-[132px]" /></colgroup>
               <thead><tr>
                 <th>{m.inventory.tag}</th><th>{m.common.name}</th><th>{m.common.karat}</th>
-                <th className="num-cell">{m.pos.netGram}</th><th className="num-cell">{m.pos.makingCol} / {m.common.gram}</th>
+                <th className="num-cell">{m.pos.netGram}</th><th className="num-cell">{m.pos.makingPerGram}</th>
                 <th className="num-cell">{m.common.total} ({m.common.egp})</th>
               </tr></thead>
               <tbody>
@@ -448,6 +448,7 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
           </div>
           {catalogue.length > 0 ? (
             <div className="flex shrink-0 flex-wrap items-baseline gap-x-5 gap-y-1 bg-[#fafafa] px-5 py-3">
+              <span className="text-[14.5px] font-bold text-ink3">المعروض</span>
               <span aria-label="وزن المعروض" className="text-[16px] font-bold text-[#111]">
                 <Weight mg={catalogue.reduce((a, x) => a + x.netMg, 0)} digits={digits} />
               </span>
@@ -462,13 +463,6 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
         <section className="pos-panel" aria-label={m.pos.invoice}>
           <div className="pos-panel-head !py-3">
             <h2>{m.pos.invoice}</h2>
-            <span className="ms-auto flex shrink-0 items-center gap-2">
-              <label htmlFor="pos-customer" className="text-[14.5px] font-semibold text-ink2">{m.common.customer}</label>
-              <select id="pos-customer" className="field !min-h-[40px] !w-36 !border-transparent !bg-[#f3f3f1]" value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
-                <option value="">{m.common.walkIn}</option>
-                {customers.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
-              </select>
-            </span>
             {selected.length > 0 || scrap.length > 0 ? (
               <span className="rounded-full bg-[#f3f3f1] px-3 py-1 text-[13.5px] font-semibold text-ink2">
                 {selected.length > 0 ? <><Count value={selected.length} digits={digits} /> {m.common.pieces}</> : null}
@@ -476,6 +470,13 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
                 {scrap.length > 0 ? <>{m.pos.oldGold} <Count value={scrap.length} digits={digits} /></> : null}
               </span>
             ) : null}
+            <span className="ms-auto flex shrink-0 items-center gap-2">
+              <label htmlFor="pos-customer" className="text-[14.5px] font-semibold text-ink2">{m.common.customer}</label>
+              <select id="pos-customer" className="field !min-h-[40px] !w-36 !border-transparent !bg-[#f3f3f1]" value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
+                <option value="">{m.common.walkIn}</option>
+                {customers.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
+              </select>
+            </span>
           </div>
           <div className="pos-scroll flex flex-col [mask-image:none] [-webkit-mask-image:none]">
             {selected.length === 0 && scrap.length === 0 ? (
@@ -489,7 +490,7 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
                   {selected.map((p, i) => (
                     <tr key={p.id} style={{ cursor: "default" }}>
                       <td><span className="pos-piece-name"><span>{p.name}<span className="block text-[14px] font-medium text-ink2"><bdi>{p.tag}</bdi> · {m.common.karat} <Count value={p.karat} digits={digits} /> · <Weight mg={p.netMg} digits={digits} /></span></span></span></td>
-                                            <td className="num-cell font-bold"><Money piasters={ex?.saleLines[i]?.totalPiasters ?? 0} digits={digits} unit={false} /></td>
+                                            <td className="num-cell font-bold"><Money piasters={ex?.saleLines[i]?.totalPiasters ?? 0} digits={digits} unit={false} fixed /></td>
                       <td><button type="button" aria-label={m.common.remove} className="icon-btn" onClick={() => setSelectedIds((ids) => ids.filter((id) => id !== p.id))}><Trash2 size={18} /></button></td>
                     </tr>
                   ))}
@@ -585,13 +586,13 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
               <table className="pos-table pos-breakdown [&_td]:!py-1" aria-label={m.common.details}>
                 <tbody>
                   {selected.length > 0 ? (<>
-                    <tr><td>{m.common.metalValue}</td><td className="num-cell"><Money piasters={agg.metal} digits={digits} unit={false} /></td></tr>
-                    <tr><td>{m.common.making}</td><td className="num-cell"><Money piasters={agg.making} digits={digits} unit={false} /></td></tr>
-                    <tr><td>{m.common.vat}</td><td className="num-cell"><Money piasters={agg.vat} digits={digits} unit={false} /></td></tr>
-                    <tr><td>{m.common.damgha}</td><td className="num-cell"><Money piasters={agg.damgha} digits={digits} unit={false} /></td></tr>
+                    <tr><td>{m.common.metalValue}</td><td className="num-cell"><Money piasters={agg.metal} digits={digits} unit={false} fixed /></td></tr>
+                    <tr><td>{m.common.making}</td><td className="num-cell"><Money piasters={agg.making} digits={digits} unit={false} fixed /></td></tr>
+                    <tr><td>{m.common.vat}</td><td className="num-cell"><Money piasters={agg.vat} digits={digits} unit={false} fixed /></td></tr>
+                    <tr><td>{m.common.damgha}</td><td className="num-cell"><Money piasters={agg.damgha} digits={digits} unit={false} fixed /></td></tr>
                   </>) : null}
-                  {discountPiasters > 0 ? (<tr><td className="!text-primary-dark">{m.common.discount}</td><td className="num-cell font-semibold !text-primary-dark">− <Money piasters={discountPiasters} digits={digits} unit={false} /></td></tr>) : null}
-                  {(ex?.scrapCreditPiasters ?? 0) > 0 ? (<tr><td className="!text-primary-dark">{m.pos.oldGoldCredit}</td><td className="num-cell font-semibold !text-primary-dark">− <Money piasters={ex?.scrapCreditPiasters ?? 0} digits={digits} unit={false} /></td></tr>) : null}
+                  {discountPiasters > 0 ? (<tr><td className="!text-primary-dark">{m.common.discount}</td><td className="num-cell font-semibold !text-primary-dark">− <Money piasters={discountPiasters} digits={digits} unit={false} fixed /></td></tr>) : null}
+                  {(ex?.scrapCreditPiasters ?? 0) > 0 ? (<tr><td className="!text-primary-dark">{m.pos.oldGoldCredit}</td><td className="num-cell font-semibold !text-primary-dark">− <Money piasters={ex?.scrapCreditPiasters ?? 0} digits={digits} unit={false} fixed /></td></tr>) : null}
                 </tbody>
               </table>
             ) : null}
@@ -600,7 +601,7 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
               <span className="text-[17px] font-semibold">
                 {netDue >= 0 ? (scrap.length > 0 && selected.length > 0 ? m.pos.customerPays : m.pos.netDue) : m.pos.shopPays}
               </span>
-              <span className="whitespace-nowrap text-[26px] font-bold leading-none [&_.text-ink3]:!text-white/55">
+              <span className="whitespace-nowrap text-[26px] font-bold leading-none [&_.text-ink2]:!text-white/60">
                 <Money piasters={Math.abs(netDue)} digits={digits} />
               </span>
             </div>

@@ -19,13 +19,14 @@ const DENOMS = [200, 100, 50, 20, 10, 5];
 
 const panel = "flex min-h-0 flex-1 flex-col rounded-[18px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
 
-function StepHead({ n, title }: { n: number; title: string }) {
+function StepHead({ n, title, note }: { n: number; title: string; note?: string }) {
   return (
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <span aria-hidden className="text-[17px] font-bold text-primary-dark">
         <Count value={n} />
       </span>
       <h3 className="text-[18px] font-bold leading-snug">{title}</h3>
+      {note ? <span className="text-[14.5px] font-semibold text-ink3">{note}</span> : null}
     </div>
   );
 }
@@ -140,17 +141,17 @@ export function ClosingClient({
         </div>
       ) : (
         <form action={closeDayAction} className="flex min-h-0 flex-1 flex-col">
-          <div className="scroll-afford flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-5">
+          <div className="scroll-afford flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-5" style={{ scrollSnapType: "none" }}>
             {/* ١ — عدّ الدرج: فئات مضغوطة، ومفيش متوقع في الصفحة */}
-            <section aria-label={m.closing.countCash} className="shrink-0">
-              <StepHead n={1} title={m.closing.countCash} />
-              <div className="mt-3 grid auto-rows-[clamp(102px,13vh,124px)] grid-cols-3 gap-3 max-sm:grid-cols-2">
+            <section aria-label={m.closing.countCash} className="flex min-h-0 flex-1 flex-col">
+              <StepHead n={1} title={m.closing.countCash} note="عدد الورق لكل فئة" />
+              <div className="mt-3 grid min-h-[228px] flex-1 auto-rows-fr grid-cols-3 gap-3 max-sm:grid-cols-2">
                 {DENOMS.map((d) => {
                   const n = Number(normalizeDigits(counts[d] ?? "")) || 0;
                   return (
                     <div
                       key={d}
-                      className={`flex flex-col rounded-[12px] px-4 py-3.5 transition-colors duration-150 ${
+                      className={`flex flex-col justify-center gap-3 rounded-[12px] px-4 py-3.5 transition-colors duration-150 ${
                         n > 0 ? "bg-[#eef6f1]" : "bg-[#f7f7f5]"
                       }`}
                     >
@@ -163,13 +164,12 @@ export function ClosingClient({
                           {n > 0 ? <Money piasters={d * n * 100} digits={digits} unit={false} /> : null}
                         </span>
                       </div>
-                      <div aria-hidden className="min-h-3 flex-1" />
                       <input
                         id={`closing-denom-${d}`}
                         name={`denom${d}`}
                         inputMode="numeric"
                         aria-label={`${formatNumber(d, { digits })} ${m.common.egp}`}
-                        className="mt-auto h-12 w-full min-w-0 rounded-[10px] border border-transparent bg-white px-2 pt-0 text-center text-[26px] font-bold outline-none transition-colors duration-150 placeholder:text-ink3/60 focus:border-primary focus:bg-white"
+                        className="h-12 w-full min-w-0 rounded-[10px] border border-transparent bg-white px-2 pt-0 text-center text-[26px] font-bold outline-none transition-colors duration-150 placeholder:text-ink3/60 focus:border-primary focus:bg-white"
                         placeholder="٠"
                         value={counts[d] ?? ""}
                         onChange={(e) => {
@@ -183,10 +183,10 @@ export function ClosingClient({
               </div>
             </section>
 
-            <div className="mt-auto grid shrink-0 gap-x-10 gap-y-6 pt-2 [margin-top:max(1.5rem,auto)] lg:grid-cols-2">
+            <div className="mt-6 grid shrink-0 gap-x-10 gap-y-6 lg:grid-cols-2">
               {/* ٢ — المتوقع: بيبان بعد الكشف بس */}
               <section aria-label={m.closing.expectedCash} className="min-w-0">
-                <StepHead n={2} title={m.closing.expectedCash} />
+                <StepHead n={2} title={m.closing.expectedCash} note={reveal === null ? "بعد العدّ" : undefined} />
                 {reveal === null ? null : (
                   <div className="mt-2">
                     <DefRow
@@ -209,7 +209,7 @@ export function ClosingClient({
                     <DefRow label={m.closing.expenses} danger={reveal.expensesPiasters > 0}>
                       <Money piasters={-reveal.expensesPiasters} digits={digits} />
                     </DefRow>
-                    <DefRow label={m.closing.expectedCash} strong>
+                    <DefRow label="المتوقع في الدرج" strong>
                       <Money piasters={reveal.expectedPiasters} digits={digits} />
                     </DefRow>
                   </div>
@@ -218,14 +218,21 @@ export function ClosingClient({
 
               {/* ٣ — الفرق والسبب */}
               <section aria-label={m.closing.variance} className="min-w-0">
-                <StepHead n={3} title={m.closing.variance} />
+                <StepHead n={3} title={m.closing.variance} note={reveal === null ? "بعد العدّ" : undefined} />
                 {reveal === null ? null : (
                   <div className="mt-3">
                     <p
                       role="status"
                       className={`text-[19px] font-bold leading-snug ${varianceOk ? "text-primary-dark" : "text-warn"}`}
                     >
-                      <Money piasters={reveal.variancePiasters} digits={digits} sign={reveal.variancePiasters > 0 ? "+" : reveal.variancePiasters < 0 ? "−" : undefined} />
+                      {varianceOk ? (
+                        m.closing.varianceOk
+                      ) : (
+                        <>
+                          {reveal.variancePiasters < 0 ? m.closing.varianceShort : m.closing.varianceOver}{" "}
+                          <Money piasters={Math.abs(reveal.variancePiasters)} digits={digits} />
+                        </>
+                      )}
                     </p>
                     {!varianceOk ? (
                       <>
@@ -279,7 +286,7 @@ export function ClosingClient({
                 disabled={!hasCount || busy}
                 onClick={compare}
               >
-                {m.closing.revealCompare}
+                {hasCount ? m.closing.revealCompare : "اكتب عدد الورق الأول"}
               </button>
             ) : (
               <button
@@ -327,7 +334,7 @@ export function ClosingSideTabs({
           );
         })}
       </div>
-      <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-y-auto" role="tabpanel">
+      <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-y-auto" style={{ scrollSnapType: "none" }} role="tabpanel">
         {current?.content}
       </div>
     </section>

@@ -67,26 +67,27 @@ export default function SystemPage() {
       <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto lg:grid-cols-[220px_minmax(0,1fr)] lg:overflow-visible">
         <SystemNav items={[...NAV]} />
 
-        <div className="scroll-afford min-h-0 scroll-smooth overflow-y-auto rounded-[18px] bg-white px-7 pb-12 pt-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:px-9">
+        <div className="scroll-afford min-h-0 scroll-smooth overflow-y-auto rounded-[18px] bg-white px-7 pb-12 pt-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:px-9" style={{ scrollSnapType: "none" }}>
           <Section
             id="tokens"
             title="الألوان"
             rule="بورسلين وأبيض وحبر، وإشارة خضراء واحدة، وأحمر للخطر بس."
           >
-            <table className="w-full border-collapse text-[16px]">
+            <table className="w-full max-w-[880px] border-collapse text-[16px]">
+              <colgroup><col className="w-[52px]" /><col className="w-[172px]" /><col /><col className="w-[124px]" /></colgroup>
               <tbody>
                 {TOKENS.map((t) => (
                   <tr key={t.hex + t.name} className="border-b border-[#f0f0f0] last:border-b-0">
-                    <td className="w-[52px] py-2.5 pe-4">
+                    <td className="py-2 pe-4">
                       <span
                         aria-hidden
-                        className="block size-9 rounded-[10px] border border-[#ececec]"
+                        className="block size-9 rounded-[10px] border border-[#d3d3ce]"
                         style={{ background: t.hex }}
                       />
                     </td>
-                    <td className="py-2.5 pe-4 font-bold">{t.name}</td>
-                    <td className="py-2.5 pe-4 font-medium text-ink2">{t.use}</td>
-                    <td dir="ltr" className="py-2.5 text-end font-semibold text-ink3">
+                    <td className="py-2 pe-4 font-bold">{t.name}</td>
+                    <td className="py-2 pe-4 font-medium text-ink2">{t.use}</td>
+                    <td dir="ltr" className="py-2 text-end font-semibold text-ink3">
                       {t.hex}
                     </td>
                   </tr>
@@ -169,7 +170,7 @@ export default function SystemPage() {
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-[15px] font-bold text-ink2">
-                  {m.common.making} ({m.common.egp})
+                  {m.common.discount} ({m.common.egp})
                 </span>
                 <input className="field !border-warn bg-[#fdecea]" defaultValue="١٤٠" aria-invalid="true" />
                 <span className="mt-1.5 block text-[15px] font-bold text-warn">{m.pos.discountLimit}</span>
@@ -192,6 +193,7 @@ export default function SystemPage() {
           >
             <div className="overflow-x-auto">
               <table className="tbl min-w-[560px] [&_th]:!bg-white [&_th]:!px-4 [&_td]:!px-4">
+                <colgroup><col /><col className="w-[164px]" /><col className="w-[164px]" /><col className="w-[148px]" /></colgroup>
                 <thead>
                   <tr>
                     <th>{m.inventory.piece}</th>

@@ -29,7 +29,7 @@ export default async function BoardPage() {
             <span className="ms-3 font-semibold text-ink3">{m.board.title}</span>
           </h1>
           <span className="text-[17px] font-semibold text-ink3">
-            {m.common.perGram} ({m.common.egp})
+            للجرام ({m.common.egp})
           </span>
           {isDemo ? <span className="text-[16px] font-bold text-warn">{m.demoBadge}</span> : null}
           {board ? (
@@ -60,7 +60,7 @@ export default async function BoardPage() {
 
             {/* البطل: عيار ٢١ — بيع أكبر رقم، وشراء بعده */}
             <section
-              className="grid flex-1 items-center gap-x-12 gap-y-8 rounded-[18px] bg-white px-8 py-7 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:px-12 lg:grid-cols-[auto_1.2fr_1fr]"
+              className="grid flex-1 content-center items-center gap-x-12 gap-y-8 rounded-[18px] bg-white px-8 py-7 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:px-12 lg:grid-cols-[auto_1.2fr_1fr]"
               aria-label={`${m.common.karat} ٢١`}
             >
               <div>
@@ -105,11 +105,12 @@ export default async function BoardPage() {
                 <div className="min-w-0">
                   <p className="text-[28px] font-bold leading-snug">{m.priceStrip.coin}</p>
                   <p className="mt-1 text-[17px] font-semibold text-ink3">
-                    <Num>{formatNumber(8, { digits })}</Num> {m.common.gram} · {m.common.sell}
+                    <Num>{formatNumber(8, { digits })}</Num> {m.common.gram}
                   </p>
                 </div>
                 <div className="ms-auto text-end">
                   <p className="whitespace-nowrap text-[56px] font-bold leading-none max-sm:text-[42px]">
+                    <span className="me-3 align-middle text-[22px] font-bold text-primary-dark">{m.common.sell}</span>
                     <Num>{formatPricePerGram(hero.sellPiastersPerGram * 8, { digits })}</Num>
                     <span className="ms-2 text-[20px] font-semibold text-ink3">{m.common.egp}</span>
                   </p>
@@ -127,6 +128,7 @@ export default async function BoardPage() {
                 aria-label={m.board.subtitle}
               >
                 <table className="w-full border-collapse">
+                  <colgroup><col className="w-[92px]" /><col /><col /></colgroup>
                   <thead>
                     <tr className="text-[17px] font-semibold text-ink3">
                       <th className="py-2 text-start font-semibold">{m.common.karat}</th>

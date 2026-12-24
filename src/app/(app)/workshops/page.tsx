@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 function BandCell({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col justify-center gap-2.5 px-7 py-5">
+    <div className="flex min-w-0 flex-col justify-center gap-1 px-6 py-3.5">
       <span className="text-[14px] font-medium leading-none text-ink3">{label}</span>
       <span className="whitespace-nowrap text-[28px] font-bold leading-tight [@media(max-height:840px)]:text-[24px]">{children}</span>
     </div>
@@ -40,7 +40,7 @@ function WastageGauge({ bps, toleranceBps, digits, tall = false }: { bps: number
   const over = bps > toleranceBps;
   return (
     <span className="block">
-      <span aria-hidden className={`relative block overflow-hidden rounded-full bg-[#ececea] ${tall ? "h-2.5" : "h-[7px] w-24"}`}>
+      <span aria-hidden className={`relative block overflow-hidden rounded-full bg-[#ececea] ${tall ? "h-2.5" : "h-[7px] w-full max-w-28"}`}>
         <span
           className={`block h-full rounded-full ${over ? "bg-warn" : "bg-primary"}`}
           style={{ width: `${Math.min(100, (bps / scale) * 100)}%` }}
@@ -133,17 +133,17 @@ export default async function WorkshopsPage({
       {/* ── شريط واحد: لينا بره · علينا · مصنعية · فاقد ── */}
       <section className="grid shrink-0 grid-cols-2 overflow-hidden rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] xl:grid-cols-4 [&>*+*]:border-s [&>*+*]:border-line">
         <BandCell
-          label={`${m.workshops.owedToUsGramsNote} · ${m.common.equiv21}`}
+          label="لينا بره · مكافئ عيار ٢١"
         >
           <span className="text-primary-dark"><Weight mg={totalOwedToUsMg} digits={digits} sign={totalOwedToUsMg > 0 ? "+" : undefined} /></span>
         </BandCell>
         <BandCell
-          label={`${m.workshops.totalOwed} · ${m.common.equiv21}`}
+          label="علينا · مكافئ عيار ٢١"
         >
-          <Weight mg={totalOwedMg} digits={digits} sign={totalOwedMg > 0 ? "−" : undefined} />
+          <Weight mg={totalOwedMg} digits={digits} />
         </BandCell>
-        <BandCell label={m.workshops.moneyBalance}>
-          <Money piasters={moneyOwedPiasters} digits={digits} sign={moneyOwedPiasters > 0 ? "−" : undefined} />
+        <BandCell label="مصنعية علينا">
+          <Money piasters={moneyOwedPiasters} digits={digits} />
         </BandCell>
         <BandCell
           label={m.workshops.wastage}
@@ -158,7 +158,7 @@ export default async function WorkshopsPage({
       <div className="grid min-h-0 flex-1 gap-3.5 lg:grid-cols-[minmax(0,1fr)_364px]">
         <div className="flex min-h-0 flex-col gap-3.5">
           {/* ── الأرصدة: الصف بيختار الطرف ── */}
-          <section className="module flex min-h-0 flex-[0.85] flex-col overflow-hidden !p-0">
+          <section className="module flex min-h-0 flex-[0.96] flex-col overflow-hidden !p-0">
             <div className="flex shrink-0 items-baseline gap-x-3 px-6 pb-1.5 pt-3.5">
               <h2 className="text-[20px] font-bold leading-none">{m.common.balance}</h2>
               <span className="text-[15px] font-semibold text-ink2"><Count value={balances.length} digits={digits} /></span>
@@ -166,14 +166,14 @@ export default async function WorkshopsPage({
                 {m.workshops.movement} جديدة
               </Link>
             </div>
-            <div className="tbl-scroll min-h-0 flex-1 overflow-auto scroll-pb-3 pb-2">
+            <div className="tbl-scroll min-h-0 flex-1 overflow-auto scroll-pb-3 pb-2" style={{ scrollSnapType: "none" }}>
               <table className="tbl min-w-[720px] [&_tbody_tr:last-child_td]:!border-b-0 [&_td]:!px-3 [&_td]:!py-2 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-4 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-4">
                 <thead>
                   <tr className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-white">
                     <th>{m.common.name}</th>
                     <th className="num-cell">رصيد الدهب ({m.common.gram})</th>
                     <th className="num-cell">{m.workshops.moneyBalance} ({m.common.egp})</th>
-                    <th>{m.workshops.wastage} ({m.common.gram})</th>
+                    <th>{m.workshops.wastage}</th>
                     <th>{m.common.lastUpdate}</th>
                   </tr>
                 </thead>
@@ -230,7 +230,7 @@ export default async function WorkshopsPage({
                           {b.lastMovementAt ? (
                             <>
                               <span className={days === 0 ? "font-bold text-primary-dark" : "font-semibold text-ink2"}>
-                                {days === 0 ? m.common.today : <>من <Count value={days ?? 0} digits={digits} /> {m.common.day}</>}
+                                {days === 0 ? m.common.today : days === 1 ? "امبارح" : days === 2 ? "من يومين" : <>من <Count value={days ?? 0} digits={digits} /> أيام</>}
                               </span>
                             </>
                           ) : (
@@ -251,8 +251,8 @@ export default async function WorkshopsPage({
           </section>
 
           {/* ── الحركات: بتاعة المختار، أو الكل ── */}
-          <section className="module flex min-h-0 flex-[1.15] flex-col overflow-hidden !p-0">
-            <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-6 pb-2 pt-4">
+          <section className="module flex min-h-0 flex-[1.04] flex-col overflow-hidden !p-0">
+            <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-6 pb-1.5 pt-3.5">
               <h2 className="text-[20px] font-bold leading-none">{m.workshops.history}</h2>
               <span className="truncate text-[15px] font-semibold text-ink2">
                 {showAll || !selected ? "كل الأطراف" : selected.name} · <Count value={shownMovements.length} digits={digits} />
@@ -274,8 +274,8 @@ export default async function WorkshopsPage({
                 </Link>
               </div>
             </div>
-            <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-auto scroll-pb-3 pb-2">
-              <table className="tbl min-w-[680px] [&_tbody_tr:last-child_td]:!border-b-0 [&_td]:!px-3 [&_td]:!py-2.5 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-5 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-5">
+            <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-auto scroll-pb-3 pb-2" style={{ scrollSnapType: "none" }}>
+              <table className="tbl min-w-[680px] [&_tbody_tr:last-child_td]:!border-b-0 [&_td]:!px-3 [&_td]:!py-2 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-5 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-5">
                 <thead>
                   <tr className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-white">
                     <th>{m.common.date}</th>
@@ -292,7 +292,9 @@ export default async function WorkshopsPage({
                       <td className="min-w-0">
                         <span className="block whitespace-nowrap font-semibold leading-snug">
                           {m.workshops.movementType[mv.type as keyof typeof m.workshops.movementType] ?? m.workshops.movement}
-                          <span className="text-[14px] font-semibold text-ink2"> · {m.common.karat} <Count value={mv.karat} digits={digits} /></span>
+                          {mv.type !== "SETTLE_CASH" ? (
+                            <span className="text-[14px] font-semibold text-ink2"> · {m.common.karat} <Count value={mv.karat} digits={digits} /></span>
+                          ) : null}
                         </span>
                       </td>
                       <td className="num-cell whitespace-nowrap text-[16.5px] font-bold">
@@ -339,7 +341,7 @@ export default async function WorkshopsPage({
 
         {/* ── لوحة الطرف المختار ── */}
         <section className="module flex min-h-0 flex-col overflow-hidden !p-0">
-          <nav className="flex shrink-0 gap-1 border-b border-line px-4 py-3" aria-label={m.common.details}>
+          <nav className="flex shrink-0 gap-1 border-b border-line px-4 py-2.5" aria-label={m.common.details}>
             {[
               ["detail", m.common.details],
               ["move", m.workshops.movement],
@@ -358,9 +360,9 @@ export default async function WorkshopsPage({
             ))}
           </nav>
 
-          <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-y-auto scroll-pb-4 pb-3">
+          <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-y-auto scroll-pb-4 pb-3" style={{ scrollSnapType: "none" }}>
             {side === "detail" && selected && selW ? (
-              <div className="px-6 py-5">
+              <div className="flex min-h-full flex-col px-6 py-4">
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
                     <h2 className="truncate text-[21px] font-bold leading-snug" title={selected.name}>{selected.name}</h2>
@@ -386,18 +388,18 @@ export default async function WorkshopsPage({
                   ) : null}
                 </div>
 
-                <div className="mt-5 grid grid-cols-2 gap-2.5">
-                  <div className="rounded-[16px] bg-[#fafaf8] px-4 py-3.5">
+                <div className="mt-4 grid grid-cols-2 gap-2.5">
+                  <div className="rounded-[16px] bg-[#fafaf8] px-4 py-3">
                     <p className="text-[13.5px] font-medium text-ink3">
-                      الدهب
+                      الدهب{selected.gramBalanceMg < 0 ? " · لينا بره" : selected.gramBalanceMg > 0 ? " · علينا" : ""}
                     </p>
                     <p className={`mt-1 whitespace-nowrap text-[23px] font-bold leading-none ${selected.gramBalanceMg < 0 ? "text-primary-dark" : ""}`}>
                       <Weight mg={selected.gramBalanceMg} digits={digits} sign={selected.gramBalanceMg < 0 ? "+" : selected.gramBalanceMg > 0 ? "−" : undefined} />
                     </p>
                   </div>
-                  <div className="rounded-[16px] bg-[#fafaf8] px-4 py-3.5">
+                  <div className="rounded-[16px] bg-[#fafaf8] px-4 py-3">
                     <p className="text-[13.5px] font-medium text-ink3">
-                      {m.workshops.moneyBalance}
+                      {m.workshops.moneyBalance}{selected.moneyBalancePiasters > 0 ? " · علينا" : selected.moneyBalancePiasters < 0 ? " · لينا" : ""}
                     </p>
                     <p className={`mt-1 whitespace-nowrap text-[23px] font-bold leading-none ${selected.moneyBalancePiasters < 0 ? "text-primary-dark" : ""}`}>
                       <Money piasters={selected.moneyBalancePiasters} digits={digits} sign={selected.moneyBalancePiasters < 0 ? "+" : selected.moneyBalancePiasters > 0 ? "−" : undefined} />
@@ -406,11 +408,11 @@ export default async function WorkshopsPage({
                 </div>
 
                 {selected.byKarat.length > 0 ? (
-                  <div className="mt-4">
+                  <div className="mt-3.5">
                     <h3 className="text-[15px] font-bold">الرصيد بالعيار <span className="font-semibold text-ink2">({m.common.gram})</span></h3>
                     <ul className="mt-1 divide-y divide-dashed divide-line">
                       {selected.byKarat.map((r) => (
-                        <li key={r.karat} className="flex items-baseline justify-between gap-4 py-2 text-[14.5px]">
+                        <li key={r.karat} className="flex items-baseline justify-between gap-4 py-1.5 text-[14.5px]">
                           <span className="text-ink2">{m.common.karat} <Count value={r.karat} digits={digits} /></span>
                           <span className={`whitespace-nowrap font-bold ${r.netMg < 0 ? "text-primary-dark" : ""}`} title={r.netMg < 0 ? m.common.owedToUs : m.common.owedByUs}>
                             <Weight mg={r.netMg} digits={digits} unit={false} sign={r.netMg < 0 ? "+" : "−"} />
@@ -421,17 +423,17 @@ export default async function WorkshopsPage({
                   </div>
                 ) : null}
 
-                <div className={`mt-4 rounded-[16px] px-5 py-4 ${selW.wastageMg > 0 && selW.bps > selected.wastageToleranceBps ? "bg-[#fdf1ec]" : "bg-[#fafaf8]"}`}>
+                <div className={`mt-3 rounded-[16px] px-5 py-3 ${selW.wastageMg > 0 && selW.bps > selected.wastageToleranceBps ? "bg-[#fdf1ec]" : "bg-[#fafaf8]"}`}>
                   <div className="flex items-baseline justify-between gap-3">
                     <h3 className="text-[15px] font-bold">{m.workshops.wastage}</h3>
                     <span className={`whitespace-nowrap font-bold ${selW.bps > selected.wastageToleranceBps && selW.wastageMg > 0 ? "text-warn" : ""}`}>
                       <Weight mg={selW.wastageMg} digits={digits} />
                     </span>
                   </div>
-                  <div className="mt-3">
+                  <div className="mt-2.5">
                     <WastageGauge bps={selW.bps} toleranceBps={selected.wastageToleranceBps} digits={digits} tall />
                   </div>
-                  {selExcessMg > 0 ? (<p className="mt-3 font-bold text-warn">{m.workshops.excessOverTolerance} <Weight mg={selExcessMg} digits={digits} /></p>) : null}
+                  {selExcessMg > 0 ? (<p className="mt-2.5 font-bold text-warn">الزيادة عن المسموح <Weight mg={selExcessMg} digits={digits} /></p>) : null}
                   <details className="group mt-2">
                     <summary className="flex cursor-pointer list-none items-center gap-1 text-[13.5px] font-medium text-ink3 [&::-webkit-details-marker]:hidden">
                       {m.common.formula}
@@ -443,14 +445,14 @@ export default async function WorkshopsPage({
                   </details>
                 </div>
 
-                <div className="mt-5 grid grid-cols-2 gap-2.5">
-                  <Link href={link({ side: "move", mv: "SETTLE_CASH" })} className="btn-primary !min-h-11 !px-3 text-[15px]">
+                <div className="mt-auto grid grid-cols-2 gap-2.5 pt-3.5">
+                  <Link href={link({ side: "move", mv: "SETTLE_CASH" })} className="btn-primary !min-h-10 !px-3 text-[15px]">
                     {m.workshops.movementType.SETTLE_CASH}
                   </Link>
-                  <Link href={link({ side: "move", mv: "SETTLE_GRAMS" })} className="btn-ghost !min-h-11 !px-3 text-[15px]">
+                  <Link href={link({ side: "move", mv: "SETTLE_GRAMS" })} className="btn-ghost !min-h-10 !px-3 text-[15px]">
                     {m.workshops.movementType.SETTLE_GRAMS}
                   </Link>
-                  <Link href={link({ side: "move", mv: selected.type === "SUPPLIER" ? "PURCHASE" : "ISSUE" })} className="btn-ghost col-span-2 !min-h-11 text-[15px]">
+                  <Link href={link({ side: "move", mv: selected.type === "SUPPLIER" ? "PURCHASE" : "ISSUE" })} className="btn-ghost col-span-2 !min-h-10 text-[15px]">
                     {selected.type === "SUPPLIER" ? m.workshops.movementType.PURCHASE : m.workshops.movementType.ISSUE}
                   </Link>
                 </div>
@@ -458,7 +460,7 @@ export default async function WorkshopsPage({
             ) : null}
 
             {side === "move" ? (
-              <form action={counterpartyMovementAction} className="grid grid-cols-2 gap-3 px-6 py-5 [&>*]:min-w-0">
+              <form action={counterpartyMovementAction} className="grid min-h-full grid-cols-2 content-start gap-3 px-6 py-5 [&>*]:min-w-0">
                 <Field label="الورشة أو المورد" className="col-span-2">
                   <select name="counterpartyId" required className="field !min-h-11" defaultValue={selected?.id}>
                     {balances.map((b) => (
@@ -492,14 +494,14 @@ export default async function WorkshopsPage({
                 <Field label={m.common.notes}>
                   <input name="note" className="field !min-h-11" />
                 </Field>
-                <button type="submit" className="btn-primary col-span-2 !min-h-12 w-full">
+                <button type="submit" className="btn-primary col-span-2 mt-auto !min-h-12 w-full">
                   {m.common.save}
                 </button>
               </form>
             ) : null}
 
             {side === "add" ? (
-              <form action={addCounterpartyAction} className="grid grid-cols-2 gap-3 px-6 py-5 [&>*]:min-w-0">
+              <form action={addCounterpartyAction} className="grid min-h-full grid-cols-2 content-start gap-3 px-6 py-5 [&>*]:min-w-0">
                 <Field label={m.common.name} className="col-span-2">
                   <input name="name" required className="field !min-h-11" />
                 </Field>
@@ -510,13 +512,13 @@ export default async function WorkshopsPage({
                     ))}
                   </select>
                 </Field>
-                <Field label={m.workshops.tolerance}>
+                <Field label="الهالك المسموح (٪)">
                   <input name="tolerancePct" inputMode="decimal" placeholder="١٫٥" className="field !min-h-11" />
                 </Field>
                 <Field label={m.common.phone} className="col-span-2">
                   <input name="phone" inputMode="tel" className="field !min-h-11" />
                 </Field>
-                <button type="submit" className="btn-primary col-span-2 !min-h-12 w-full">
+                <button type="submit" className="btn-primary col-span-2 mt-auto !min-h-12 w-full">
                   {m.workshops.addCounterparty}
                 </button>
               </form>

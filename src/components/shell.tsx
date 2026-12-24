@@ -197,6 +197,7 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
         {/* ── الشريط العلوي: شعار + فلاتر + بحث ── */}
         <header className="topbar no-print">
           <h1 className="topbar-title">{pageTitle}</h1>
+          <div className="topbar-prices">
           <span className="filter">
             {m.common.karat}
             <select value={karat} onChange={(e) => setKarat(Number(e.target.value))} aria-label={m.common.karat}>
@@ -215,7 +216,8 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
             <span className="filter font-bold text-warn">{m.common.stalePrice}</span>
           )}
           {!online || queued > 0 ? <span className="filter font-bold text-warn">{!online ? m.system.offlineNow : <><Num>{formatNumber(queued, { digits })}</Num> {m.common.queued}</>}</span> : null}
-          <span className="ms-auto flex items-center gap-2">
+          </div>
+          <span className="topbar-end flex items-center gap-2">
             <button type="button" onClick={() => setPalette(true)} aria-label={m.common.search} className="topbar-icon-btn">
               <Search size={22} strokeWidth={2} aria-hidden />
             </button>
@@ -292,7 +294,7 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
         ) : null}
         <button type="button" className="dock-core" onClick={() => setDock((v) => !v)}
           aria-expanded={dock} aria-label={m.system.statusBar} title={m.system.statusBar}>
-          <span className="text-[15px] font-bold">{dock ? m.common.close : "حالة"}</span>
+          <span className="text-[14px] font-bold">{dock ? m.common.close : "حالة"}</span>
           {!online || stale || queued > 0 || queue?.corrupt ? <span className="dock-alert" aria-hidden /> : null}
         </button>
       </div>

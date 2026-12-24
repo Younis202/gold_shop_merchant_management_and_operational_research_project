@@ -61,7 +61,7 @@ function shortSummary(summary: string, actorName: string | null, digits: DigitSt
 
 const panel = "rounded-[18px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
 const tblCls =
-  "tbl [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:!border-b-0 [&_th]:!bg-white [&_th]:!px-2 [&_th]:!py-2.5 [&_th]:!font-semibold [&_th]:!text-ink2 [&_td]:!border-b-0 [&_td]:!px-2 [&_td]:!py-2.5";
+  "tbl [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:!whitespace-nowrap [&_th]:!border-b-0 [&_th]:!bg-white [&_th]:!px-2 [&_th]:!py-2 [&_th]:!font-semibold [&_th]:!text-ink2 [&_td]:!border-b-0 [&_td]:!px-2 [&_td]:!py-2";
 
 export default async function ClosingPage({
   searchParams,
@@ -114,13 +114,13 @@ export default async function ClosingPage({
     <div>
       <p className="flex flex-wrap gap-x-5 gap-y-1 px-4 pb-1 pt-3 text-[15px] font-semibold text-ink2">
         <span>
-          {m.common.out}{" "}
+          إجمالي {m.common.out}{" "}
           <span className="font-bold text-ink">
             <Weight mg={gramsOut} digits={digits} />
           </span>
         </span>
         <span>
-          {m.common.in}{" "}
+          إجمالي {m.common.in}{" "}
           <span className="font-bold text-ink">
             <Weight mg={gramsIn} digits={digits} />
           </span>
@@ -134,9 +134,9 @@ export default async function ClosingPage({
             <tr>
               <th>{m.common.invoice}</th>
               <th>{m.common.customer}</th>
-              <th className="num-cell">{m.common.out}</th>
-              <th className="num-cell">{m.common.in}</th>
-              <th className="num-cell">{m.pos.netDue}</th>
+              <th className="num-cell">{m.common.out} ({m.common.gram})</th>
+              <th className="num-cell">{m.common.in} ({m.common.gram})</th>
+              <th className="num-cell">{m.pos.netDue} ({m.common.egp})</th>
               <th aria-label={m.common.actions} />
             </tr>
           </thead>
@@ -169,13 +169,13 @@ export default async function ClosingPage({
                     <span className="block max-w-[150px] truncate font-semibold">{inv.customer?.name ?? m.common.walkIn}</span>
                   </td>
                   <td className="num-cell whitespace-nowrap">
-                    {outMg > 0 ? <Weight mg={outMg} digits={digits} /> : null}
+                    {outMg > 0 ? <Weight mg={outMg} digits={digits} unit={false} /> : <span className="text-ink3">—</span>}
                   </td>
                   <td className="num-cell whitespace-nowrap">
-                    {inMg > 0 ? <Weight mg={inMg} digits={digits} /> : null}
+                    {inMg > 0 ? <Weight mg={inMg} digits={digits} unit={false} /> : <span className="text-ink3">—</span>}
                   </td>
                   <td className="num-cell whitespace-nowrap font-bold">
-                    <Money piasters={inv.netDuePiasters} digits={digits} />
+                    <Money piasters={inv.netDuePiasters} digits={digits} unit={false} fixed />
                   </td>
                   <td className="whitespace-nowrap text-end">
                     {!reversed && inv.status === "POSTED" && !dayLocked ? (
@@ -215,9 +215,9 @@ export default async function ClosingPage({
         <thead>
           <tr>
             <th>{m.common.date}</th>
-            <th className="num-cell">{m.closing.expectedCash}</th>
-            <th className="num-cell">{m.closing.countedCash}</th>
-            <th className="num-cell">{m.closing.variance}</th>
+            <th className="num-cell">المتوقع ({m.common.egp})</th>
+            <th className="num-cell">{m.closing.countedCash} ({m.common.egp})</th>
+            <th className="num-cell">{m.closing.variance} ({m.common.egp})</th>
             <th>{m.common.status}</th>
           </tr>
         </thead>
@@ -240,19 +240,21 @@ export default async function ClosingPage({
                   ) : null}
                 </td>
                 <td className="num-cell whitespace-nowrap">
-                  <Money piasters={c.expectedCashPiasters} digits={digits} />
+                  <Money piasters={c.expectedCashPiasters} digits={digits} unit={false} fixed />
                 </td>
                 <td className="num-cell whitespace-nowrap font-semibold">
-                  <Money piasters={c.countedCashPiasters} digits={digits} />
+                  <Money piasters={c.countedCashPiasters} digits={digits} unit={false} fixed />
                 </td>
                 <td className="num-cell whitespace-nowrap">
                   {ok ? (
-                    <span className="font-bold text-primary-dark">{m.closing.varianceOk}</span>
+                    <span className="font-bold text-primary-dark">مظبوط</span>
                   ) : (
                     <span className="font-bold text-warn">
                       <Money
                         piasters={c.variancePiasters}
                         digits={digits}
+                        unit={false}
+                        fixed
                         sign={c.variancePiasters > 0 ? "+" : "−"}
                       />
                     </span>
@@ -273,12 +275,13 @@ export default async function ClosingPage({
       {audit.length === 0 ? (
         <p className="px-4 py-10 text-center text-[16px] font-medium text-ink2">{m.common.empty}</p>
       ) : (
-        <table className={tblCls}>
+        <table className={`${tblCls} table-fixed`}>
+          <colgroup><col /><col className="w-[128px]" /><col className="w-[96px]" /></colgroup>
           <thead>
             <tr>
               <th>{m.closing.auditTitle}</th>
               <th>{m.common.name}</th>
-              <th>{m.common.date}</th>
+              <th>الوقت</th>
             </tr>
           </thead>
           <tbody>
@@ -287,9 +290,15 @@ export default async function ClosingPage({
                 <td className="!min-w-0 text-[15px] font-medium leading-relaxed [overflow-wrap:anywhere]">
                   {shortSummary(ev.summary, ev.actor?.name ?? null, digits)}
                 </td>
-                <td className="whitespace-nowrap font-semibold">{ev.actor?.name ?? "—"}</td>
+                <td className="whitespace-nowrap font-semibold"><span className="block max-w-[118px] truncate" title={ev.actor?.name ?? undefined}>{ev.actor?.name ?? "—"}</span></td>
                 <td className="whitespace-nowrap text-[15px] font-medium text-ink2">
-                  {formatDate(ev.createdAt, { digits })} · <Num>{formatTime(ev.createdAt, { digits })}</Num>
+                  {cairoDayKey(ev.createdAt) === dayKey ? (
+                    <Num>{formatTime(ev.createdAt, { digits })}</Num>
+                  ) : (
+                    <>
+                      {formatDate(ev.createdAt, { digits })} · <Num>{formatTime(ev.createdAt, { digits })}</Num>
+                    </>
+                  )}
                 </td>
               </tr>
             ))}
@@ -301,7 +310,7 @@ export default async function ClosingPage({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="max-h-[300px] shrink-0 overflow-y-auto empty:hidden">
+      <div className="max-h-[300px] shrink-0 overflow-y-auto empty:hidden" style={{ scrollSnapType: "none" }}>
         <ApprovalsPanel digits={digits} kind="INVOICE_REVERSAL" />
       </div>
 
@@ -387,7 +396,7 @@ export default async function ClosingPage({
               <span className="ms-auto text-[15px] font-semibold text-ink2">
                 {m.common.total}{" "}
                 <span className={`text-[18px] font-bold ${expensesTotal > 0 ? "text-warn" : "text-ink"}`}>
-                  <Money piasters={-expensesTotal} digits={digits} />
+                  <Money piasters={expensesTotal} digits={digits} />
                 </span>
               </span>
             </header>
@@ -433,7 +442,7 @@ export default async function ClosingPage({
               </form>
             )}
 
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="min-h-0 flex-1 overflow-y-auto" style={{ scrollSnapType: "none" }}>
               {expenses.length === 0 ? (
                 <p className="px-5 py-6 text-center text-[15px] font-medium text-ink2">{m.closing.noExpenses}</p>
               ) : (
@@ -455,7 +464,7 @@ export default async function ClosingPage({
                             ) : null}
                           </td>
                           <td className="num-cell whitespace-nowrap font-bold text-warn">
-                            <Money piasters={-expense.amountPiasters} digits={digits} />
+                            <Money piasters={expense.amountPiasters} digits={digits} />
                           </td>
                         </tr>
                       );

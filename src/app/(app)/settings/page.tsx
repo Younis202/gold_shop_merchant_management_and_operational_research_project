@@ -36,7 +36,7 @@ function PanelHead({ title, sub, end }: { title: string; sub?: string; end?: Rea
 /** سطر قاعدة: اسم القاعدة يمين، وقيمتها شمال — زي سطور الدفتر. */
 function RuleRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-[#f0f0f0] py-2 last:border-b-0">
+    <div className="flex items-center justify-between gap-4 border-b border-[#f0f0f0] py-1.5 last:border-b-0">
       <span className="min-w-0 flex-1 text-[16px] font-medium leading-snug text-ink2">{label}</span>
       {children}
     </div>
@@ -44,7 +44,7 @@ function RuleRow({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function GroupTitle({ children }: { children: ReactNode }) {
-  return <h3 className="mb-1 mt-6 text-[16px] font-bold leading-snug first:mt-0">{children}</h3>;
+  return <h3 className="mb-1 mt-5 text-[16px] font-bold leading-snug first:mt-0">{children}</h3>;
 }
 
 /** كلمة جهاز واحدة بدل الـ userAgent الخام. */
@@ -94,7 +94,7 @@ export default async function SettingsPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
 
-      <div className="max-h-[260px] shrink-0 overflow-y-auto empty:hidden">
+      <div className="max-h-[260px] shrink-0 overflow-y-auto empty:hidden" style={{ scrollSnapType: "none" }}>
         <ApprovalsPanel digits={digits} />
       </div>
 
@@ -104,11 +104,12 @@ export default async function SettingsPage() {
           <section className={`${panel} flex min-h-0 flex-1 flex-col overflow-hidden`} aria-label={m.priceStrip.title}>
             <PanelHead
               title={m.priceStrip.title}
+              sub={`عيار ٢١ · للجرام (${m.common.egp})`}
               end={
                 board ? (
-                  <span className="text-[14.5px] font-semibold text-ink3">
-                    {m.priceStrip.version} <Num>{formatNumber(board.version, { digits })}</Num> ·{" "}
-                    {formatDateTime(board.createdAt, { digits })} · {board.createdBy.name}
+                  <span className="text-[14.5px] font-semibold text-ink3" title={board.createdBy.name}>
+                    نسخة <Num>{formatNumber(board.version, { digits })}</Num> ·{" "}
+                    {formatDateTime(board.createdAt, { digits })}
                   </span>
                 ) : (
                   <span className="text-[15px] font-bold text-warn">{m.common.stalePrice}</span>
@@ -118,7 +119,7 @@ export default async function SettingsPage() {
             <div className="flex shrink-0 flex-wrap items-end gap-x-10 gap-y-4 px-6 py-5">
               <div className="min-w-0">
                 <p className="text-[16px] font-bold leading-snug text-primary-dark">
-                  {m.common.sell} · {m.common.karat} <Count value={21} digits={digits} />
+                  {m.common.sell}
                 </p>
                 <p className="mt-1 whitespace-nowrap text-[56px] font-bold leading-none">
                   <PricePerGram piasters={boardPrice(board, 21, "sell")} digits={digits} />
@@ -127,7 +128,7 @@ export default async function SettingsPage() {
               </div>
               <div className="min-w-0">
                 <p className="text-[16px] font-bold leading-snug text-ink2">
-                  {m.common.buy} · {m.common.karat} <Count value={21} digits={digits} />
+                  {m.common.buy}
                 </p>
                 <p className="mt-1 whitespace-nowrap text-[34px] font-bold leading-none text-ink2">
                   <PricePerGram piasters={boardPrice(board, 21, "buy")} digits={digits} />
@@ -138,12 +139,13 @@ export default async function SettingsPage() {
 
             <form action={publishBoardAction} className="scroll-afford flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-[#f0f0f0] px-6 py-4">
               <table className="w-full border-collapse text-[16px]">
+              <colgroup><col className="w-[38px]" /><col /><col /><col className="w-[82px]" /></colgroup>
                 <thead>
                   <tr className="text-[15px] font-semibold text-ink3">
                     <th className="pb-2 text-start font-semibold">{m.common.karat}</th>
                     <th className="pb-2 text-center font-semibold text-primary-dark">{m.common.sell}</th>
                     <th className="pb-2 text-center font-semibold">{m.common.buy}</th>
-                    <th className="pb-2 text-end font-semibold">{m.settings.spread}</th>
+                    <th className="whitespace-nowrap pb-2 text-end font-semibold">{m.settings.spread} ({m.common.egp})</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -176,7 +178,7 @@ export default async function SettingsPage() {
                           />
                         </td>
                         <td className="whitespace-nowrap py-2 ps-2 text-end font-semibold text-ink2">
-                          {board ? <Money piasters={spread} digits={digits} /> : "—"}
+                          {board ? <Money piasters={spread} digits={digits} unit={false} /> : "—"}
                         </td>
                       </tr>
                     );
@@ -198,26 +200,26 @@ export default async function SettingsPage() {
           <PanelHead title={m.settings.params} />
           <form action={updateSettingsAction} className="flex min-h-0 flex-1 flex-col">
             <div className="scroll-afford min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-4">
-              <GroupTitle>{m.nav.dashboard}</GroupTitle>
-              <RuleRow label={m.settings.shopName}>
-                <input name="shopName" className="field !min-h-11 !w-[168px] shrink-0 text-[17px] font-semibold max-sm:w-[150px]" defaultValue={settings.shopName} />
-              </RuleRow>
+              <div className="flex items-center gap-4 border-b border-[#f0f0f0] py-1.5">
+                <span className="shrink-0 text-[16px] font-medium leading-snug text-ink2">{m.settings.shopName}</span>
+                <input name="shopName" className="field !min-h-11 min-w-0 flex-1 text-[17px] font-semibold" defaultValue={settings.shopName} />
+              </div>
               {/* عربي وأرقام عربية أساس ثابت، مش اختيار — مفيش قايمة وهمية */}
               <RuleRow label={m.settings.digits}>
                 <span className="shrink-0 text-[16px] font-bold">{m.settings.digitsArabic}</span>
               </RuleRow>
 
               <GroupTitle>{m.settings.taxGroup}</GroupTitle>
-              <RuleRow label={m.settings.damghaPerGram}>
+              <RuleRow label="الدمغة (ج.م/ج)">
                 <input name="damghaEgp" inputMode="decimal" className={numField} defaultValue={egp(settings.damghaPiastersPerGram)} />
               </RuleRow>
-              <RuleRow label={m.settings.vatRate}>
+              <RuleRow label="نسبة الضريبة ٪">
                 <input name="vatPct" inputMode="decimal" className={numField} defaultValue={formatNumber(settings.vatRateBps / 100, { digits })} />
               </RuleRow>
-              <RuleRow label={m.settings.vatAvg21}>
+              <RuleRow label="وعاء عيار ٢١ (ج.م/ج)">
                 <input name="vatAvg21Egp" inputMode="decimal" className={numField} defaultValue={egp(settings.vatAvg21PiastersPerGram)} />
               </RuleRow>
-              <RuleRow label={m.settings.vatAvg18}>
+              <RuleRow label="وعاء عيار ١٨ (ج.م/ج)">
                 <input name="vatAvg18Egp" inputMode="decimal" className={numField} defaultValue={egp(settings.vatAvg18PiastersPerGram)} />
               </RuleRow>
 
@@ -261,7 +263,7 @@ export default async function SettingsPage() {
         </section>
 
           <section className={`${panel} shrink-0 overflow-hidden`} aria-label={m.settings.example}>
-            <PanelHead title={m.settings.example} sub={m.settings.exampleText} />
+            <PanelHead title={m.settings.example} sub="غويشة ١٠ ج عيار ٢١ · مصنعية ١٥٠ ج.م/ج" />
             <div className="px-6 pb-4 pt-3">
               <div className="grid grid-cols-2 gap-x-6">
               {[
@@ -273,7 +275,7 @@ export default async function SettingsPage() {
                 <div key={r.label} className="border-b border-[#f0f0f0] py-2">
                   <span className="block text-[15px] font-medium text-ink3">{r.label}</span>
                   <span className="mt-0.5 block whitespace-nowrap text-[18px] font-bold">
-                    <Money piasters={r.value} digits={digits} />
+                    <Money piasters={r.value} digits={digits} unit={false} />
                   </span>
                 </div>
               ))}
@@ -305,9 +307,10 @@ export default async function SettingsPage() {
                 </span>
               }
             />
-            <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-y-auto px-6 pb-8 pt-2">
+            <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-y-auto px-6 pb-8 pt-2" style={{ scrollSnapType: "none" }}>
               {sessions.length ? (
-                <table className="tbl [&_td]:!px-0 [&_td]:!py-2.5 [&_th]:!bg-white [&_th]:!px-0 [&_th]:!py-2">
+                <table className="tbl table-fixed [&_td]:!px-0 [&_td]:!py-2 [&_th]:!bg-white [&_th]:!px-0 [&_th]:!py-2">
+                  <colgroup><col className="w-[134px]" /><col className="w-[128px]" /><col className="w-[98px]" /></colgroup>
                   <thead>
                     <tr>
                       <th>{m.common.name}</th>
@@ -321,21 +324,24 @@ export default async function SettingsPage() {
                       return (
                         <tr key={sess.id}>
                           <td className="!min-w-0">
-                            <span className="block max-w-[140px] truncate font-semibold">
-                              {userName(sess.userId)}
-                              {sess.id === mySessionId ? <span className="ms-1.5 text-[14.5px] font-bold text-primary-dark">· الجهاز ده</span> : null}
+                            <span className="block max-w-[150px] truncate font-semibold">{userName(sess.userId)}</span>
+                            <span className="block whitespace-nowrap text-[14.5px] text-ink3">
+                              {dev ?? "جهاز"}
+                              {sess.id === mySessionId ? <span className="font-bold text-primary-dark"> · الجهاز ده</span> : null}
                             </span>
-                            {dev ? <span className="block text-[14.5px] text-ink3">{dev}</span> : null}
                           </td>
-                          <td className="whitespace-nowrap text-[15px] text-ink2">
-                            {formatDateTime(sess.createdAt, { digits })}
+                          <td className="whitespace-nowrap text-[14.5px] text-ink2">
+                            {new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(sess.createdAt) ===
+                            new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date())
+                              ? formatDateTime(sess.createdAt, { digits }).replace(/^.*?في /, "النهاردة ")
+                              : formatDateTime(sess.createdAt, { digits })}
                           </td>
                           <td className="whitespace-nowrap text-end">
                             {sess.id === mySessionId ? null : (
                               <form action={revokeSessionAction.bind(null, sess.id)}>
                                 <button
                                   type="submit"
-                                  className="min-h-10 rounded-[10px] border border-[#e2e2e2] bg-white px-3.5 text-[15px] font-bold text-warn transition-colors duration-150 hover:border-warn hover:bg-[#fdecea]"
+                                  className="min-h-9 rounded-[10px] border border-[#e2e2e2] bg-white px-3 text-[14.5px] font-bold text-warn transition-colors duration-150 hover:border-warn hover:bg-[#fdecea]"
                                 >
                                   {m.settings.revoke}
                                 </button>
@@ -372,7 +378,7 @@ export default async function SettingsPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-4 border-t border-[#f0f0f0] py-4">
-                <p className="min-w-0 flex-1 text-[16px] font-bold leading-snug">{m.settings.exportData}</p>
+                <p className="min-w-0 flex-1 text-[16px] font-bold leading-snug">تصدير الدفتر</p>
                 <a href="/api/export" className="btn-ghost px-6 text-[16px]">
                   نزّل
                 </a>
