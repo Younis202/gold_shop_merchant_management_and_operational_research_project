@@ -1,0 +1,422 @@
+// الميزان — مخطط البيانات
+// Local dev: SQLite. Schema is Postgres-portable: no SQLite-only types, enums
+// are strings validated in the domain layer, money = integer piasters,
+// weight = integer milligrams. tenantId/branchId on every business row from
+// day one so multi-tenant / multi-branch is a config change, not a rewrite.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  tenantId  String   @default("demo-shop")
+  name      String
+  role      String // OWNER | SALES | CASHIER
+  pinHash   String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  invoices     Invoice[]
+  auditEvents  AuditEvent[]
+  approvalsRequested ApprovalRequest[] @relation("ApprovalMaker")
+  approvalsDecided   ApprovalRequest[] @relation("ApprovalChecker")
+  priceBoards  PriceBoard[]
+  closings     DailyClosing[]
+  unlockedClosings DailyClosing[] @relation("ClosingUnlockedBy")
+  expenses     Expense[]
+  movements    CounterpartyMovement[]
+  stocktakes   Stocktake[]
+}
+
+model ShopSetting {
+  id           String @id @default("main")
+  tenantId     String @default("demo-shop")
+  shopName     String @default("محل دهب")
+  locale       String @default("ar")
+  digitStyle   String @default("arab") // arab = ٠١٢٣ (default) | latn = 0123
+  // أرقام قابلة للتغيير بقرارات رسمية — إعدادات لا ثوابت في الكود
+  damghaPiastersPerGram     Int @default(900)
+  vatRateBps                Int @default(1400)
+  vatAvg21PiastersPerGram   Int @default(6441)
+  vatAvg18PiastersPerGram   Int @default(9664)
+  hedgeLowFineMg            Int @default(380000)
+  hedgeHighFineMg           Int @default(460000)
+  costOfCapitalBpsPerMonth  Int @default(150)
+  deadAfterDays             Int @default(120)
+  discountLimitSalesPiasters Int @default(50000)
+  discountLimitCashierPiasters Int @default(0) // الكاشير بيحصّل، البيّاع بيفاوض — المعلم يرفعه لو عايز
+  openingCashPiasters       Int @default(1000000)
+  monthlyFixedCostPiasters  Int @default(4500000) // إيجار ومرتبات ومصاريف ثابتة — سجل تكاليف ثابتة
+  openDaysPerMonth          Int @default(26)
+  updatedAt    DateTime @updatedAt
+}
+
+model PriceBoard {
+  id        String   @id @default(cuid())
+  tenantId  String   @default("demo-shop")
+  branchId  String   @default("main")
+  version   Int
+  note      String?
+  createdById String
+  createdBy User     @relation(fields: [createdById], references: [id])
+  createdAt DateTime @default(now())
+  lines     PriceLine[]
+  invoices  Invoice[]
+
+  @@unique([tenantId, version])
+}
+
+model PriceLine {
+  id                      String     @id @default(cuid())
+  boardId                 String
+  board                   PriceBoard @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  karat                   Int
+  sellPiastersPerGram     Int
+  buyPiastersPerGram      Int
+
+  @@unique([boardId, karat])
+}
+
+model Customer {
+  id         String   @id @default(cuid())
+  tenantId   String   @default("demo-shop")
+  name       String
+  phone      String?
+  nationalId String? // masked in UI; needed for scrap buyback records
+  createdAt  DateTime @default(now())
+  invoices   Invoice[]
+  custody    CustodyItem[]
+}
+
+model Counterparty {
+  id               String   @id @default(cuid())
+  tenantId         String   @default("demo-shop")
+  name             String
+  type             String // WORKSHOP | SUPPLIER
+  phone            String?
+  settlementUnit   String   @default("EQUIV21") // EQUIV21 | FINE
+  wastageToleranceBps Int   @default(150)
+  createdAt        DateTime @default(now())
+  pieces           Piece[]
+  movements        CounterpartyMovement[]
+  gramPostings     GramPosting[]
+  moneyPostings    MoneyPosting[]
+}
+
+model Piece {
+  id                    String   @id @default(cuid())
+  tenantId              String   @default("demo-shop")
+  branchId              String   @default("main")
+  tag                   String   @unique
+  name                  String
+  category              String // BANGLE RING CHAIN EARRING BRACELET SET COIN BAR OTHER
+  karat                 Int
+  grossMg               Int
+  stoneMg               Int      @default(0)
+  otherDeductionMg      Int      @default(0)
+  netMg                 Int
+  makingPiastersPerGram Int
+  hallmarkStatus        String   @default("HALLMARKED") // HALLMARKED | NOT_HALLMARKED | PENDING
+  status                String   @default("IN_STOCK") // IN_STOCK RESERVED SOLD AT_WORKSHOP CUSTODY MELTED
+  supplierId            String?
+  source                String   @default("SUPPLIER") // SUPPLIER WORKSHOP SCRAP_RESALE OPENING
+  photoUrl              String?
+  location              String   @default("MAIN_VAULT")
+  supplier              Counterparty? @relation(fields: [supplierId], references: [id])
+  intakeAt              DateTime @default(now())
+  createdAt             DateTime @default(now())
+  invoiceLines          InvoiceLine[]
+  custodyItems          CustodyItem[]
+}
+
+model Invoice {
+  id              String   @id @default(cuid())
+  tenantId        String   @default("demo-shop")
+  branchId        String   @default("main")
+  number          Int
+  type            String // SALE | SCRAP_BUY | EXCHANGE | REVERSAL
+  status          String   @default("POSTED") // POSTED | REVERSED
+  customerId      String?
+  customer        Customer? @relation(fields: [customerId], references: [id])
+  actorId         String
+  actor           User     @relation(fields: [actorId], references: [id])
+  boardId         String
+  board           PriceBoard @relation(fields: [boardId], references: [id])
+  saleTotalPiasters   Int  @default(0)
+  scrapCreditPiasters Int  @default(0)
+  discountPiasters    Int  @default(0)
+  netDuePiasters      Int  @default(0)
+  reversalOfId    String?
+  // توثيق شراء الكسر: آخر ٤ أرقام من بطاقة البائع فقط (المقنّعة) — الرقم
+  // الكامل لا يُخزَّن ولا يغادر جهاز الكاونتر. scrapPhotoRef مرجع صورة
+  // (اسم ملف) لحد ما يبقى في تخزين رفع حقيقي.
+  sellerIdMasked  String?
+  scrapPhotoRef   String?
+  clientUuid      String?  @unique // offline outbox idempotency key
+  note            String?
+  createdAt       DateTime @default(now())
+  lines           InvoiceLine[]
+  payments        Payment[]
+  gramPostings    GramPosting[]
+  moneyPostings   MoneyPosting[]
+
+  @@unique([tenantId, number])
+}
+
+model InvoiceLine {
+  id                String  @id @default(cuid())
+  invoiceId         String
+  invoice           Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  direction         String // OUT (sale) | IN (scrap)
+  pieceId           String?
+  piece             Piece?  @relation(fields: [pieceId], references: [id])
+  description       String
+  karat             Int
+  grossMg           Int
+  stoneMg           Int     @default(0)
+  otherDeductionMg  Int     @default(0)
+  netMg             Int
+  pricePiastersPerGram Int // board snapshot: sell for OUT, buy for IN
+  metalPiasters     Int     @default(0)
+  makingPiasters    Int     @default(0)
+  makingPiastersPerGram Int @default(0)
+  vatBasePiasters   Int     @default(0)
+  vatPiasters       Int     @default(0)
+  damghaPiasters    Int     @default(0)
+  deductionBps      Int     @default(0)
+  assayKarat        Int? // عيار الاختبار لسطور الكسر — التسعير بيه، وkarat هو المدّعى
+  lineTotalPiasters Int
+}
+
+model Payment {
+  id             String  @id @default(cuid())
+  invoiceId      String
+  invoice        Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  method         String // CASH INSTAPAY CARD CREDIT OLD_GOLD
+  amountPiasters Int
+}
+
+// ── الدفتر المزدوج: قيود جرامات + قيود فلوس، إضافة فقط، التصحيح بالعكس ──
+model GramPosting {
+  id             String   @id @default(cuid())
+  tenantId       String   @default("demo-shop")
+  branchId       String   @default("main")
+  account        String // INVENTORY LOOSE CUSTODY WORKSHOP CUSTOMER MELT OPENING
+  karat          Int
+  deltaMg        Int
+  fineDeltaMg    Int
+  memo           String
+  invoiceId      String?
+  invoice        Invoice? @relation(fields: [invoiceId], references: [id])
+  counterpartyId String?
+  counterparty   Counterparty? @relation(fields: [counterpartyId], references: [id])
+  createdAt      DateTime @default(now())
+
+  @@index([tenantId, account, karat])
+}
+
+model MoneyPosting {
+  id             String   @id @default(cuid())
+  tenantId       String   @default("demo-shop")
+  branchId       String   @default("main")
+  account        String // CASH INSTAPAY CARD RECEIVABLE COUNTERPARTY REVENUE_MAKING EXPENSE OPENING
+  deltaPiasters  Int
+  memo           String
+  invoiceId      String?
+  invoice        Invoice? @relation(fields: [invoiceId], references: [id])
+  counterpartyId String?
+  counterparty   Counterparty? @relation(fields: [counterpartyId], references: [id])
+  customerId     String?
+  // قيدا المصروف (كاش خارج + مصروفات) مربوطين بسجل المصروف، فحركات
+  // الكاش في التقفيل تستبعدهم والمصروف يتخصم مرة واحدة بس.
+  expenseId      String?
+  expense        Expense? @relation(fields: [expenseId], references: [id])
+  createdAt      DateTime @default(now())
+
+  @@index([tenantId, account])
+  @@index([expenseId])
+}
+
+model CounterpartyMovement {
+  id             String   @id @default(cuid())
+  tenantId       String   @default("demo-shop")
+  counterpartyId String
+  counterparty   Counterparty @relation(fields: [counterpartyId], references: [id])
+  type           String // ISSUE RETURN PURCHASE SETTLE_GRAMS SETTLE_CASH
+  karat          Int      @default(21)
+  gramsMg        Int      @default(0) // signed from shop perspective: + received, − issued
+  makingPiasters Int      @default(0) // + owed by shop, − paid
+  wastageMg      Int      @default(0)
+  actorId        String
+  actor          User     @relation(fields: [actorId], references: [id])
+  note           String?
+  createdAt      DateTime @default(now())
+}
+
+model CustodyItem {
+  id              String   @id @default(cuid())
+  tenantId        String   @default("demo-shop")
+  customerId      String
+  customer        Customer @relation(fields: [customerId], references: [id])
+  type            String // AMANA | REPAIR | RESERVATION
+  description     String
+  karat           Int      @default(21)
+  grossMg         Int
+  netMg           Int
+  status          String   @default("HELD") // HELD AT_WORKSHOP READY DELIVERED
+  pieceId         String?
+  piece           Piece?   @relation(fields: [pieceId], references: [id])
+  depositPiasters Int      @default(0)
+  promisedAt      DateTime?
+  createdAt       DateTime @default(now())
+  deliveredAt     DateTime?
+}
+
+model DailyClosing {
+  id                    String   @id @default(cuid())
+  tenantId              String   @default("demo-shop")
+  branchId              String   @default("main")
+  dayKey                String // YYYY-MM-DD Africa/Cairo
+  actorId               String
+  actor                 User     @relation(fields: [actorId], references: [id])
+  // LOCKED = اليوم متقفل: مفيش بيع/سداد/مصروف بعده لحد ما المعلم يفتحه
+  // بسبب مكتوب (UNLOCKED) ويتقفل تاني بعدّ جديد.
+  status                String   @default("LOCKED") // LOCKED | UNLOCKED
+  // أول اليوم: معدود آخر تقفيل مقفول (PREVIOUS_COUNTED) — والإعدادات
+  // (SETTINGS) بس لو مفيش تقفيل سابق أصلًا. المصدر متخزن مع الرقم.
+  openingCashPiasters   Int
+  openingSource         String   @default("SETTINGS") // PREVIOUS_COUNTED | SETTINGS
+  openingDayKey         String? // يوم التقفيل اللي جه منه المعدود
+  // لقطة المعادلة وقت القفل: المتوقع = أول اليوم + الحركات − المصروفات
+  movementsPiasters     Int      @default(0)
+  expensesPiasters      Int      @default(0)
+  expectedCashPiasters  Int
+  countedCashPiasters   Int
+  variancePiasters      Int
+  denominationsJson     String   @default("{}")
+  gramsOutMg            Int
+  gramsInMg             Int
+  note                  String?
+  lockedAt              DateTime?
+  unlockedAt            DateTime?
+  unlockedById          String?
+  unlockedBy            User?    @relation("ClosingUnlockedBy", fields: [unlockedById], references: [id])
+  unlockReason          String?
+  createdAt             DateTime @default(now())
+
+  @@unique([tenantId, branchId, dayKey])
+}
+
+// مصروف كاش من الدرج: فئة وفاعل وملاحظة، وقيداه في دفتر الفلوس
+// (CASH −المبلغ / EXPENSE +المبلغ) مربوطين بيه بـ expenseId.
+model Expense {
+  id             String   @id @default(cuid())
+  tenantId       String   @default("demo-shop")
+  branchId       String   @default("main")
+  dayKey         String // YYYY-MM-DD Africa/Cairo — يوم التسجيل
+  category       String // RENT WAGES UTILITIES TRANSPORT SUPPLIES MAINTENANCE OWNER_DRAW BANK_DEPOSIT OTHER
+  amountPiasters Int
+  note           String?
+  actorId        String
+  actor          User     @relation(fields: [actorId], references: [id])
+  moneyPostings  MoneyPosting[]
+  createdAt      DateTime @default(now())
+
+  @@index([tenantId, dayKey])
+  @@index([tenantId, category])
+}
+
+model Stocktake {
+  id             String   @id @default(cuid())
+  tenantId       String   @default("demo-shop")
+  actorId        String
+  actor          User     @relation(fields: [actorId], references: [id])
+  expectedPieces Int
+  countedPieces  Int
+  expectedMg     Int
+  countedMg      Int
+  missingTagsJson String  @default("[]")
+  createdAt      DateTime @default(now())
+}
+
+model AuditEvent {
+  id        String   @id @default(cuid())
+  tenantId  String   @default("demo-shop")
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  summary   String // جملة عربية يقراها المعلم
+  prevHash  String
+  hash      String   @unique
+  hashVersion Int    @default(1) // 1 = legacy (unverifiable), 2 = recomputable from stored fields
+  createdAt DateTime @default(now())
+}
+
+// سجل عروض الأسعار: الزبون اللي سأل ومشتراش — أهم حدث غير بيعي لبحوث العمليات
+model QuoteLog {
+  id              String   @id @default(cuid())
+  tenantId        String   @default("demo-shop")
+  branchId        String   @default("main")
+  actorId         String
+  boardId         String?
+  karat           Int      @default(21)
+  gramsMg         Int      @default(0)
+  quotedMakingPiastersPerGram Int @default(0)
+  bought          Boolean  @default(false)
+  reason          String?
+  createdAt       DateTime @default(now())
+}
+
+// سجل الجلسات والأجهزة: كل دخول له جهاز، والمعلم يقدر يلغي أي جلسة
+model SessionDevice {
+  id         String   @id @default(cuid())
+  tenantId   String   @default("demo-shop")
+  userId     String
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  revokedAt  DateTime?
+}
+
+// عدّادات تسلسلية ذرّية: رقم الفاتورة وقفل سلسلة التدقيق.
+// الزيادة بـ upsert/increment عملية SQL واحدة، فمفيش فاتورتين بنفس الرقم
+// ولا فرعين في سلسلة التدقيق حتى مع كتابة متزامنة (Postgres مستقبلًا:
+// تحديث الصف بيقفل لحد نهاية المعاملة).
+model SequenceCounter {
+  id        String   @id // invoice:<tenantId> | audit:<tenantId>
+  value     Int
+  updatedAt DateTime @updatedAt
+}
+
+// ── maker–checker: طلبات موافقة المعلم على العمليات الخطرة ──────────────────
+// خصم فوق حد الدور بيتسجل APPROVED في نفس معاملة الفاتورة (المعلم واقف على
+// الكاونتر)، وتسليم الأمانة والعكس بيقعدوا PENDING لحد ما المعلم يحسم برقمه
+// السري — والتنفيذ بيحصل في نفس معاملة الحسم، فمفيش موافقة من غير تنفيذ
+// ولا تنفيذ من غير موافقة.
+model ApprovalRequest {
+  id            String    @id @default(cuid())
+  tenantId      String    @default("demo-shop")
+  kind          String // DISCOUNT_OVERRIDE | CUSTODY_DELIVERY | INVOICE_REVERSAL
+  status        String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  entity        String // Invoice | CustodyItem
+  entityId      String?
+  summary       String // جملة عربية يقراها المعلم قبل ما يوافق
+  amountPiasters Int? // قيمة الخصم في DISCOUNT_OVERRIDE
+  requestedById String
+  requestedBy   User      @relation("ApprovalMaker", fields: [requestedById], references: [id])
+  decidedById   String?
+  decidedBy     User?     @relation("ApprovalChecker", fields: [decidedById], references: [id])
+  createdAt     DateTime  @default(now())
+  decidedAt     DateTime?
+
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, kind, entityId, status])
+}
