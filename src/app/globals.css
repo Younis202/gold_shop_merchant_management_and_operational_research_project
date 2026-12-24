@@ -1155,3 +1155,24 @@ main.sys-main{padding:16px 24px 24px!important}
   .topbar{margin:10px 12px 0}main.sys-main{padding:12px 12px 20px!important}}
 .org-head h1{font-size:26px!important}
 @media(max-height:840px){.org-head h1{font-size:23px!important}}
+
+/* v25 Geopulse refine: no generic grey border-bottom anywhere.
+   Separation = gutter + tone + whitespace only. */
+:root{--color-canvas:#f7f7f5;--color-line:transparent;--color-line-strong:transparent}
+*,*::before,*::after{border-bottom-color:transparent!important}
+.card,.module,.kpi,.ds-surface{border:0!important;box-shadow:none!important;border-radius:6px;background:#fff}
+table.tbl th{border-bottom:0!important;background:transparent;color:#8a8a86;font-weight:500;padding:10px 12px}
+table.tbl td{border-bottom:0!important;padding:13px 12px}
+table.tbl tbody tr{transition:background .12s}
+table.tbl tbody tr:hover{background:#f7f7f5}
+table.tbl tfoot td{border-top:0!important;background:#f7f7f5}
+.tabs{border-bottom:0!important}
+.ledger-row,.piece-row{border-bottom:0!important}
+.ledger-row:nth-child(even),.piece-row:nth-child(even){background:#fafaf8}
+.btn-ghost{border:0!important;box-shadow:none!important;background:#fff}
+.kpi .kpi-icon{border:0!important;background:#f7f7f5}
+.field{border:0!important;background:#f5f5f3}
+.field:focus{background:#fff;box-shadow:0 0 0 2px rgba(12,107,67,.25)}
+.icon-btn,.filter select,.filter .filter-tile{box-shadow:none!important;border:0!important}
+.rail a,.rail button{box-shadow:none!important}
+h1,h2{letter-spacing:0}
