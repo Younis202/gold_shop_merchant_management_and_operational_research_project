@@ -554,7 +554,7 @@ export default async function CustomersPage({
             </div>
             <div>
               <label className="lbl !mb-1.5">{m.customers.promisedDate}</label>
-              <input name="promisedAt" type="date" className="field !min-h-11" />
+              <input name="promisedAt" inputMode="numeric" placeholder="يوم/شهر/سنة" aria-label={m.customers.promisedDate} className="field !min-h-11" />
             </div>
             <button type="submit" className="btn-primary !min-h-11 w-full self-end">
               {m.customers.addCustody}

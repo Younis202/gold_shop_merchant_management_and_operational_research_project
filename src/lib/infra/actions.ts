@@ -776,7 +776,11 @@ export async function addCustodyAction(formData: FormData) {
   const karat = Number(normalizeDigits(String(formData.get("karat") ?? "21")));
   const grossMg = parseGramsToMg(String(formData.get("grossGrams") ?? ""));
   if (!isKarat(karat) || !Number.isFinite(grossMg) || grossMg <= 0) throw new Error("بيانات الأمانة مش مظبوطة");
-  const promised = String(formData.get("promisedAt") ?? "");
+  const promisedRaw = normalizeDigits(String(formData.get("promisedAt") ?? "")).trim();
+  // تاريخ عربي يوم/شهر/سنة (أرقام عربية أو غربية) — لا mm/dd من المتصفح.
+  const dm = promisedRaw.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+  const promised = dm ? new Date(Date.UTC(Number(dm[3]), Number(dm[2]) - 1, Number(dm[1]))) : promisedRaw ? new Date(promisedRaw) : null;
+  if (promised && Number.isNaN(promised.getTime())) throw new Error("ميعاد التسليم مش مظبوط — اكتبه يوم/شهر/سنة");
   await db.$transaction(async (tx) => {
     const item = await tx.custodyItem.create({
       data: {
@@ -788,7 +792,7 @@ export async function addCustodyAction(formData: FormData) {
         grossMg,
         netMg: grossMg,
         depositPiasters: parseMoneyToPiasters(String(formData.get("depositEgp") ?? "0")) || 0,
-        promisedAt: promised ? new Date(promised) : null,
+        promisedAt: promised,
       },
     });
     // Custody grams are a liability register — never owned stock.

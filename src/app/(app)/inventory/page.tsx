@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ChevronDown, Plus, Search } from "lucide-react";
+import { ChevronDown, Gem, Plus, Search } from "lucide-react";
 import { requireUser } from "@/lib/infra/auth";
 import { db, TENANT_ID } from "@/lib/infra/db";
 import { addPieceAction } from "@/lib/infra/actions";
@@ -219,7 +219,7 @@ export default async function InventoryPage({
           </div>
 
           <div className="min-h-0 flex-1 overflow-auto">
-            <table className="tbl min-w-[780px] [&_td]:!px-3 [&_td]:!py-2.5 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-6 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-6">
+            <table className="tbl min-w-[640px] [&_td]:!px-2 [&_td]:!py-2.5 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-6 [&_th]:!px-2 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-6">
               <thead>
                 <tr className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-white">
                   <th>{m.inventory.tag}</th>
@@ -253,12 +253,22 @@ export default async function InventoryPage({
                     <tr key={piece.id} className={piece.status === "SOLD" ? "opacity-55" : undefined}>
                       <td className="whitespace-nowrap font-semibold"><bdi>{piece.tag}</bdi></td>
                       <td className="min-w-0">
-                        <span className="block max-w-56 truncate font-bold leading-snug" title={piece.name}>{piece.name}</span>
+                        <span className="flex items-center gap-2">
+                          {piece.photoUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={piece.photoUrl} alt="" className="h-9 w-9 shrink-0 rounded-[10px] object-cover" />
+                          ) : (
+                            <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[#f1f1ee] text-[#8a6d1f]"><Gem size={18} strokeWidth={1.7} /></span>
+                          )}
+                          <span className="min-w-0">
+                        <span className="block max-w-36 truncate font-bold leading-snug" title={piece.name}>{piece.name}</span>
                         <span className="mt-0.5 block whitespace-nowrap text-[14px] text-ink3">
                           {m.inventory.categories[piece.category as keyof typeof m.inventory.categories] ?? piece.category}
                           {piece.stoneMg > 0 ? (
                             <> · {m.inventory.stoneShort} <Weight mg={piece.stoneMg} digits={digits} /></>
                           ) : null}
+                        </span>
+                          </span>
                         </span>
                       </td>
                       <td className="whitespace-nowrap"><Count value={piece.karat} digits={digits} /></td>

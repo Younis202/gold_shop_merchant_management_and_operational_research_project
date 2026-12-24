@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans-arabic": "^5.2.0",
+    "@fontsource/noto-kufi-arabic": "^5.3.1",
     "@fontsource/noto-sans-arabic": "^5.3.1",
     "@libsql/client": "^0.15.0",
     "@prisma/adapter-libsql": "^7.0.0",

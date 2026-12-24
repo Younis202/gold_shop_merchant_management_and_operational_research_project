@@ -1048,3 +1048,35 @@ section,aside,.module{min-width:0}
 table.tbl td{overflow-wrap:break-word}
 table.tbl .btn-primary,table.tbl .btn-ghost{min-height:40px;padding-inline:13px;font-size:14.5px;white-space:nowrap}
 .pos-panel .pos-table td{padding-block:9px}
+
+/* ══ v23 — خط جديد وتنفس: Kufi عناوين + Noto Sans نص، بولد أقل، شريط حالة عائم فاتح ══ */
+:root{--font-sans:"Noto Sans Arabic",system-ui,sans-serif;--font-display:"Noto Kufi Arabic","Noto Sans Arabic",sans-serif;
+--color-canvas:#faf9f6;--color-surface2:#f3f1ec;--color-surface3:#eae7e0;--color-line:#efede8;--color-line-strong:#e2ded4;
+--color-ink:#23262b;--color-ink2:#555a61;--color-ink3:#8b9096}
+body{font-weight:400;line-height:1.65}
+h1,h2,h3{font-family:var(--font-display);font-weight:600!important;letter-spacing:0}
+.font-bold{font-weight:600!important}.font-extrabold,.font-black{font-weight:600!important}
+.font-semibold{font-weight:500!important}
+strong,b{font-weight:600}
+.btn-primary{font-weight:600}.btn-ghost{font-weight:500}.btn-text{font-weight:600}
+.num{font-family:"Noto Sans Arabic",sans-serif;font-weight:inherit}
+.tbl td{padding-block:13px}.tbl th{font-weight:500}
+.module{box-shadow:0 1px 2px rgba(35,38,43,.025),0 10px 30px rgba(35,38,43,.035)}
+/* شريط الحالة: كبسولة عائمة فاتحة فوق المحتوى بهوامش، لا شريط أسود ملزوق */
+.sys-status{bottom:14px;inset-inline-start:calc(84px + 18px);inset-inline-end:18px;height:46px;
+  padding-inline:8px;border-radius:16px;background:rgba(255,255,255,.92);backdrop-filter:blur(14px);
+  color:var(--color-ink);border:1px solid rgba(226,222,212,.9);
+  box-shadow:0 12px 34px rgba(35,38,43,.13),0 2px 6px rgba(35,38,43,.06);font-size:14.5px}
+.sys-cell{border-inline-end:0;padding-inline:11px;color:var(--color-ink);border-radius:11px}
+.sys-cell strong{font-weight:600}
+.sys-cell .sys-dim{color:var(--color-ink3);font-weight:400}
+.sys-cell--warn{color:#b3401e}.sys-cell--warn .sys-dim{color:#c46a4d}
+.sys-cell--link:hover{background:var(--color-surface2)}
+.sys-avatar{background:var(--color-ink);border-radius:9px;font-weight:600}
+.sys-dot--ok{background:#159a5c}.sys-dot--warn{background:#e05a2b}
+.sys-sep{background:var(--color-line-strong)}
+.sys-status .sys-kbd{background:var(--color-surface2);border-color:var(--color-line-strong);color:var(--color-ink2);font-weight:500}
+.sys-keys-btn{color:var(--color-ink2);border-radius:10px}
+.sys-keys-btn:hover{background:var(--color-surface2)}
+main.sys-main{padding-bottom:76px!important}
+@media(max-width:760px){.sys-status{inset-inline-start:10px;inset-inline-end:10px;bottom:calc(70px + env(safe-area-inset-bottom));height:42px}}

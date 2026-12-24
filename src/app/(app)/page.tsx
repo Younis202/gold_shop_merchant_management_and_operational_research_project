@@ -271,7 +271,7 @@ export default async function DashboardPage() {
             />
 
             <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="text-[34px] font-bold leading-none text-[#111]">
+              <span className="text-[34px] font-bold leading-none [@media(max-height:840px)]:text-[27px] text-[#111]">
                 <Weight mg={position.netFineMg} digits={digits} />
               </span>
               <span className="text-[15px] text-[#737373]">
@@ -280,7 +280,7 @@ export default async function DashboardPage() {
             </p>
 
             {/* المسطرة: نطاق الحدود أخضر، والمركز مؤشر أسود عليه */}
-            <div className="mt-5 shrink-0 px-0.5">
+            <div className="mt-5 shrink-0 px-0.5 [@media(max-height:840px)]:mt-3">
               <div className="relative h-2.5 rounded-full bg-[#eeeeee]" role="img" aria-label={m.dashboard.hedgeBand}>
                 <span
                   aria-hidden
@@ -306,7 +306,7 @@ export default async function DashboardPage() {
               </div>
             </div>
 
-            <dl className={`mt-4 grid gap-4 ${inBand ? "grid-cols-3" : "grid-cols-2 xl:grid-cols-4"}`}>
+            <dl className={`mt-4 grid gap-4 [@media(max-height:840px)]:mt-2 ${inBand ? "grid-cols-3" : "grid-cols-2 xl:grid-cols-4"}`}>
               <DefCol label={m.dashboard.ownedFine}>
                 <Weight mg={position.ownedFineMg} digits={digits} />
               </DefCol>
@@ -413,18 +413,11 @@ export default async function DashboardPage() {
               )}
 
               {deadAll.length > 0 ? (
-                <div className="mt-6">
-                  <h3 className="text-[16px] font-bold text-[#111]">
-                    {m.dashboard.deadStock} · <Count value={deadAll.length} digits={digits} /> {m.common.pieces}
+                <div className="mt-3 border-t border-line pt-3">
+                  <h3 className="flex items-baseline justify-between text-[16px] font-bold text-[#111]">
+                    <span>{m.dashboard.deadStock} · <Count value={deadAll.length} digits={digits} /> {m.common.pieces}</span>
+                    <span className="text-[15px] font-bold text-[#b42318]">{m.dashboard.frozen} <Money piasters={deadFrozenPiasters} digits={digits} /></span>
                   </h3>
-                  <dl className="mt-1">
-                    <DefRow label={m.dashboard.frozen} valueClassName="!text-[#b42318]">
-                      <Money piasters={deadFrozenPiasters} digits={digits} />
-                    </DefRow>
-                    <DefRow label={`${m.dashboard.carryingCost} · ${m.dashboard.perMonth}`}>
-                      <Money piasters={deadCarryingPiasters} digits={digits} />
-                    </DefRow>
-                  </dl>
                   <table className="tbl mt-2 [&_td]:!px-2 [&_th]:!px-2">
                     <thead>
                       <tr>
