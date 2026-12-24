@@ -9,6 +9,7 @@ import {
   equiv21Mg,
   fineMg,
   gramsConserved,
+  moneyConserved,
   priceExchange,
   priceSaleLine,
   priceScrapLine,
@@ -86,6 +87,7 @@ describe("شراء الكسر والاستبدال", () => {
     expect(ex.gramsInMg).toBe(8_100);
     const postings = buildPostings(ex, [{ method: "CASH", amountPiasters: ex.netDuePiasters }]);
     expect(gramsConserved(postings.grams)).toBe(true); // الذهب محفوظ: مجموع القيود صفر لكل عيار
+    expect(moneyConserved(postings.money)).toBe(true); // والفلوس متوازنة: مجموعها صفر
     const cash = postings.money.find((m) => m.account === "CASH");
     expect(cash?.deltaPiasters).toBe(ex.netDuePiasters);
   });

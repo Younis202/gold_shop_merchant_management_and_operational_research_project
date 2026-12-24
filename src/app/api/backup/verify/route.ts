@@ -1,4 +1,4 @@
-import { currentUser } from "@/lib/infra/auth";
+import { currentUser, pinGateBlocked } from "@/lib/infra/auth";
 import { collectBackup } from "@/lib/infra/backup";
 import { TENANT_ID } from "@/lib/infra/db";
 import { decryptBackup, inspectBackup, isEncryptedBackup } from "@/lib/domain/backup";
@@ -10,7 +10,7 @@ const MAX_BODY_BYTES = 64 * 1024 * 1024;
 
 export async function POST(request: Request) {
   const user = await currentUser();
-  if (!user || user.role !== "OWNER")
+  if (!user || user.role !== "OWNER" || pinGateBlocked(user))
     return Response.json({ ok: false, error: "غير مصرح" }, { status: 403 });
 
   const text = await request.text();

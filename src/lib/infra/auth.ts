@@ -1,8 +1,9 @@
 import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { db } from "./db";
+import { db, TENANT_ID } from "./db";
 import { resolveSessionSecret, sessionCookieSecure } from "@/lib/domain/session-secret";
+import { pinGateRequired, USER_ROLES } from "@/lib/domain/approvals";
 
 export type Role = "OWNER" | "SALES" | "CASHIER";
 
@@ -10,7 +11,11 @@ export interface SessionUser {
   id: string;
   name: string;
   role: Role;
+  mustChangePin: boolean;
 }
+
+/** عمر الجلسة الخادمي — الكوكي وحده مش حد، التوكن المسروق يموت بعده. */
+export const SESSION_MAX_AGE_MS = 12 * 60 * 60_000;
 
 const COOKIE = "almizan_session";
 // الإنتاج يقفل على نفسه: سر غايب/ضعيف = خطأ صريح، مش fallback معروف.
@@ -26,13 +31,25 @@ export function hashPin(pin: string): string {
 }
 
 export function verifyPin(pin: string, stored: string): boolean {
-  if (stored.startsWith("scrypt$")) {
-    const [, saltHex, hashHex] = stored.split("$");
-    const hash = scryptSync(pin, Buffer.from(saltHex, "hex"), 32, { N: 16384, r: 8, p: 1 });
-    const expected = Buffer.from(hashHex, "hex");
-    return hash.length === expected.length && timingSafeEqual(hash, expected);
+  try {
+    if (stored.startsWith("scrypt$")) {
+      const [, saltHex, hashHex] = stored.split("$");
+      if (!saltHex || !hashHex) return false;
+      const hash = scryptSync(pin, Buffer.from(saltHex, "hex"), 32, { N: 16384, r: 8, p: 1 });
+      const expected = Buffer.from(hashHex, "hex");
+      return hash.length === expected.length && timingSafeEqual(hash, expected);
+    }
+    // legacy sha256 غير مملّح — مقارنة ثابتة الزمن، ويترقّى لـscrypt عند الدخول
+    const expected = Buffer.from(createHash("sha256").update(`almizan:${pin}`).digest("hex"));
+    const actual = Buffer.from(stored);
+    return actual.length === expected.length && timingSafeEqual(actual, expected);
+  } catch {
+    return false; // هاش مشوّه = رفض نظيف، مش انهيار
   }
-  return stored === createHash("sha256").update(`almizan:${pin}`).digest("hex");
+}
+
+export function isLegacyPinHash(stored: string): boolean {
+  return !stored.startsWith("scrypt$");
 }
 
 // Login rate limit: 5 failed attempts per user per 10 minutes (in-memory;
@@ -72,7 +89,7 @@ function verify(token: string): { userId: string; sessionId: string } | null {
 
 export async function createSession(userId: string, userAgent?: string | null) {
   const device = await db.sessionDevice.create({
-    data: { userId, userAgent: userAgent?.slice(0, 200) ?? null },
+    data: { tenantId: TENANT_ID, userId, userAgent: userAgent?.slice(0, 200) ?? null },
   });
   const jar = await cookies();
   jar.set(COOKIE, sign(userId, device.id), {
@@ -114,7 +131,9 @@ export async function currentUser(): Promise<SessionUser | null> {
   const parsed = verify(token);
   if (!parsed) return null;
   const device = await db.sessionDevice.findUnique({ where: { id: parsed.sessionId } });
-  if (!device || device.revokedAt || device.userId !== parsed.userId) return null;
+  if (!device || device.revokedAt || device.userId !== parsed.userId || device.tenantId !== TENANT_ID)
+    return null;
+  if (Date.now() - device.createdAt.getTime() > SESSION_MAX_AGE_MS) return null; // انتهت خادميًا
   // آخر ظهور يتحدث بحد أقصى مرة كل ٥ دقايق — من غير كتابة في كل طلب.
   if (Date.now() - device.lastSeenAt.getTime() > 5 * 60_000)
     await db.sessionDevice.updateMany({
@@ -122,16 +141,24 @@ export async function currentUser(): Promise<SessionUser | null> {
       data: { lastSeenAt: new Date() },
     });
   const user = await db.user.findUnique({ where: { id: parsed.userId } });
-  if (!user || !user.active) return null;
-  return { id: user.id, name: user.name, role: user.role as Role };
+  if (!user || !user.active || user.tenantId !== TENANT_ID) return null;
+  if (!(USER_ROLES as string[]).includes(user.role)) return null;
+  return { id: user.id, name: user.name, role: user.role as Role, mustChangePin: user.mustChangePin };
 }
 
 /** Page guard: must be signed in, optionally with one of the given roles. */
 export async function requireUser(roles?: Role[]): Promise<SessionUser> {
   const user = await currentUser();
   if (!user) redirect("/login");
+  // بوابة الرقم المؤقت قبل أي صفحة شغل — التغيير أولًا، وبعده كل حاجة
+  if (pinGateRequired(process.env, user.mustChangePin)) redirect("/change-pin");
   if (roles && !roles.includes(user.role)) redirect(user.role === "OWNER" ? "/" : "/pos");
   return user;
+}
+
+/** البوابة شغالة على المستخدم ده دلوقتي؟ — نقطة إنفاذ واحدة لكل المسارات. */
+export function pinGateBlocked(user: SessionUser): boolean {
+  return pinGateRequired(process.env, user.mustChangePin);
 }
 
 export function assertRole(user: SessionUser, roles: Role[]) {

@@ -12,11 +12,12 @@ import { verifyAuditChain, type AuditChainRow, type AuditChainVerdict } from "./
 export const BACKUP_FORMAT = "almizan-backup";
 // v2: ضاف جدول طلبات الموافقة (maker–checker). نسخ v1 القديمة لسه بتتستعاد:
 // الجدول الناقص بيبقى فاضي بعد التحقق من بصمة الملف الأصلية.
-export const BACKUP_VERSION = 3;
+export const BACKUP_VERSION = 4; // v4: إصدارات الدمغة والضريبة
 
 /** كل جداول الدفتر اللي الاستعادة محتاجاها، بترتيب الإدخال الآمن للعلاقات. */
 export const BACKUP_TABLES = [
   "settings",
+  "taxRuleVersions", // قبل الفواتير: الفاتورة بتشاور على إصدارها
   "users",
   "customers",
   "counterparties",
@@ -103,7 +104,7 @@ export function validateBackup(value: unknown, expectedTenantId?: string): Backu
   if (typeof value !== "object" || value === null) return { ok: false, error: "الملف مش نسخة احتياطية صالحة" };
   const b = value as Partial<BackupFile>;
   if (b.format !== BACKUP_FORMAT) return { ok: false, error: "الملف ده مش نسخة «الميزان» الاحتياطية" };
-  if (b.version !== 1 && b.version !== 2 && b.version !== BACKUP_VERSION)
+  if (![1, 2, 3, BACKUP_VERSION].includes(b.version as number))
     return { ok: false, error: `إصدار النسخة (${String(b.version)}) مش مدعوم في النظام ده` };
   if (typeof b.tenantId !== "string" || !b.tenantId) return { ok: false, error: "النسخة من غير هوية محل" };
   if (expectedTenantId && b.tenantId !== expectedTenantId)
@@ -113,7 +114,8 @@ export function validateBackup(value: unknown, expectedTenantId?: string): Backu
   const requiredTables = BACKUP_TABLES.filter(
     (t) =>
       !(b.version === 1 && t === "approvalRequests") &&
-      !((b.version === 1 || b.version === 2) && t === "expenses"),
+      !((b.version === 1 || b.version === 2) && t === "expenses") &&
+      !((b.version as number) < 4 && t === "taxRuleVersions"),
   );
   for (const table of requiredTables) {
     const rows = (b.tables as Record<string, unknown>)[table];
@@ -128,6 +130,7 @@ export function validateBackup(value: unknown, expectedTenantId?: string): Backu
   const backup = b as BackupFile;
   if (!Array.isArray(backup.tables.approvalRequests)) backup.tables.approvalRequests = [];
   if (!Array.isArray(backup.tables.expenses)) backup.tables.expenses = [];
+  if (!Array.isArray(backup.tables.taxRuleVersions)) backup.tables.taxRuleVersions = [];
   return { ok: true, backup };
 }
 

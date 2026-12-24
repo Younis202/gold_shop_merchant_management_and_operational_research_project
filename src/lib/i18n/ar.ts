@@ -486,6 +486,9 @@ export const ar = {
     userDeactivated: "اتوقف المستخدم واتلغت جلساته",
     userReactivated: "اتفعّل المستخدم",
     pinChanged: "اتغيّر الرقم السري واتلغت الجلسات التانية",
+    editUser: "الاسم والدور",
+    userUpdated: "اتعدّل المستخدم",
+    save: "احفظ",
   },
   approvals: {
     title: "موافقات المعلم",

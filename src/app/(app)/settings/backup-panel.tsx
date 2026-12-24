@@ -1,13 +1,26 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { runBackupNowAction, updateBackupScheduleAction } from "@/lib/infra/actions";
 
 /**
  * النسخة الاحتياطية الكاملة والاستعادة — للمعلم بس (السيرفر بيتحقق).
  * التنزيل المشفر بكلمة سر هو الطريق المفضل قبل ما الملف يطلع بره المحل،
  * والاستعادة برقم المعلم السري وكلمة تأكيد، وبعدها الكل يسجل دخول من جديد.
  */
-export function BackupPanel() {
+export interface BackupScheduleProps {
+  enabled: boolean;
+  dir: string;
+  hour: number;
+  retention: number;
+  lastBackupAt: string | null;
+  lastBackupError: string | null;
+}
+
+export function BackupPanel({ schedule }: { schedule: BackupScheduleProps }) {
+  const router = useRouter();
+  const [schedBusy, setSchedBusy] = useState(false);
   const [passphrase, setPassphrase] = useState("");
   const [pin, setPin] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -112,7 +125,73 @@ export function BackupPanel() {
   const field = "field !min-h-11 w-full text-[16px]";
   return (
     <div className="border-t border-[#f0f0f0] py-4">
-      <p className="text-[16px] font-bold leading-snug">نسخة احتياطية كاملة</p>
+      <p className="text-[16px] font-bold leading-snug">نسخ تلقائي يومي</p>
+      <p className="mt-1 text-[15px] leading-relaxed text-ink3">
+        {schedule.lastBackupAt
+          ? `آخر نسخة: ${new Date(schedule.lastBackupAt).toLocaleString("ar-EG-u-nu-arab", { timeZone: "Africa/Cairo" })}`
+          : "لسه مفيش نسخة تلقائية — اكتب مسار قرص تاني وفعّلها. النسخ مشفر بس: حط كلمة سر النسخ تحت واحفظ الجدولة."}
+      </p>
+      {schedule.lastBackupError ? (
+        <p role="alert" className="mt-2 rounded-[12px] bg-[#fdecea] px-4 py-3 text-[15px] font-bold text-warn">
+          آخر محاولة فشلت: {schedule.lastBackupError}
+        </p>
+      ) : null}
+      <form
+        className="mt-3 grid gap-2.5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const fd = new FormData(e.currentTarget);
+          setSchedBusy(true);
+          void updateBackupScheduleAction(fd).then((res) => {
+            setSchedBusy(false);
+            setMessage(res.ok ? { ok: true, text: "جدولة النسخ اتحفظت" } : { ok: false, text: res.error ?? "الحفظ فشل" });
+            router.refresh();
+          });
+        }}
+      >
+        <label className="block text-[15px] font-bold text-ink2">
+          مسار النسخ — قرص تاني أو فلاشة
+          <input name="backupDir" defaultValue={schedule.dir} placeholder="D:\\almizan-backup" className="field !min-h-11 mt-1.5 w-full text-[15px]" dir="ltr" />
+        </label>
+        <div className="grid grid-cols-2 gap-2.5">
+          <label className="block text-[15px] font-bold text-ink2">
+            الساعة
+            <input name="backupHour" inputMode="numeric" defaultValue={schedule.hour} className="field !min-h-11 mt-1.5 w-full text-center text-[16px] font-bold" />
+          </label>
+          <label className="block text-[15px] font-bold text-ink2">
+            نسخ محفوظة
+            <input name="backupRetention" inputMode="numeric" defaultValue={schedule.retention} className="field !min-h-11 mt-1.5 w-full text-center text-[16px] font-bold" />
+          </label>
+        </div>
+        <label className="block text-[15px] font-bold text-ink2">
+          كلمة سر النسخ التلقائي — ٨ حروف على الأقل، فاضية يعني زي ما هي
+          <input name="backupPassphrase" type="password" autoComplete="new-password" className="field !min-h-11 mt-1.5 w-full text-[15px]" />
+        </label>
+        <label className="flex min-h-11 items-center gap-2.5 text-[15px] font-bold text-ink2">
+          <input type="checkbox" name="backupEnabled" defaultChecked={schedule.enabled} className="h-5 w-5 accent-[#0a6b3f]" />
+          مفعّل كل يوم
+        </label>
+        <div className="flex flex-wrap gap-2.5">
+          <button type="submit" disabled={schedBusy} className="btn-primary !min-h-11 px-6 text-[16px] disabled:opacity-50">احفظ الجدولة</button>
+          <button
+            type="button"
+            disabled={schedBusy}
+            className="btn-ghost !min-h-11 px-6 text-[16px] disabled:opacity-50"
+            onClick={() => {
+              setSchedBusy(true);
+              void runBackupNowAction().then((res) => {
+                setSchedBusy(false);
+                setMessage(res.ok ? { ok: true, text: "النسخة اتكتبت على المسار" } : { ok: false, text: res.error ?? "النسخ فشل" });
+                router.refresh();
+              });
+            }}
+          >
+            انسخ دلوقتي
+          </button>
+        </div>
+      </form>
+
+      <p className="mt-6 border-t border-[#f0f0f0] pt-4 text-[16px] font-bold leading-snug">نسخة احتياطية كاملة</p>
       <p className="mt-1 text-[15px] leading-relaxed text-ink3">
         شفّرها قبل ما تطلع بره المحل. الاستعادة بتمسح الدفتر الحالي وبتلغي كل الجلسات.
       </p>

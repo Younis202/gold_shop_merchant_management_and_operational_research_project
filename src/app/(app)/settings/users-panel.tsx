@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { messages } from "@/lib/i18n";
 import type { DigitStyle } from "@/lib/format";
 import type { Role } from "@/lib/domain/permissions";
-import { addUserAction, changeUserPinAction, setUserActiveAction } from "@/lib/infra/actions";
+import { addUserAction, changeUserPinAction, setUserActiveAction, updateUserAction } from "@/lib/infra/actions";
 import { Count } from "@/components/num";
 
 const m = messages("ar");
@@ -163,6 +163,44 @@ export function UsersPanel({
               {isLastOwner ? (
                 <p className="mt-0.5 text-[13.5px] font-semibold leading-snug text-ink3">{m.settings.lastOwnerNote}</p>
               ) : null}
+              <details className="group">
+                <summary className="flex min-h-9 cursor-pointer list-none items-center text-[14.5px] font-bold text-ink2 transition-colors duration-150 hover:text-ink [&::-webkit-details-marker]:hidden">
+                  {m.settings.editUser}
+                  <span aria-hidden className="ms-2 text-ink3 transition-transform duration-150 group-open:rotate-180">
+                    ▾
+                  </span>
+                </summary>
+                <form
+                  className="grid gap-3 pb-2 pt-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const form = e.currentTarget;
+                    void run(`edit-${u.id}`, () => updateUserAction(u.id, new FormData(form)), m.settings.userUpdated);
+                  }}
+                >
+                  <label htmlFor={`edit-name-${u.id}`} className="block">
+                    <span className="mb-1.5 block text-[15px] font-bold text-ink2">{m.settings.userName}</span>
+                    <input id={`edit-name-${u.id}`} name="name" required defaultValue={u.name} className="field !min-h-11" autoComplete="off" />
+                  </label>
+                  <div>
+                    <span className="mb-1.5 block text-[15px] font-bold text-ink2">{m.settings.userRole}</span>
+                    <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={m.settings.userRole}>
+                      {(["OWNER", "SALES", "CASHIER"] as Role[]).map((r) => (
+                        <label
+                          key={r}
+                          className="flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] border border-[#e2e2e2] bg-white px-2 text-[16px] font-bold text-ink2 transition-colors duration-150 has-checked:border-[#111] has-checked:bg-[#111] has-checked:text-white"
+                        >
+                          <input type="radio" name="role" value={r} defaultChecked={u.role === r} className="sr-only" />
+                          {m.roles[r]}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  <button type="submit" disabled={busy !== null} className="btn-ghost !min-h-11 justify-self-start px-6 text-[16px] disabled:opacity-50">
+                    {m.settings.save}
+                  </button>
+                </form>
+              </details>
               <details className="group">
                 <summary className="flex min-h-9 cursor-pointer list-none items-center text-[14.5px] font-bold text-ink2 transition-colors duration-150 hover:text-ink [&::-webkit-details-marker]:hidden">
                   {m.settings.changePin}

@@ -5,7 +5,7 @@ import { Trash2 } from "lucide-react";
 import { messages } from "@/lib/i18n";
 import { priceExchange, isKarat, type Karat, type TaxConfig, type TenderMethod } from "@/lib/domain/gold";
 import { formatMoneyPiasters, formatNumber, formatWeightMg, parseGramsToMg, parseMoneyToPiasters, parsePercentToBps, type DigitStyle } from "@/lib/format";
-import { createInvoiceAction, logQuoteAction, type InvoicePayload } from "@/lib/infra/actions";
+import { createInvoiceAction, decideQuoteAction, logQuoteAction, type InvoicePayload } from "@/lib/infra/actions";
 import { enqueueInvoice } from "@/lib/offline";
 import { Count, Money, Num, Weight } from "@/components/num";
 import { StatusPill, TicketSurface, TicketTear, selectTile } from "@/components/designed";
@@ -26,11 +26,19 @@ export interface PosPiece {
   netMg: number;
   makingPiastersPerGram: number;
 }
+export interface PosOpenQuote {
+  id: string;
+  karat: number;
+  gramsMg: number;
+  makingPiastersPerGram: number;
+}
 export interface PosProps {
   pieces: PosPiece[];
+  openQuotes: PosOpenQuote[];
   customers: { id: string; name: string; phone: string | null }[];
   boardLines: { karat: number; sellPiastersPerGram: number; buyPiastersPerGram: number }[];
   tax: TaxConfig;
+  boardVersion: number | null;
   digits: DigitStyle;
   shopName: string;
 }
@@ -51,7 +59,7 @@ const TENDERS: { method: TenderMethod; label: string }[] = [
   { method: "CREDIT", label: m.pos.credit },
 ];
 
-export function PosClient({ pieces, customers, boardLines, tax, digits, shopName }: PosProps) {
+export function PosClient({ pieces, customers, boardLines, tax, boardVersion, digits, shopName, openQuotes }: PosProps) {
   const [query, setQuery] = useState("");
   const [catFilter, setCatFilter] = useState("ALL");
   const [karatFilter, setKaratFilter] = useState(0);
@@ -67,6 +75,11 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
   const [approval, setApproval] = useState<{ discountPiasters: number; limitPiasters: number } | null>(null);
   const [ownerPin, setOwnerPin] = useState("");
   const [seller, setSeller] = useState({ name: "", nationalId: "", idSighted: false, photoRef: "" });
+  const [quoteOpen, setQuoteOpen] = useState(false);
+  const [quote, setQuote] = useState({ karat: 21, grams: "", makingEgp: "" });
+  const [openQuoteList, setOpenQuoteList] = useState(openQuotes);
+  const [decidingQuoteId, setDecidingQuoteId] = useState<string | null>(null);
+  const [quoteDone, setQuoteDone] = useState(false);
   const [done, setDone] = useState<{
     number: number;
     netDuePiasters: number;
@@ -218,6 +231,8 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
         (t) => t.amountEgp !== "",
       ),
       ownerPin: withOwnerPin || undefined,
+      boardVersion: boardVersion ?? undefined,
+      quotedAt: new Date().toISOString(),
     };
     // لقطة الإيصال الحراري من نفس أرقام الفاتورة قبل ما الشاشة تتصفر.
     const receiptBase: Omit<ReceiptData, "invoiceNumber" | "provisional"> = {
@@ -561,12 +576,127 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
             {error ? <div className="pos-alert" role="alert">{error}</div> : null}
           </div>
 
+          {quoteOpen ? (
+            <div className="mx-5 mb-1 rounded-[14px] bg-[#f7f7f5] p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                {([24, 21, 18, 14] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={quote.karat === k}
+                    onClick={() => setQuote((q) => ({ ...q, karat: k }))}
+                    className={`min-h-10 rounded-[10px] px-3.5 text-[15px] font-bold ${quote.karat === k ? "bg-[#111] text-white" : "bg-white text-ink2"}`}
+                  >
+                    <Count value={k} digits={digits} />
+                  </button>
+                ))}
+                <input aria-label="الوزن بالجرام" inputMode="decimal" placeholder="جرام" value={quote.grams} onChange={(e) => setQuote((q) => ({ ...q, grams: e.target.value }))} className="field !min-h-10 !w-24 text-center font-bold" />
+                <input aria-label="المصنعية للجرام" inputMode="decimal" placeholder="مصنعية/ج" value={quote.makingEgp} onChange={(e) => setQuote((q) => ({ ...q, makingEgp: e.target.value }))} className="field !min-h-10 !w-28 text-center font-bold" />
+              </div>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <span className="text-[15px] font-semibold text-ink2">سأل ولسه بيقرر — الحسم بعدين من نفس المكان</span>
+                <button
+                  type="button"
+                  className="btn-primary ms-auto !min-h-10 px-6 text-[15px]"
+                  onClick={async () => {
+                    const res = await logQuoteAction({ karat: quote.karat, grams: quote.grams || "0", makingEgp: quote.makingEgp || "0", reason: null });
+                    if (res.ok) {
+                      setQuoteDone(true);
+                      setQuote({ karat: 21, grams: "", makingEgp: "" });
+                      // العرض الجديد يظهر مفتوحًا فورًا عشان يتحسم من هنا
+                      setOpenQuoteList((list) => [
+                        {
+                          id: res.quoteId ?? `pending-${Date.now()}`,
+                          karat: quote.karat,
+                          gramsMg: parseGramsToMg(quote.grams) || 0,
+                          makingPiastersPerGram: parseMoneyToPiasters(quote.makingEgp) || 0,
+                        },
+                        ...list,
+                      ]);
+                    } else setError(res.error ?? "تسجيل العرض فشل");
+                  }}
+                >
+                  سجّل عرض
+                </button>
+              </div>
+              {openQuoteList.length > 0 ? (
+                <ul className="mt-3 grid gap-2">
+                  {openQuoteList.map((q) => (
+                    <li key={q.id} className="flex flex-wrap items-center gap-2 rounded-[12px] bg-white px-3.5 py-2.5">
+                      <span className="text-[15px] font-bold">
+                        عيار <Count value={q.karat} digits={digits} />
+                        {q.gramsMg > 0 ? <> · <Weight mg={q.gramsMg} digits={digits} /></> : null}
+                        {q.makingPiastersPerGram > 0 ? (
+                          <> · مصنعية <Money piasters={q.makingPiastersPerGram} digits={digits} unit={false} />/ج</>
+                        ) : null}
+                      </span>
+                      {decidingQuoteId === q.id ? (
+                        <span className="ms-auto flex flex-wrap items-center gap-1.5">
+                          {["السعر", "المصنعية", "بيفكر", "مش لاقي طلبه"].map((r) => (
+                            <button
+                              key={r}
+                              type="button"
+                              className="min-h-9 rounded-[10px] bg-[#f3f3f1] px-3 text-[14.5px] font-bold text-ink2 transition-colors duration-150 hover:bg-[#fdecea] hover:text-warn"
+                              onClick={async () => {
+                                const res = await decideQuoteAction(q.id, "LEFT", r);
+                                if (res.ok) {
+                                  setOpenQuoteList((list) => list.filter((x) => x.id !== q.id));
+                                  setDecidingQuoteId(null);
+                                } else setError(res.error ?? "الحسم فشل");
+                              }}
+                            >
+                              {r}
+                            </button>
+                          ))}
+                        </span>
+                      ) : (
+                        <span className="ms-auto flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            className="min-h-9 rounded-[10px] bg-[#0a6b3f] px-4 text-[14.5px] font-bold text-white transition-opacity duration-150 hover:opacity-90"
+                            onClick={async () => {
+                              const res = await decideQuoteAction(q.id, "BOUGHT", null);
+                              if (res.ok) setOpenQuoteList((list) => list.filter((x) => x.id !== q.id));
+                              else setError(res.error ?? "الحسم فشل");
+                            }}
+                          >
+                            اشترى
+                          </button>
+                          <button
+                            type="button"
+                            className="min-h-9 rounded-[10px] bg-[#f3f3f1] px-4 text-[14.5px] font-bold text-ink2 transition-colors duration-150 hover:bg-[#fdecea] hover:text-warn"
+                            onClick={() => setDecidingQuoteId(q.id)}
+                          >
+                            مشي
+                          </button>
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+
           <div className="pos-actions !border-t-0 !px-5 !py-3 [@media(max-height:840px)]:!py-2">
             <button type="button" className="btn-ghost !border-transparent !bg-[#f3f3f1]" onClick={() => setScrap((arr) => [...arr, { karat: 21, assayKarat: 21, grossGrams: "", stoneGrams: "", deductionPct: "", description: "" }])}>
               {m.pos.addOldGold}
             </button>
-            <button type="button" className="btn-ghost !border-transparent !bg-[#f3f3f1]" onClick={async (e) => { await logQuoteAction(21, "0"); (e.currentTarget.querySelector("[data-quote-label]") as HTMLElement).textContent = m.pos.quoteLogged; }}>
-              <span data-quote-label>{m.pos.logQuote}</span>
+            <button
+              type="button"
+              className="btn-ghost !border-transparent !bg-[#f3f3f1]"
+              onClick={() => {
+                setQuoteDone(false);
+                setQuote((q) => ({
+                  ...q,
+                  karat: selected[0]?.karat ?? q.karat,
+                  grams: selected.length ? String(selected.reduce((sum, p) => sum + p.netMg, 0) / 1000) : q.grams,
+                  makingEgp: selected[0] ? String(selected[0].makingPiastersPerGram / 100) : q.makingEgp,
+                }));
+                setQuoteOpen((v) => !v);
+              }}
+            >
+              {quoteDone ? m.pos.quoteLogged : m.pos.logQuote}
             </button>
             {hasLines || discountPiasters > 0 ? (
               <span className="ms-auto flex items-center gap-2.5 rounded-[12px] bg-[#f7f7f5] py-1.5 pe-1.5 ps-3.5">

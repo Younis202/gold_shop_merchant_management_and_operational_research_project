@@ -1,4 +1,4 @@
-import { currentUser } from "@/lib/infra/auth";
+import { currentUser, pinGateBlocked } from "@/lib/infra/auth";
 import { collectBackup } from "@/lib/infra/backup";
 import { encryptBackup } from "@/lib/domain/backup";
 
@@ -7,7 +7,7 @@ import { encryptBackup } from "@/lib/domain/backup";
 // GET من غير تشفير للي عايز ملف صريح على جهازه هو.
 async function ownerOnly() {
   const user = await currentUser();
-  return user && user.role === "OWNER" ? user : null;
+  return user && user.role === "OWNER" && !pinGateBlocked(user) ? user : null;
 }
 
 function download(body: string, filename: string) {

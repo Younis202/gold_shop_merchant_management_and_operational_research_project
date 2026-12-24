@@ -1,4 +1,4 @@
-import { currentUser } from "@/lib/infra/auth";
+import { currentUser, pinGateBlocked } from "@/lib/infra/auth";
 import { db, TENANT_ID } from "@/lib/infra/db";
 
 // نسخة صاحب المحل من دفتره كله — ملكه، يقدر يحتفظ بيها بره النظام.
@@ -6,7 +6,7 @@ import { db, TENANT_ID } from "@/lib/infra/db";
 // national IDs are excluded.
 export async function GET() {
   const user = await currentUser();
-  if (!user || user.role !== "OWNER") return new Response("غير مصرح", { status: 403 });
+  if (!user || user.role !== "OWNER" || pinGateBlocked(user)) return new Response("غير مصرح", { status: 403 });
   const [settings, boards, pieces, customers, counterparties, invoices, gramPostings, moneyPostings, movements, custody, closings, expenses, approvals, audit] =
     await Promise.all([
       db.shopSetting.findUnique({ where: { id: "main" } }),

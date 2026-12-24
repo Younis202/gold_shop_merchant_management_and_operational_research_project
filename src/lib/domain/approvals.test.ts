@@ -4,7 +4,11 @@ import {
   changePinError,
   deactivateError,
   discountNeedsApproval,
+  editUserError,
+  isDemoPin,
   needsOwnerApproval,
+  pinGateRequired,
+  roleChangeError,
   newUserError,
   pinError,
 } from "./approvals";
@@ -52,6 +56,30 @@ describe("إدارة المستخدمين والرقم السري", () => {
     expect(pinError("48a1")).not.toBeNull();
     expect(pinError("1111")).not.toBeNull();
     expect(pinError("0000")).not.toBeNull();
+    expect(pinError("1234")).not.toBeNull(); // تسلسلي
+    expect(pinError("4321")).not.toBeNull();
+    expect(pinError("12345")).not.toBeNull();
+  });
+
+  it("بوابة الرقم المؤقت: شغالة بره وضع العرض بس", () => {
+    expect(isDemoPin("1111")).toBe(true);
+    expect(isDemoPin("7392")).toBe(false);
+    expect(pinGateRequired({}, true)).toBe(true);
+    expect(pinGateRequired({ NEXT_PUBLIC_DEMO: "1" }, true)).toBe(false);
+    expect(pinGateRequired({}, false)).toBe(false);
+  });
+
+  it("تعديل الاسم والدور: لا تنزيل آخر معلم ولا دور نفسك", () => {
+    expect(editUserError({ name: "سارة", role: "CASHIER" })).toBeNull();
+    expect(editUserError({ name: " ", role: "CASHIER" })).not.toBeNull();
+    expect(editUserError({ name: "سارة", role: "ADMIN" })).not.toBeNull();
+    expect(editUserError({ name: "سطر\nجديد", role: "SALES" })).not.toBeNull();
+    const base = { actorId: "owner1", targetId: "owner2", targetRole: "OWNER" as const, newRole: "SALES" as const, targetActive: true, activeOwnerCount: 1 };
+    expect(roleChangeError(base)).not.toBeNull(); // آخر معلم
+    expect(roleChangeError({ ...base, activeOwnerCount: 2 })).toBeNull();
+    expect(roleChangeError({ ...base, targetId: "owner1", activeOwnerCount: 2 })).not.toBeNull(); // نفسك
+    expect(roleChangeError({ ...base, targetRole: "SALES", newRole: "OWNER" })).toBeNull(); // ترقية
+    expect(roleChangeError({ ...base, newRole: "OWNER" })).toBeNull(); // مفيش تغيير
   });
 
   it("مستخدم جديد: اسم ودور ورقم سري متأكد", () => {

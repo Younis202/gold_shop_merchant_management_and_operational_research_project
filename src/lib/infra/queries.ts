@@ -154,10 +154,17 @@ export async function goldPosition(): Promise<Position> {
   // negative balance (workshop holds ours) never offsets another party's
   // debt — directions stay separate.
   let owedFineMg = 0;
-  for (const b of balances) if (b.fineBalanceMg > 0) owedFineMg += b.fineBalanceMg;
+  let atWorkshopsFineMg = 0;
+  for (const b of balances) {
+    if (b.fineBalanceMg > 0) owedFineMg += b.fineBalanceMg;
+    // دهبنا عند الورشة ملكنا ولو بره المحل — المركز من غيره ناقص دايمًا
+    else atWorkshopsFineMg += -b.fineBalanceMg;
+  }
 
   const ownedFineMg =
-    [...byKarat.values()].reduce((s, r) => s + r.fineMg, 0) + looseByKarat.reduce((s, r) => s + r.fineMg, 0);
+    [...byKarat.values()].reduce((s, r) => s + r.fineMg, 0) +
+    looseByKarat.reduce((s, r) => s + r.fineMg, 0) +
+    atWorkshopsFineMg;
   const custodyFineMg = custody.reduce((s, c) => s + (isKarat(c.karat) ? fineMg(c.netMg, c.karat) : 0), 0);
 
   return {
@@ -317,4 +324,68 @@ export async function receivablesPiasters(): Promise<number> {
     _sum: { deltaPiasters: true },
   });
   return r._sum.deltaPiasters ?? 0;
+}
+
+// ── إصدارات الدمغة والضريبة بتاريخ سريان ────────────────────────────────────
+export async function currentTaxRule(at = new Date()) {
+  return db.taxRuleVersion.findFirst({
+    where: { tenantId: TENANT_ID, effectiveFrom: { lte: at } },
+    orderBy: { effectiveFrom: "desc" },
+  });
+}
+
+/**
+ * إعداد الضريبة الساري لحظة الحساب: أحدث إصدار ساري، ولو مفيش إصدارات
+ * أصلًا (محل قديم قبل الميزة) أرقام الإعدادات الحالية. الفاتورة بتحفظ
+ * معرّف الإصدار فالماضي ما بيتغيرش بقرار جديد.
+ */
+export async function taxConfigAt(at = new Date()): Promise<{ tax: TaxConfig; taxRuleId: string | null }> {
+  const rule = await currentTaxRule(at);
+  if (!rule) return { tax: taxConfigFrom(await getSettings()), taxRuleId: null };
+  return {
+    taxRuleId: rule.id,
+    tax: {
+      damghaPiastersPerGram: rule.damghaPiastersPerGram,
+      vatRateBps: rule.vatRateBps,
+      vatAverageMakingPiastersPerGram: {
+        21: rule.vatAvg21PiastersPerGram,
+        18: rule.vatAvg18PiastersPerGram,
+        14: rule.vatAvg14PiastersPerGram,
+      },
+    },
+  };
+}
+
+// ── بحوث العمليات: سلسلة جرامات البيع اليومية + عروض آخر ٣٠ يوم ────────────
+export async function orSnapshot() {
+  const since = new Date(Date.now() - 30 * 86_400_000);
+  const [outLines, quotes, invoiceCount] = await Promise.all([
+    db.invoiceLine.findMany({
+      where: {
+        direction: "OUT",
+        invoice: {
+          tenantId: TENANT_ID, status: "POSTED", type: { in: ["SALE", "EXCHANGE"] },
+          createdAt: { gte: new Date(Date.now() - 180 * 86_400_000) },
+        },
+      },
+      select: { netMg: true, invoice: { select: { createdAt: true } } },
+    }),
+    db.quoteLog.findMany({
+      where: { tenantId: TENANT_ID, createdAt: { gte: since } },
+      select: { gramsMg: true, reason: true, status: true },
+    }),
+    db.invoice.count({
+      where: { tenantId: TENANT_ID, status: "POSTED", type: { in: ["SALE", "EXCHANGE"] }, createdAt: { gte: since } },
+    }),
+  ]);
+  const byDay = new Map<string, number>();
+  for (const l of outLines) {
+    const key = cairoDayKey(l.invoice.createdAt);
+    byDay.set(key, (byDay.get(key) ?? 0) + l.netMg);
+  }
+  return {
+    dayGrams: [...byDay.entries()].map(([dayKey, outMg]) => ({ dayKey, outMg })),
+    quotes,
+    invoiceCount30d: invoiceCount,
+  };
 }

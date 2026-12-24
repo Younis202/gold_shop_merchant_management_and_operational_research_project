@@ -7,6 +7,7 @@ import { appendAudit } from "./audit";
 import { resetInvoiceCounter } from "./sequence";
 import {
   buildBackup,
+  inspectBackup,
   validateBackup,
   type BackupFile,
   type BackupTables,
@@ -32,11 +33,12 @@ export async function collectBackup(): Promise<BackupFile> {
 async function collectBackupTx(db: Prisma.TransactionClient): Promise<BackupFile> {
   const t = TENANT_ID;
   const [
-    settings, users, customers, counterparties, priceBoards, priceLines, pieces,
+    settings, taxRuleVersions, users, customers, counterparties, priceBoards, priceLines, pieces,
     invoices, invoiceLines, payments, gramPostings, expenses, moneyPostings,
     counterpartyMovements, custodyItems, dailyClosings, stocktakes, quoteLogs, approvalRequests, auditEvents,
   ] = await Promise.all([
     db.shopSetting.findMany({ where: { tenantId: t } }),
+    db.taxRuleVersion.findMany({ where: { tenantId: t }, orderBy: { id: "asc" } }),
     db.user.findMany({ where: { tenantId: t }, orderBy: { id: "asc" } }),
     db.customer.findMany({ where: { tenantId: t }, orderBy: { id: "asc" } }),
     db.counterparty.findMany({ where: { tenantId: t }, orderBy: { id: "asc" } }),
@@ -59,6 +61,7 @@ async function collectBackupTx(db: Prisma.TransactionClient): Promise<BackupFile
   ]);
   const tables: BackupTables = {
     settings: plain(settings),
+    taxRuleVersions: plain(taxRuleVersions),
     users: plain(users),
     customers: plain(customers),
     counterparties: plain(counterparties),
@@ -106,6 +109,8 @@ export interface RestoreResult {
 export async function restoreBackup(value: unknown, actorName: string): Promise<RestoreResult> {
   const validation = validateBackup(value, TENANT_ID);
   if (!validation.ok) throw new Error(validation.error);
+  const inspection = inspectBackup(value, TENANT_ID);
+  if (!inspection.ok) throw new Error(inspection.error ?? "سلسلة التدقيق جوه النسخة مكسورة");
   const { backup } = validation;
   const tables = backup.tables;
 
@@ -120,8 +125,9 @@ export async function restoreBackup(value: unknown, actorName: string): Promise<
     // وغير كده صلاحيات ٠٦٠٠ على جهاز المحل بس.
     await writeFile(file, JSON.stringify(passphrase ? encryptBackup(snapshot, passphrase) : snapshot, null, 2), { mode: 0o600 });
     preRestoreSnapshot = file;
-  } catch {
-    preRestoreSnapshot = null; // بيئة من غير قرص قابل للكتابة — الاستعادة تكمل، والتقرير يقول
+  } catch (e) {
+    // مفيش نسخة أمان = مفيش مسح. الاستعادة من غير شبكة أمان مقامرة بالدفتر.
+    throw new Error(`نسخة الأمان قبل الاستعادة فشلت (${e instanceof Error ? e.message : "خطأ قرص"}) — الاستعادة وقفت والدفتر زي ما هو`);
   }
 
   const t = TENANT_ID;
@@ -149,9 +155,11 @@ export async function restoreBackup(value: unknown, actorName: string): Promise<
       await tx.counterparty.deleteMany({ where: { tenantId: t } });
       await tx.user.deleteMany({ where: { tenantId: t } });
       await tx.shopSetting.deleteMany({ where: { tenantId: t } });
+      await tx.taxRuleVersion.deleteMany({ where: { tenantId: t } });
 
       // إدخال بترتيب العلاقات. الصفوف متحققة بالبصمة؛ cast واحد لكل جدول.
       await tx.shopSetting.createMany({ data: revive(tables.settings) as never });
+      await tx.taxRuleVersion.createMany({ data: revive(tables.taxRuleVersions) as never });
       await tx.user.createMany({ data: revive(tables.users) as never });
       await tx.customer.createMany({ data: revive(tables.customers) as never });
       await tx.counterparty.createMany({ data: revive(tables.counterparties) as never });
@@ -168,7 +176,13 @@ export async function restoreBackup(value: unknown, actorName: string): Promise<
       await tx.custodyItem.createMany({ data: revive(tables.custodyItems) as never });
       await tx.dailyClosing.createMany({ data: revive(tables.dailyClosings) as never });
       await tx.stocktake.createMany({ data: revive(tables.stocktakes) as never });
-      await tx.quoteLog.createMany({ data: revive(tables.quoteLogs) as never });
+      // نسخ قبل دورة الحياة: الحالة تُستنتج من bought/السبب بدل ما ترجع مفتوحة كلها
+      await tx.quoteLog.createMany({
+        data: revive(tables.quoteLogs).map((q) => ({
+          ...q,
+          status: typeof q.status === "string" ? q.status : q.bought ? "BOUGHT" : q.reason ? "LEFT" : "OPEN",
+        })) as never,
+      });
       await tx.approvalRequest.createMany({ data: revive(tables.approvalRequests) as never });
       await tx.auditEvent.createMany({ data: revive(tables.auditEvents) as never });
 

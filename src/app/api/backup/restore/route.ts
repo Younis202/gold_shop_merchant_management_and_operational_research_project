@@ -1,6 +1,7 @@
 import {
   clearLoginFailures,
   currentUser,
+  pinGateBlocked,
   loginRateLimited,
   recordLoginFailure,
   verifyPin,
@@ -19,7 +20,7 @@ const MAX_BODY_BYTES = 64 * 1024 * 1024;
 
 export async function POST(request: Request) {
   const user = await currentUser();
-  if (!user || user.role !== "OWNER")
+  if (!user || user.role !== "OWNER" || pinGateBlocked(user))
     return Response.json({ ok: false, error: "غير مصرح" }, { status: 403 });
 
   const text = await request.text();

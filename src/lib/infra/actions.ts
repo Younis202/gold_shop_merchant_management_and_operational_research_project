@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { db, TENANT_ID, BRANCH_ID } from "./db";
 import { appendAudit } from "./audit";
 import { lockAuditChain, nextInvoiceNumber } from "./sequence";
-import { assertRole, clearLoginFailures, createSession, currentSessionId, currentUser, destroySession, hashPin, loginRateLimited, recordLoginFailure, verifyPin, type Role, type SessionUser } from "./auth";
+import { assertRole, clearLoginFailures, createSession, currentSessionId, currentUser, destroySession, hashPin, isLegacyPinHash, loginRateLimited, pinGateBlocked, recordLoginFailure, verifyPin, type Role, type SessionUser } from "./auth";
 import type { Prisma } from "@/generated/prisma/client";
 import { headers } from "next/headers";
 import {
@@ -14,7 +14,7 @@ import {
   drawerBreakdown,
   getSettings,
   latestBoard,
-  taxConfigFrom,
+  taxConfigAt,
 } from "./queries";
 import {
   allocateCreditRepayment,
@@ -35,9 +35,13 @@ import {
   approvalDecisionError,
   changePinError,
   deactivateError,
+  DEMO_PINS,
   discountNeedsApproval,
+  editUserError,
+  isDemoPin,
   needsOwnerApproval,
   newUserError,
+  roleChangeError,
   type ApprovalKind,
 } from "@/lib/domain/approvals";
 import {
@@ -56,7 +60,26 @@ function isUniqueViolation(e: unknown): boolean {
 async function mustUser(): Promise<SessionUser> {
   const user = await currentUser();
   if (!user) throw new Error("لازم تسجل دخول الأول");
+  // بوابة الرقم المؤقت: مفيش أكشن شغل قبل اختيار رقم شخصي
+  if (pinGateBlocked(user)) throw new Error("غيّر رقمك السري المؤقت الأول");
   return user;
+}
+
+/**
+ * تفرّد الرقم السري بين كل مستخدمي المحل (نشط وموقوف — التفعيل ما يصنعش
+ * تصادم). الرقم المكرر بيكسر نسبة موافقة المعلم لصاحبها، فهو ممنوع أصلًا.
+ * يُستدعى جوه معاملة بعد قفل التدقيق عشان فحص-ثم-كتابة ما يتسابقش.
+ */
+async function pinTakenByOther(
+  tx: Prisma.TransactionClient,
+  pin: string,
+  excludeId: string | null,
+): Promise<boolean> {
+  const users = await tx.user.findMany({
+    where: { tenantId: TENANT_ID, ...(excludeId ? { id: { not: excludeId } } : {}) },
+    select: { pinHash: true },
+  });
+  return users.some((u) => verifyPin(pin, u.pinHash));
 }
 
 /**
@@ -89,16 +112,23 @@ async function verifyOwnerPin(
   if (loginRateLimited(limitKey))
     return { error: "محاولات موافقة غلط كتير — استنى شوية وجرّب تاني" };
   if (!pin) return { error: "المعلم يدخل رقمه السري للموافقة" };
+  // الرقم المؤقت (تجريبي/لسه ما اتغيرش) ما يوقّعش موافقة — وإلا أي بيّاع
+  // يعرف ١١١١ يوقّع لنفسه قبل ما المعلم يدخل أصلًا.
   const owners = await db.user.findMany({
-    where: { tenantId: TENANT_ID, role: "OWNER", active: true, id: { not: maker.id } },
+    where: { tenantId: TENANT_ID, role: "OWNER", active: true, mustChangePin: false, id: { not: maker.id } },
   });
-  const owner = owners.find((o) => verifyPin(pin, o.pinHash));
+  const matches = owners.filter((o) => verifyPin(pin, o.pinHash));
+  if (matches.length > 1) {
+    recordLoginFailure(limitKey);
+    return { error: "في رقم سري مكرر بين المعلمين — الموافقة واقفة لحد ما يتظبط من الإعدادات" };
+  }
+  const owner = matches[0];
   if (!owner) {
     recordLoginFailure(limitKey);
     return { error: "رقم المعلم السري غلط — الموافقة ما تمتش" };
   }
   clearLoginFailures(limitKey);
-  return { owner: { id: owner.id, name: owner.name, role: "OWNER" } };
+  return { owner: { id: owner.id, name: owner.name, role: "OWNER", mustChangePin: false } };
 }
 
 // ── الدخول ───────────────────────────────────────────────────────────────────
@@ -107,13 +137,104 @@ export async function loginAction(formData: FormData) {
   const pin = normalizeDigits(String(formData.get("pin") ?? ""));
   if (loginRateLimited(userId)) redirect("/login?error=1");
   const user = await db.user.findUnique({ where: { id: userId } });
-  if (!user || !user.active || !verifyPin(pin, user.pinHash)) {
+  if (!user || user.tenantId !== TENANT_ID || !user.active || !verifyPin(pin, user.pinHash)) {
     recordLoginFailure(userId);
+    if (user && user.tenantId === TENANT_ID)
+      await db
+        .$transaction((tx) =>
+          appendAudit(tx, {
+            actorId: null,
+            action: "LOGIN_FAILED",
+            entity: "User",
+            entityId: user.id,
+            summary: `محاولة دخول فاشلة على حساب ${user.name}`,
+          }),
+        )
+        .catch(() => null);
     redirect("/login?error=1");
   }
   clearLoginFailures(userId);
+  // رقم تجريبي معروف = مؤقت بالتعريف حتى لو العلم مش متعلم (نسخة مستعادة/
+  // مستخدم اتفعّل/بيانات قديمة). والهاش القديم يترقّى لـscrypt هنا.
+  const mustChangePin = user.mustChangePin || isDemoPin(pin);
+  await db.$transaction(async (tx) => {
+    if (mustChangePin !== user.mustChangePin || isLegacyPinHash(user.pinHash))
+      await tx.user.update({
+        where: { id: user.id },
+        data: { mustChangePin, ...(isLegacyPinHash(user.pinHash) ? { pinHash: hashPin(pin) } : {}) },
+      });
+    await appendAudit(tx, {
+      actorId: user.id,
+      action: "LOGIN_SUCCEEDED",
+      entity: "User",
+      entityId: user.id,
+      summary: `${user.name} سجّل دخول`,
+    });
+  });
   await createSession(user.id, (await headers()).get("user-agent"));
+  if (pinGateBlocked({ id: user.id, name: user.name, role: user.role as Role, mustChangePin }))
+    redirect("/change-pin");
   redirect(user.role === "OWNER" ? "/" : "/pos");
+}
+
+/**
+ * تغيير الرقم الشخصي بنفسك — أول مرة إجباري لو الرقم مؤقت. الرقم الحالي
+ * بيتحقق بمحاولات محدودة، والجديد فريد ومش تجريبي، وجلساتك التانية بتتلغي.
+ */
+export async function changeOwnPinAction(formData: FormData): Promise<UserAdminResult> {
+  const session = await currentUser();
+  if (!session) return { ok: false, error: "لازم تسجل دخول الأول" };
+  try {
+    const currentPin = normalizeDigits(String(formData.get("currentPin") ?? ""));
+    const pin = normalizeDigits(String(formData.get("pin") ?? ""));
+    const pinConfirm = normalizeDigits(String(formData.get("pinConfirm") ?? ""));
+    const limitKey = `selfpin:${session.id}`;
+    if (loginRateLimited(limitKey)) return { ok: false, error: "محاولات كتير غلط — استنى شوية وجرّب تاني" };
+    const me = await db.user.findUnique({ where: { id: session.id } });
+    if (!me || me.tenantId !== TENANT_ID || !me.active) return { ok: false, error: "المستخدم مش موجود" };
+    if (!verifyPin(currentPin, me.pinHash)) {
+      recordLoginFailure(limitKey);
+      return { ok: false, error: "الرقم السري الحالي غلط" };
+    }
+    const err = changePinError({ pin, pinConfirm });
+    if (err) return { ok: false, error: err };
+    if (pin === currentPin) return { ok: false, error: "ده نفس الرقم الحالي — اختار رقم جديد" };
+    clearLoginFailures(limitKey);
+    const keepSessionId = await currentSessionId();
+    let taken = false;
+    await db.$transaction(async (tx) => {
+      await lockAuditChain(tx, TENANT_ID);
+      taken = await pinTakenByOther(tx, pin, me.id);
+      if (taken) return;
+      await tx.user.update({
+        where: { id: me.id },
+        data: { pinHash: hashPin(pin), mustChangePin: false },
+      });
+      await tx.sessionDevice.updateMany({
+        where: {
+          tenantId: TENANT_ID,
+          userId: me.id,
+          revokedAt: null,
+          ...(keepSessionId ? { id: { not: keepSessionId } } : {}),
+        },
+        data: { revokedAt: new Date() },
+      });
+      await appendAudit(tx, {
+        actorId: me.id,
+        action: "USER_PIN_CHANGED",
+        entity: "User",
+        entityId: me.id,
+        summary: me.mustChangePin
+          ? `${me.name} غيّر رقمه السري المؤقت واختار رقمًا شخصيًا`
+          : `${me.name} غيّر رقمه السري بنفسه ولغى جلساته التانية`,
+      });
+    });
+    if (taken) return { ok: false, error: "الرقم ده مستخدم في المحل — اختار رقم غيره" };
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "حصلت مشكلة" };
+  }
 }
 
 export async function logoutAction() {
@@ -141,6 +262,13 @@ export interface InvoicePayload {
   tenders: { method: TenderMethod; amountEgp: string }[];
   /** رقم المعلم السري لموافقة خصم فوق الحد — بيتحقق وبيترمي، عمره ما بيتخزن. */
   ownerPin?: string;
+  /**
+   * لقطة التسعير وقت البيع: نسخة لوحة الأسعار ولحظة الاتفاق. فاتورة
+   * الأوفلاين اللي تتزامن بعد نشر أسعار جديدة تتحسب بسعر الزبون دفع بيه،
+   * مش تتعاد تسعيرها في صمت.
+   */
+  boardVersion?: number;
+  quotedAt?: string;
 }
 
 export interface InvoiceResult {
@@ -162,9 +290,27 @@ export async function createInvoiceAction(payload: InvoicePayload): Promise<Invo
     const existing = await db.invoice.findUnique({ where: { clientUuid: payload.clientUuid } });
     if (existing) return { ok: true, invoiceNumber: existing.number, netDuePiasters: existing.netDuePiasters, duplicate: true };
 
-    const [settings, board] = await Promise.all([getSettings(), latestBoard()]);
-    if (!board) return { ok: false, error: "مفيش لوحة أسعار منشورة — المعلم ينشر أسعار النهاردة الأول" };
-    const tax = taxConfigFrom(settings);
+    const quotedAt = payload.quotedAt ? new Date(payload.quotedAt) : null;
+    if (quotedAt && (Number.isNaN(quotedAt.getTime()) || quotedAt.getTime() > Date.now() + 5 * 60_000))
+      return { ok: false, error: "وقت تسعير الفاتورة مش مظبوط" };
+    const [settings, board, taxAt] = await Promise.all([
+      getSettings(),
+      payload.boardVersion
+        ? db.priceBoard.findFirst({
+            where: { tenantId: TENANT_ID, version: payload.boardVersion },
+            include: { lines: true },
+          })
+        : latestBoard(),
+      taxConfigAt(quotedAt ?? new Date()),
+    ]);
+    if (!board)
+      return {
+        ok: false,
+        error: payload.boardVersion
+          ? "لوحة الأسعار اللي اتباعت بيها الفاتورة مش موجودة — راجع المعلم"
+          : "مفيش لوحة أسعار منشورة — المعلم ينشر أسعار النهاردة الأول",
+      };
+    const tax = taxAt.tax;
     const price = (karat: Karat, side: "sell" | "buy") => {
       const line = board.lines.find((l) => l.karat === karat);
       if (!line) throw new Error(`مفيش سعر لعيار ${karat} في لوحة الأسعار`);
@@ -271,6 +417,8 @@ export async function createInvoiceAction(payload: InvoicePayload): Promise<Invo
     // Net due may be negative (shop pays customer): then tenders are payouts.
     if (tenderSum !== ex.netDuePiasters)
       return { ok: false, error: "مجموع الدفع لازم يساوي الفرق المطلوب بالظبط" };
+    if (tenders.some((t) => t.method === "CREDIT" && t.amountPiasters < 0))
+      return { ok: false, error: "الآجل ما ينفعش يكون بالسالب — اللي المحل يدفعه للزبون كاش أو تحويل" };
     if (tenders.some((t) => t.method === "CREDIT") && !payload.customerId && !payload.scrapSeller?.name.trim())
       return { ok: false, error: "الآجل لازم يكون باسم زبون مسجل" };
 
@@ -319,6 +467,7 @@ export async function createInvoiceAction(payload: InvoicePayload): Promise<Invo
           scrapPhotoRef: payload.scrapSeller?.photoRef?.trim() || null,
           actorId: user.id,
           boardId: board.id,
+          taxRuleId: taxAt.taxRuleId,
           saleTotalPiasters: ex.saleTotalPiasters,
           scrapCreditPiasters: ex.scrapCreditPiasters,
           discountPiasters,
@@ -472,6 +621,7 @@ async function reverseInvoiceTx(
       customerId: inv.customerId,
       actorId: actor.id,
       boardId: inv.boardId,
+      taxRuleId: inv.taxRuleId,
       saleTotalPiasters: -inv.saleTotalPiasters,
       scrapCreditPiasters: -inv.scrapCreditPiasters,
       discountPiasters: -inv.discountPiasters,
@@ -525,6 +675,7 @@ async function deliverCustodyTx(
   actor: SessionUser,
   auditSummary: (description: string) => string,
 ) {
+  await assertDayOpen(tx); // تسليم بعربون بيحرّك الدرج — بعد القفل ممنوع
   const item = await tx.custodyItem.findUnique({ where: { id: custodyId } });
   if (!item || item.tenantId !== TENANT_ID) throw new Error("الأمانة مش موجودة");
   if (item.status === "DELIVERED") throw new Error("الأمانة دي اتسلمت خلاص — حالتها ما بتتغيرش");
@@ -640,7 +791,7 @@ export async function decideApprovalAction(
     // المحاولات بيتحسب على صاحب الطلب.
     void user;
     const verdict = await verifyOwnerPin(
-      { id: req.requestedById, name: req.requestedBy.name, role: "SALES" },
+      { id: req.requestedById, name: req.requestedBy.name, role: "SALES", mustChangePin: false },
       ownerPin,
     );
     if ("error" in verdict) return { ok: false, error: verdict.error };
@@ -801,6 +952,8 @@ export async function addCustodyAction(formData: FormData) {
   const promised = dm ? new Date(Date.UTC(Number(dm[3]), Number(dm[2]) - 1, Number(dm[1]))) : promisedRaw ? new Date(promisedRaw) : null;
   if (promised && Number.isNaN(promised.getTime())) throw new Error("ميعاد التسليم مش مظبوط — اكتبه يوم/شهر/سنة");
   await db.$transaction(async (tx) => {
+    await lockAuditChain(tx, TENANT_ID);
+    await assertDayOpen(tx); // عربون الأمانة كاش درج — بعد القفل يبوّظ المعادلة
     const item = await tx.custodyItem.create({
       data: {
         tenantId: TENANT_ID,
@@ -1019,9 +1172,32 @@ export async function counterpartyMovementAction(formData: FormData) {
   else throw new Error("نوع حركة غير معروف");
 
   await db.$transaction(async (tx) => {
+    await lockAuditChain(tx, TENANT_ID);
+    if (type === "SETTLE_CASH" && makingPiasters > 0) await assertDayOpen(tx);
+    // حواجز اتجاه: ما نصرفش دهب مش عندنا، ولا نسدد فوق المستحق
+    if (type === "ISSUE" && gramsMg > 0) {
+      const loose = await tx.gramPosting.aggregate({
+        where: { tenantId: TENANT_ID, account: "LOOSE", karat },
+        _sum: { deltaMg: true },
+      });
+      if ((loose._sum.deltaMg ?? 0) < gramsMg)
+        throw new Error("السائب من العيار ده أقل من اللي هتصرفه للورشة — راجع الوزن");
+    }
     if (type === "SETTLE_CASH" && makingPiasters > 0) {
-      await lockAuditChain(tx, TENANT_ID);
-      await assertDayOpen(tx);
+      const owed = await tx.counterpartyMovement.aggregate({
+        where: { tenantId: TENANT_ID, counterpartyId },
+        _sum: { makingPiasters: true },
+      });
+      if (makingPiasters > (owed._sum.makingPiasters ?? 0))
+        throw new Error("التسوية أكبر من المصنعية المستحقة للورشة دي");
+    }
+    if (type === "SETTLE_GRAMS" && gramsMg > 0) {
+      const bal = await tx.counterpartyMovement.aggregate({
+        where: { tenantId: TENANT_ID, counterpartyId, karat },
+        _sum: { gramsMg: true },
+      });
+      if ((bal._sum.gramsMg ?? 0) < gramsMg)
+        throw new Error("تسوية الجرامات أكبر من اللي علينا للورشة دي من العيار ده");
     }
     const mv = await tx.counterpartyMovement.create({
       data: {
@@ -1046,10 +1222,19 @@ export async function counterpartyMovementAction(formData: FormData) {
         data: { tenantId: TENANT_ID, branchId: BRANCH_ID, account: "WORKSHOP", karat, deltaMg: -signedGrams, fineDeltaMg: -Math.sign(signedGrams) * fineMg(Math.abs(signedGrams), karat), counterpartyId, memo: `مقابل حركة ورشة/مورد: ${type}` },
       });
     }
-    if (type === "SETTLE_CASH" && makingPiasters > 0)
+    // مصنعية مستحقة للورشة التزام سالب، والدفع يقفله قصاد الكاش — متوازن
+    if ((type === "RETURN" || type === "PURCHASE") && makingPiasters > 0)
+      await tx.moneyPosting.create({
+        data: { tenantId: TENANT_ID, branchId: BRANCH_ID, account: "COUNTERPARTY", deltaPiasters: -makingPiasters, counterpartyId, memo: "مصنعية مستحقة لورشة/مورد" },
+      });
+    if (type === "SETTLE_CASH" && makingPiasters > 0) {
       await tx.moneyPosting.create({
         data: { tenantId: TENANT_ID, branchId: BRANCH_ID, account: "CASH", deltaPiasters: -makingPiasters, counterpartyId, memo: "دفع مصنعية لورشة/مورد" },
       });
+      await tx.moneyPosting.create({
+        data: { tenantId: TENANT_ID, branchId: BRANCH_ID, account: "COUNTERPARTY", deltaPiasters: makingPiasters, counterpartyId, memo: "تسوية مصنعية مستحقة" },
+      });
+    }
     const cp = await tx.counterparty.findUnique({ where: { id: counterpartyId } });
     await appendAudit(tx, {
       actorId: user.id,
@@ -1332,27 +1517,84 @@ export async function updateSettingsAction(formData: FormData) {
 }
 
 // ── سجل عروض الأسعار + إلغاء الجلسات ────────────────────────────────────────
-export async function logQuoteAction(karat: number, grams: string) {
+export async function logQuoteAction(input: {
+  karat: number;
+  grams: string;
+  makingEgp: string;
+  reason: string | null;
+}): Promise<{ ok: boolean; error?: string; quoteId?: string }> {
   const user = await mustUser();
+  const { quoteError } = await import("@/lib/domain/or");
+  const gramsMg = parseGramsToMg(input.grams) || 0;
+  const makingPiastersPerGram = parseMoneyToPiasters(input.makingEgp) || 0;
+  const err = quoteError({ karat: input.karat, gramsMg, makingPiastersPerGram, reason: input.reason });
+  if (err) return { ok: false, error: err };
   const board = await latestBoard();
-  await db.quoteLog.create({
+  const created = await db.quoteLog.create({
     data: {
       tenantId: TENANT_ID,
       branchId: BRANCH_ID,
       actorId: user.id,
       boardId: board?.id ?? null,
-      karat: isKarat(karat) ? karat : 21,
-      gramsMg: parseGramsToMg(grams) || 0,
+      karat: input.karat,
+      gramsMg,
+      quotedMakingPiastersPerGram: makingPiastersPerGram,
+      status: "OPEN",
       bought: false,
+      reason: null, // السبب يتسجل عند الحسم «مشي»، مش عند السؤال
     },
   });
+  revalidatePath("/", "layout");
+  return { ok: true, quoteId: created.id };
+}
+
+/** حسم عرض مفتوح: اشترى، أو مشي بسبب. المحسوم ما يتحسمش تاني. */
+export async function decideQuoteAction(
+  quoteId: string,
+  decision: string,
+  reason: string | null,
+): Promise<{ ok: boolean; error?: string }> {
+  const user = await mustUser();
+  const { quoteDecisionError } = await import("@/lib/domain/or");
+  const quote = await db.quoteLog.findUnique({ where: { id: quoteId } });
+  if (!quote || quote.tenantId !== TENANT_ID) return { ok: false, error: "العرض مش موجود" };
+  const err = quoteDecisionError({ status: quote.status, decision, reason });
+  if (err) return { ok: false, error: err };
+  // تحديث مشروط بالمفتوح: حسمين متزامنين واحد بس يكسب
+  const updated = await db.quoteLog.updateMany({
+    where: { id: quoteId, tenantId: TENANT_ID, status: "OPEN" },
+    data: {
+      status: decision,
+      bought: decision === "BOUGHT",
+      reason: decision === "LEFT" ? reason : null,
+      decidedAt: new Date(),
+      decidedById: user.id,
+    },
+  });
+  if (updated.count === 0) return { ok: false, error: "العرض ده اتحسم خلاص" };
+  revalidatePath("/", "layout");
   return { ok: true };
 }
 
 export async function revokeSessionAction(sessionId: string) {
   const user = await mustUser();
   assertRole(user, ["OWNER"]);
-  await db.sessionDevice.update({ where: { id: sessionId }, data: { revokedAt: new Date() } });
+  const device = await db.sessionDevice.findUnique({ where: { id: sessionId } });
+  if (!device || device.tenantId !== TENANT_ID || device.revokedAt) return;
+  const target = await db.user.findUnique({ where: { id: device.userId }, select: { name: true } });
+  await db.$transaction(async (tx) => {
+    await tx.sessionDevice.updateMany({
+      where: { id: sessionId, tenantId: TENANT_ID, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    await appendAudit(tx, {
+      actorId: user.id,
+      action: "SESSION_REVOKED",
+      entity: "SessionDevice",
+      entityId: sessionId,
+      summary: `${user.name} لغى جلسة ${target?.name ?? "مستخدم"}`,
+    });
+  });
   revalidatePath("/", "layout");
 }
 
@@ -1374,22 +1616,33 @@ export async function addUserAction(formData: FormData): Promise<UserAdminResult
     const pinConfirm = normalizeDigits(String(formData.get("pinConfirm") ?? ""));
     const err = newUserError({ name, role, pin, pinConfirm });
     if (err) return { ok: false, error: err };
-    const duplicate = await db.user.findFirst({
-      where: { tenantId: TENANT_ID, active: true, name: { equals: name } },
-    });
-    if (duplicate) return { ok: false, error: "في مستخدم شغال بنفس الاسم — غيّر الاسم عشان ما تتلخبطوش" };
+    let conflict: string | null = null;
     await db.$transaction(async (tx) => {
+      await lockAuditChain(tx, TENANT_ID);
+      const duplicate = await tx.user.findFirst({
+        where: { tenantId: TENANT_ID, active: true, name: { equals: name } },
+      });
+      if (duplicate) {
+        conflict = "في مستخدم شغال بنفس الاسم — غيّر الاسم عشان ما تتلخبطوش";
+        return;
+      }
+      if (await pinTakenByOther(tx, pin, null)) {
+        conflict = "الرقم ده مستخدم في المحل — اختار رقم غيره";
+        return;
+      }
+      // الرقم اللي المعلم حطه مؤقت: صاحبه يختار رقمه عند أول دخول
       const created = await tx.user.create({
-        data: { tenantId: TENANT_ID, name, role: role as Role, pinHash: hashPin(pin) },
+        data: { tenantId: TENANT_ID, name, role: role as Role, pinHash: hashPin(pin), mustChangePin: true },
       });
       await appendAudit(tx, {
         actorId: user.id,
         action: "USER_CREATED",
         entity: "User",
         entityId: created.id,
-        summary: `${user.name} ضاف مستخدم ${name} بدور ${ROLE_AR[role as Role]}`,
+        summary: `${user.name} ضاف مستخدم ${name} بدور ${ROLE_AR[role as Role]} برقم مؤقت`,
       });
     });
+    if (conflict) return { ok: false, error: conflict };
     revalidatePath("/", "layout");
     return { ok: true };
   } catch (e) {
@@ -1420,7 +1673,12 @@ export async function setUserActiveAction(userId: string, active: boolean): Prom
       return { ok: false, error: "المستخدم ده شغال أصلًا" };
     }
     await db.$transaction(async (tx) => {
-      await tx.user.update({ where: { id: target.id }, data: { active } });
+      // تفعيل مستخدم رقمه تجريبي معروف يرجّع البوابة عليه فورًا
+      const demoPin = active && DEMO_PINS.some((p) => verifyPin(p, target.pinHash));
+      await tx.user.update({
+        where: { id: target.id },
+        data: { active, ...(demoPin ? { mustChangePin: true } : {}) },
+      });
       if (!active)
         await tx.sessionDevice.updateMany({
           where: { tenantId: TENANT_ID, userId: target.id, revokedAt: null },
@@ -1461,8 +1719,16 @@ export async function changeUserPinAction(userId: string, formData: FormData): P
     if (verifyPin(pin, target.pinHash))
       return { ok: false, error: "ده نفس الرقم السري الحالي — اختار رقم جديد" };
     const keepSessionId = target.id === user.id ? await currentSessionId() : null;
+    let taken = false;
     await db.$transaction(async (tx) => {
-      await tx.user.update({ where: { id: target.id }, data: { pinHash: hashPin(pin) } });
+      await lockAuditChain(tx, TENANT_ID);
+      taken = await pinTakenByOther(tx, pin, target.id);
+      if (taken) return;
+      // المعلم غيّر لغيره = رقم مؤقت صاحبه يبدّله؛ غيّر لنفسه = رقمه الشخصي
+      await tx.user.update({
+        where: { id: target.id },
+        data: { pinHash: hashPin(pin), mustChangePin: target.id !== user.id },
+      });
       await tx.sessionDevice.updateMany({
         where: {
           tenantId: TENANT_ID,
@@ -1480,6 +1746,81 @@ export async function changeUserPinAction(userId: string, formData: FormData): P
         summary: `${user.name} غيّر الرقم السري لمستخدم ${target.name} (${ROLE_AR[target.role as Role]}) ولغى جلساته التانية`,
       });
     });
+    if (taken) return { ok: false, error: "الرقم ده مستخدم في المحل — اختار رقم غيره" };
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "حصلت مشكلة" };
+  }
+}
+
+/**
+ * تعديل الاسم والدور: المعلم بس. تغيير الدور يلغي جلسات الهدف كلها —
+ * الترقية ما تسريش على جلسة قائمة والتنزيل ما يسيبش صلاحية قديمة شغالة.
+ * آخر معلم شغال ما يتنزّلش، والمعلم ما يغيّرش دور نفسه.
+ */
+export async function updateUserAction(userId: string, formData: FormData): Promise<UserAdminResult> {
+  const user = await mustUser();
+  try {
+    assertRole(user, ["OWNER"]);
+    const name = String(formData.get("name") ?? "").trim();
+    const role = String(formData.get("role") ?? "");
+    const err = editUserError({ name, role });
+    if (err) return { ok: false, error: err };
+    const target = await db.user.findUnique({ where: { id: userId } });
+    if (!target || target.tenantId !== TENANT_ID) return { ok: false, error: "المستخدم مش موجود" };
+    let conflict: string | null = null;
+    await db.$transaction(async (tx) => {
+      await lockAuditChain(tx, TENANT_ID);
+      const fresh = await tx.user.findUnique({ where: { id: userId } });
+      if (!fresh) {
+        conflict = "المستخدم مش موجود";
+        return;
+      }
+      const duplicate = await tx.user.findFirst({
+        where: { tenantId: TENANT_ID, active: true, name: { equals: name }, id: { not: userId } },
+      });
+      if (duplicate) {
+        conflict = "في مستخدم شغال بنفس الاسم — غيّر الاسم عشان ما تتلخبطوش";
+        return;
+      }
+      const activeOwnerCount = await tx.user.count({
+        where: { tenantId: TENANT_ID, role: "OWNER", active: true },
+      });
+      const roleErr = roleChangeError({
+        actorId: user.id,
+        targetId: fresh.id,
+        targetRole: fresh.role as Role,
+        newRole: role as Role,
+        targetActive: fresh.active,
+        activeOwnerCount,
+      });
+      if (roleErr) {
+        conflict = roleErr;
+        return;
+      }
+      if (fresh.name === name && fresh.role === role) {
+        conflict = "مفيش حاجة اتغيرت";
+        return;
+      }
+      await tx.user.update({ where: { id: userId }, data: { name, role: role as Role } });
+      if (fresh.role !== role)
+        await tx.sessionDevice.updateMany({
+          where: { tenantId: TENANT_ID, userId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+      await appendAudit(tx, {
+        actorId: user.id,
+        action: "USER_UPDATED",
+        entity: "User",
+        entityId: userId,
+        summary:
+          fresh.role !== role
+            ? `${user.name} عدّل ${fresh.name} (${ROLE_AR[fresh.role as Role]}) إلى ${name} (${ROLE_AR[role as Role]}) ولغى جلساته`
+            : `${user.name} عدّل اسم ${fresh.name} إلى ${name}`,
+      });
+    });
+    if (conflict) return { ok: false, error: conflict };
     revalidatePath("/", "layout");
     return { ok: true };
   } catch (e) {
@@ -1540,7 +1881,7 @@ export async function voiceAnswerAction(transcript: string, customerPresent = fa
         sellPricePiastersPerGram: boardPrice(board, intent.karat, "sell"),
         makingPiastersPerGram: intent.makingPiastersPerGram,
       },
-      taxConfigFrom(settings),
+      (await taxConfigAt()).tax,
     );
     return {
       ...base,
@@ -1631,4 +1972,149 @@ export async function voiceAnswerAction(transcript: string, customerPresent = fa
     };
   }
   return { ...base, answer: parse.explanation };
+}
+
+// ── النسخ التلقائي + إصدارات الدمغة/الضريبة + حالة ETA ─────────────────────
+export async function updateBackupScheduleAction(formData: FormData): Promise<UserAdminResult> {
+  const user = await mustUser();
+  try {
+    assertRole(user, ["OWNER"]);
+    const { backupScheduleError } = await import("@/lib/domain/backup-schedule");
+    const dir = String(formData.get("backupDir") ?? "").trim();
+    const hour = Number(normalizeDigits(String(formData.get("backupHour") ?? "23")));
+    const retention = Number(normalizeDigits(String(formData.get("backupRetention") ?? "14")));
+    const enabled = String(formData.get("backupEnabled") ?? "") === "on";
+    const passphrase = String(formData.get("backupPassphrase") ?? "");
+    if (passphrase && passphrase.length < 8)
+      return { ok: false, error: "كلمة سر النسخ لازم تكون ٨ حروف على الأقل" };
+    if (enabled) {
+      const err = backupScheduleError({ dir, hour, retention });
+      if (err) return { ok: false, error: err };
+    }
+    await db.$transaction(async (tx) => {
+      await tx.shopSetting.update({
+        where: { id: "main" },
+        data: {
+          backupEnabled: enabled, backupDir: dir || null, backupHour: hour, backupRetention: retention,
+          ...(passphrase
+            ? { backupPassphraseEnc: (await import("./device-secret")).encryptDeviceSecret(passphrase) }
+            : {}),
+        },
+      });
+      await appendAudit(tx, {
+        actorId: user.id,
+        action: "BACKUP_SCHEDULE_UPDATED",
+        entity: "ShopSetting",
+        entityId: "main",
+        summary: enabled
+          ? `${user.name} فعّل النسخ التلقائي اليومي الساعة ${hour} على ${dir}`
+          : `${user.name} وقّف النسخ التلقائي`,
+      });
+    });
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "الحفظ فشل" };
+  }
+}
+
+export async function runBackupNowAction(): Promise<UserAdminResult> {
+  const user = await mustUser();
+  try {
+    assertRole(user, ["OWNER"]);
+    const settings = await getSettings();
+    if (!settings.backupDir?.trim())
+      return { ok: false, error: "اكتب مسار النسخ الأول — قرص تاني أو فلاشة" };
+    const { runAutoBackup } = await import("./backup-scheduler");
+    const result = await runAutoBackup(settings.backupDir, settings.backupRetention);
+    revalidatePath("/", "layout");
+    return result.ok ? { ok: true } : { ok: false, error: result.error };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "النسخ فشل" };
+  }
+}
+
+export async function addTaxRuleAction(formData: FormData): Promise<UserAdminResult> {
+  const user = await mustUser();
+  try {
+    assertRole(user, ["OWNER"]);
+    const num = (key: string) => parseMoneyToPiasters(String(formData.get(key) ?? ""));
+    const effectiveRaw = String(formData.get("effectiveFrom") ?? "").trim();
+    const effectiveFrom = effectiveRaw ? new Date(`${effectiveRaw}T00:00:00+02:00`) : new Date();
+    if (Number.isNaN(effectiveFrom.getTime())) return { ok: false, error: "تاريخ السريان مش مظبوط" };
+    const damgha = num("damghaEgp");
+    const vatAvg21 = num("vatAvg21Egp");
+    const vatAvg18 = num("vatAvg18Egp");
+    const vatAvg14 = num("vatAvg14Egp");
+    const vatRateBps = parsePercentToBps(String(formData.get("vatPct") ?? ""));
+    if ([damgha, vatAvg21, vatAvg18, vatAvg14].some((v) => !Number.isFinite(v) || v < 0) || vatRateBps <= 0)
+      return { ok: false, error: "في رقم ناقص أو غلط في إصدار الدمغة والضريبة" };
+    const sourceNote = String(formData.get("sourceNote") ?? "").trim() || null;
+    await db.$transaction(async (tx) => {
+      const rule = await tx.taxRuleVersion.create({
+        data: {
+          tenantId: TENANT_ID,
+          effectiveFrom,
+          damghaPiastersPerGram: damgha,
+          vatRateBps,
+          vatAvg21PiastersPerGram: vatAvg21,
+          vatAvg18PiastersPerGram: vatAvg18,
+          vatAvg14PiastersPerGram: vatAvg14,
+          sourceNote,
+          createdById: user.id,
+        },
+      });
+      // مرآة الإعدادات الحالية لو الإصدار ساري دلوقتي — الشاشات القديمة
+      // والمثال الحي يفضلوا على نفس الرقم.
+      if (effectiveFrom.getTime() <= Date.now())
+        await tx.shopSetting.update({
+          where: { id: "main" },
+          data: {
+            damghaPiastersPerGram: damgha,
+            vatRateBps,
+            vatAvg21PiastersPerGram: vatAvg21,
+            vatAvg18PiastersPerGram: vatAvg18,
+          },
+        });
+      await appendAudit(tx, {
+        actorId: user.id,
+        action: "TAX_RULE_ADDED",
+        entity: "TaxRuleVersion",
+        entityId: rule.id,
+        summary: `${user.name} ضاف إصدار دمغة وضريبة ساري من ${effectiveRaw || "النهاردة"}${sourceNote ? ` — المصدر: ${sourceNote}` : ""}`,
+      });
+    });
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "الحفظ فشل" };
+  }
+}
+
+export async function updateEtaAction(formData: FormData): Promise<UserAdminResult> {
+  const user = await mustUser();
+  try {
+    assertRole(user, ["OWNER"]);
+    const status = String(formData.get("etaStatus") ?? "UNCONFIRMED");
+    if (!["UNCONFIRMED", "REGISTERED", "NOT_OBLIGATED"].includes(status))
+      return { ok: false, error: "حالة ETA مش معروفة" };
+    const reg = String(formData.get("taxRegistrationNumber") ?? "").trim() || null;
+    await db.$transaction(async (tx) => {
+      await tx.shopSetting.update({
+        where: { id: "main" },
+        data: { etaStatus: status, taxRegistrationNumber: reg },
+      });
+      await appendAudit(tx, {
+        actorId: user.id,
+        action: "ETA_STATUS_UPDATED",
+        entity: "ShopSetting",
+        entityId: "main",
+        summary: `${user.name} حدّث حالة الفاتورة الإلكترونية: ${status}`,
+      });
+    });
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "الحفظ فشل" };
+  }
 }

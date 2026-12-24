@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { currentSessionId, requireUser } from "@/lib/infra/auth";
+import { currentSessionId, requireUser, verifyPin } from "@/lib/infra/auth";
+import { DEMO_PINS } from "@/lib/domain/approvals";
 import { db, TENANT_ID } from "@/lib/infra/db";
 import { publishBoardAction, revokeSessionAction, updateSettingsAction } from "@/lib/infra/actions";
 import { boardPrice, getSettings, latestBoard, taxConfigFrom } from "@/lib/infra/queries";
@@ -9,6 +10,7 @@ import { formatDateTime, formatMoneyPiasters, formatNumber, formatWeightMg, type
 import { Count, Money, Num, PricePerGram } from "@/components/num";
 import { BackupPanel } from "./backup-panel";
 import { UsersPanel } from "./users-panel";
+import { TaxPanel } from "./tax-panel";
 import { ApprovalsPanel } from "@/components/approvals-panel";
 import type { Role } from "@/lib/domain/permissions";
 import { verifyAuditChain } from "@/lib/domain/audit-chain";
@@ -61,12 +63,12 @@ function deviceWord(ua: string | null): string | null {
 
 export default async function SettingsPage() {
   const me = await requireUser(["OWNER"]);
-  const [settings, board, users, sessions, auditEvents, mySessionId] = await Promise.all([
+  const [settings, board, users, sessions, auditEvents, mySessionId, taxRules] = await Promise.all([
     getSettings(),
     latestBoard(),
     db.user.findMany({
       where: { tenantId: TENANT_ID },
-      select: { id: true, name: true, role: true, active: true },
+      select: { id: true, name: true, role: true, active: true, pinHash: true },
       orderBy: { createdAt: "asc" },
     }),
     db.sessionDevice.findMany({ where: { tenantId: TENANT_ID, revokedAt: null }, orderBy: { createdAt: "desc" }, take: 12 }),
@@ -76,7 +78,10 @@ export default async function SettingsPage() {
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     }),
     currentSessionId(),
+    db.taxRuleVersion.findMany({ where: { tenantId: TENANT_ID }, orderBy: { effectiveFrom: "desc" }, take: 6 }),
   ]);
+  const demoPins = users.filter((u) => DEMO_PINS.some((p) => verifyPin(p, u.pinHash)));
+  const currentRule = taxRules.find((r) => r.effectiveFrom.getTime() <= Date.now()) ?? null;
   const auditVerdict = verifyAuditChain(auditEvents);
   const userName = (id: string) => users.find((u) => u.id === id)?.name ?? "";
   const digits = (settings.digitStyle as DigitStyle) ?? "arab";
@@ -88,7 +93,18 @@ export default async function SettingsPage() {
       sellPricePiastersPerGram: boardPrice(board, 21, "sell"),
       makingPiastersPerGram: 15_000,
     },
-    taxConfigFrom(settings),
+    // المثال الحي بنفس إصدار الدمغة/الضريبة الساري اللي الفاتورة بتتحسب بيه
+    currentRule
+      ? {
+          damghaPiastersPerGram: currentRule.damghaPiastersPerGram,
+          vatRateBps: currentRule.vatRateBps,
+          vatAverageMakingPiastersPerGram: {
+            21: currentRule.vatAvg21PiastersPerGram,
+            18: currentRule.vatAvg18PiastersPerGram,
+            14: currentRule.vatAvg14PiastersPerGram,
+          },
+        }
+      : taxConfigFrom(settings),
   );
 
   return (
@@ -204,18 +220,28 @@ export default async function SettingsPage() {
               </div>
 
               <GroupTitle>{m.settings.taxGroup}</GroupTitle>
-              <RuleRow label="الدمغة (ج.م/ج)">
-                <input name="damghaEgp" inputMode="decimal" className={numField} defaultValue={egp(settings.damghaPiastersPerGram)} />
-              </RuleRow>
-              <RuleRow label="النسبة ٪">
-                <input name="vatPct" inputMode="decimal" className={numField} defaultValue={formatNumber(settings.vatRateBps / 100, { digits })} />
-              </RuleRow>
-              <RuleRow label="وعاء ٢١ (ج.م/ج)">
-                <input name="vatAvg21Egp" inputMode="decimal" className={numField} defaultValue={egp(settings.vatAvg21PiastersPerGram)} />
-              </RuleRow>
-              <RuleRow label="وعاء ١٨ (ج.م/ج)">
-                <input name="vatAvg18Egp" inputMode="decimal" className={numField} defaultValue={egp(settings.vatAvg18PiastersPerGram)} />
-              </RuleRow>
+              <p className="pb-1.5 text-[14.5px] font-bold leading-snug text-warn" title="الدمغة الرسمية مش منشورة في جدول نقدر نتحقق منه، والضريبة بتتحصل أصلًا عند الدمغ">
+                استرشادية لحد تأكيد المحاسب
+              </p>
+              {currentRule ? (
+                <p className="pb-1 text-[15px] font-semibold text-ink2">
+                  الساري من {formatDateTime(currentRule.effectiveFrom, { digits }).split(" في ")[0]} · دمغة{" "}
+                  <Money piasters={currentRule.damghaPiastersPerGram} digits={digits} unit={false} />/ج · ضريبة{" "}
+                  <Num>{formatNumber(currentRule.vatRateBps / 100, { digits })}</Num>٪ على متوسط ٢١{" "}
+                  <Money piasters={currentRule.vatAvg21PiastersPerGram} digits={digits} unit={false} /> و١٨{" "}
+                  <Money piasters={currentRule.vatAvg18PiastersPerGram} digits={digits} unit={false} />
+                </p>
+              ) : null}
+              {taxRules.length > 1 ? (
+                <ul className="pb-1 text-[14px] font-medium text-ink3">
+                  {taxRules.slice(1).map((r) => (
+                    <li key={r.id}>
+                      {formatDateTime(r.effectiveFrom, { digits }).split(" في ")[0]} · دمغة{" "}
+                      <Money piasters={r.damghaPiastersPerGram} digits={digits} unit={false} />/ج
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
 
               <GroupTitle>{m.settings.hedgeGroup}</GroupTitle>
               <RuleRow label="الأدنى (ج صافي)">
@@ -282,10 +308,25 @@ export default async function SettingsPage() {
               </div>
             </div>
           </section>
+
+          <TaxPanel
+            damghaEgp={egp(currentRule?.damghaPiastersPerGram ?? settings.damghaPiastersPerGram)}
+            vatPct={formatNumber((currentRule?.vatRateBps ?? settings.vatRateBps) / 100, { digits })}
+            vatAvg21Egp={egp(currentRule?.vatAvg21PiastersPerGram ?? settings.vatAvg21PiastersPerGram)}
+            vatAvg18Egp={egp(currentRule?.vatAvg18PiastersPerGram ?? settings.vatAvg18PiastersPerGram)}
+            vatAvg14Egp={egp(currentRule?.vatAvg14PiastersPerGram ?? 8047)}
+            etaStatus={settings.etaStatus}
+            taxRegistrationNumber={settings.taxRegistrationNumber ?? ""}
+          />
         </div>
 
         {/* ── الناس والجلسات والنسخ ─────────────────────────────────── */}
         <div className="flex min-h-0 min-w-0 flex-col gap-4 max-xl:min-h-[760px]">
+          {demoPins.length > 0 ? (
+            <p role="alert" className="shrink-0 rounded-[14px] bg-[#fdecea] px-5 py-3.5 text-[15px] font-bold leading-relaxed text-warn">
+              أرقام تجريبية لسه عند: {demoPins.map((u) => u.name).join("، ")} — كل واحد يغيّر رقمه عند أول دخول.
+            </p>
+          ) : null}
           <UsersPanel
             users={users.map((u) => ({ id: u.id, name: u.name, role: u.role as Role, active: u.active }))}
             currentUserId={me.id}
@@ -377,7 +418,16 @@ export default async function SettingsPage() {
                 </a>
               </div>
 
-              <BackupPanel />
+              <BackupPanel
+                schedule={{
+                  enabled: settings.backupEnabled,
+                  dir: settings.backupDir ?? "",
+                  hour: settings.backupHour,
+                  retention: settings.backupRetention,
+                  lastBackupAt: settings.lastBackupAt?.toISOString() ?? null,
+                  lastBackupError: settings.lastBackupError,
+                }}
+              />
             </div>
           </section>
         </div>

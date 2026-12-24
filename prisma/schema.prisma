@@ -19,6 +19,8 @@ model User {
   name      String
   role      String // OWNER | SALES | CASHIER
   pinHash   String
+  // رقم مؤقت (تجريبي أو المعلم حطه): أول دخول إنتاجي يجبر تغييره قبل أي شغل
+  mustChangePin Boolean @default(false)
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
 
@@ -41,7 +43,7 @@ model ShopSetting {
   locale                       String   @default("ar")
   digitStyle                   String   @default("arab") // arab = ٠١٢٣ (default) | latn = 0123
   // أرقام قابلة للتغيير بقرارات رسمية — إعدادات لا ثوابت في الكود
-  damghaPiastersPerGram        Int      @default(900)
+  damghaPiastersPerGram        Int      @default(160) // استرشادي ~١٫٦٠ ج/جرام منسوب لرئيس مصلحة الدمغة — غير مؤكد بجدول رسمي
   vatRateBps                   Int      @default(1400)
   vatAvg21PiastersPerGram      Int      @default(6441)
   vatAvg18PiastersPerGram      Int      @default(9664)
@@ -54,7 +56,39 @@ model ShopSetting {
   openingCashPiasters          Int      @default(1000000)
   monthlyFixedCostPiasters     Int      @default(4500000) // إيجار ومرتبات ومصاريف ثابتة — سجل تكاليف ثابتة
   openDaysPerMonth             Int      @default(26)
+  // النسخ التلقائي اليومي لمسار المعلم يختاره (قرص تاني) — الحالة ظاهرة
+  // في الإعدادات، والفشل ما بيعديش بصمت.
+  backupEnabled                Boolean  @default(true)
+  backupDir                    String?
+  backupHour                   Int      @default(23)
+  backupRetention              Int      @default(14)
+  backupPassphraseEnc          String? // كلمة سر النسخ مشفرة بمفتاح الجهاز — ما ترجعش للواجهة أبدًا
+  lastBackupAt                 DateTime?
+  lastBackupError              String?
+  // ETA: الحالة غير مؤكدة لحد ما المحاسب/المصلحة يؤكدوا — السيستم ما
+  // بيعدش بامتثال مش متأكد منه.
+  etaStatus                    String   @default("UNCONFIRMED") // UNCONFIRMED | REGISTERED | NOT_OBLIGATED
+  taxRegistrationNumber        String?
   updatedAt                    DateTime @updatedAt
+}
+
+// إصدارات قواعد الدمغة والضريبة بتاريخ سريان: القرار الرسمي الجديد ما
+// بيعدلش الماضي، والفاتورة بتشاور على الإصدار اللي اتحسبت بيه.
+model TaxRuleVersion {
+  id                    String    @id @default(cuid())
+  tenantId              String    @default("demo-shop")
+  effectiveFrom         DateTime
+  damghaPiastersPerGram Int
+  vatRateBps            Int
+  vatAvg21PiastersPerGram Int
+  vatAvg18PiastersPerGram Int
+  vatAvg14PiastersPerGram Int      @default(8047) // منقول صحفيًا عن منشور ٢٠٢٦/٢٠٢٧
+  sourceNote            String? // مصدر الرقم: قرار/محاسب/إرشادي
+  createdById           String?
+  createdAt             DateTime  @default(now())
+  invoices              Invoice[]
+
+  @@index([tenantId, effectiveFrom])
 }
 
 model PriceBoard {
@@ -151,6 +185,8 @@ model Invoice {
   actor               User           @relation(fields: [actorId], references: [id])
   boardId             String
   board               PriceBoard     @relation(fields: [boardId], references: [id])
+  taxRuleId           String? // إصدار الدمغة/الضريبة اللي اتحسبت بيه الفاتورة
+  taxRule             TaxRuleVersion? @relation(fields: [taxRuleId], references: [id])
   saleTotalPiasters   Int            @default(0)
   scrapCreditPiasters Int            @default(0)
   discountPiasters    Int            @default(0)
@@ -237,7 +273,7 @@ model MoneyPosting {
   id             String        @id @default(cuid())
   tenantId       String        @default("demo-shop")
   branchId       String        @default("main")
-  account        String // CASH INSTAPAY CARD RECEIVABLE COUNTERPARTY REVENUE_MAKING EXPENSE OPENING
+  account        String // CASH INSTAPAY CARD RECEIVABLE COUNTERPARTY REVENUE_MAKING REVENUE_METAL TAX_PAYABLE GOLD_PURCHASE DEPOSIT EXPENSE OPENING — أصول/مصروفات موجب، إيراد/التزامات سالب، مجموع العملية صفر
   deltaPiasters  Int
   memo           String
   invoiceId      String?
@@ -381,21 +417,26 @@ model AuditEvent {
   @@index([tenantId, createdAt])
 }
 
-// سجل عروض الأسعار: الزبون اللي سأل ومشتراش — أهم حدث غير بيعي لبحوث العمليات
+// سجل عروض الأسعار بدورة حياة كاملة: سأل (OPEN) ثم اشترى (BOUGHT) أو
+// مشي (LEFT بسبب). التحويل يتحسب من المحسوم بس — المفتوح لسه ما قالش.
 model QuoteLog {
-  id                          String   @id @default(cuid())
-  tenantId                    String   @default("demo-shop")
-  branchId                    String   @default("main")
+  id                          String    @id @default(cuid())
+  tenantId                    String    @default("demo-shop")
+  branchId                    String    @default("main")
   actorId                     String
   boardId                     String?
-  karat                       Int      @default(21)
-  gramsMg                     Int      @default(0)
-  quotedMakingPiastersPerGram Int      @default(0)
-  bought                      Boolean  @default(false)
-  reason                      String?
-  createdAt                   DateTime @default(now())
+  karat                       Int       @default(21)
+  gramsMg                     Int       @default(0)
+  quotedMakingPiastersPerGram Int       @default(0)
+  status                      String    @default("OPEN") // OPEN | BOUGHT | LEFT
+  bought                      Boolean   @default(false) // مرآة status=BOUGHT لتوافق النسخ القديمة
+  reason                      String? // سبب المشي — يتسجل عند الحسم LEFT
+  decidedAt                   DateTime?
+  decidedById                 String?
+  createdAt                   DateTime  @default(now())
 
   @@index([tenantId, createdAt])
+  @@index([tenantId, status, createdAt])
 }
 
 // سجل الجلسات والأجهزة: كل دخول له جهاز، والمعلم يقدر يلغي أي جلسة

@@ -3,15 +3,19 @@ import { requireUser } from "@/lib/infra/auth";
 import { db, TENANT_ID } from "@/lib/infra/db";
 import {
   boardPrice,
+  cairoDayKey,
   drawerExpectedPiasters,
   getSettings,
   goldPosition,
   latestBoard,
   previousBoard,
+  orSnapshot,
   receivablesPiasters,
   todayInvoices,
 } from "@/lib/infra/queries";
 import { assessDeadStock, assessHedge, breakEvenGramsPerDay, decomposeProfit, isKarat } from "@/lib/domain/gold";
+import { forecastDailyGrams, quoteStats } from "@/lib/domain/or";
+import { shiftDayKey } from "@/lib/domain/closing";
 import { messages } from "@/lib/i18n";
 import { formatPercentBps, type DigitStyle } from "@/lib/format";
 import { Count, Money, Num, Weight } from "@/components/num";
@@ -83,13 +87,16 @@ function DefCol({ label, valueClassName = "", sharePct, children }: { label: str
 
 export default async function DashboardPage() {
   await requireUser(["OWNER"]);
-  const [settings, board, position, invoices, receivables] = await Promise.all([
+  const [settings, board, position, invoices, receivables, orData] = await Promise.all([
     getSettings(),
     latestBoard(),
     goldPosition(),
     todayInvoices(),
     receivablesPiasters(),
+    orSnapshot(),
   ]);
+  const forecast = forecastDailyGrams(orData.dayGrams, 0.2, shiftDayKey(cairoDayKey(), -1));
+  const quotes30 = quoteStats(orData.quotes);
   const digits = (settings.digitStyle as DigitStyle) ?? "arab";
   const drawer = await drawerExpectedPiasters();
   const prev = board ? await previousBoard(board.version) : null;
@@ -345,6 +352,31 @@ export default async function DashboardPage() {
             ) : (
               <p className="text-[16px] font-semibold text-[#b42318]">{m.dashboard.marginNegative}</p>
             )}
+            <div className="mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-1 border-t border-[#f0f0f0] pt-2.5 text-[15px] font-semibold text-ink2">
+              <span>
+                عروض ٣٠ يوم <Count value={quotes30.quotes} digits={digits} />
+                {quotes30.open > 0 ? (
+                  <> · مفتوح <Count value={quotes30.open} digits={digits} /></>
+                ) : null}
+                {quotes30.conversionBps !== null ? (
+                  <> · تحويل <Num>{formatPercentBps(quotes30.conversionBps, { digits })}</Num></>
+                ) : null}
+                {quotes30.topReason ? <> · أكتر سبب: {quotes30.topReason}</> : null}
+              </span>
+              <span className="ms-auto">
+                {forecast.ready ? (
+                  <>
+                    طلب متوقع <Weight mg={forecast.dailyMg} digits={digits} />/يوم · أسبوع{" "}
+                    <Weight mg={forecast.weeklyMg} digits={digits} />
+                  </>
+                ) : (
+                  <>
+                    التنبؤ لسه بيجمع: <Count value={forecast.sellingDays} digits={digits} />/
+                    <Count value={forecast.neededSellingDays} digits={digits} /> يوم بيع
+                  </>
+                )}
+              </span>
+            </div>
           </section>
         </div>
 

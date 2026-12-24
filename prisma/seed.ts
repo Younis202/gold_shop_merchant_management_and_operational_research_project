@@ -54,15 +54,15 @@ async function main() {
   for (const model of [
     "sequenceCounter", "quoteLog", "sessionDevice", "auditEvent", "approvalRequest", "stocktake", "dailyClosing", "custodyItem", "counterpartyMovement",
     "moneyPosting", "expense", "gramPosting", "payment", "invoiceLine", "invoice", "piece",
-    "counterparty", "customer", "priceLine", "priceBoard", "shopSetting", "user",
+    "counterparty", "customer", "priceLine", "priceBoard", "taxRuleVersion", "shopSetting", "user",
   ] as const) {
     // @ts-expect-error dynamic model access for seed cleanup
     await db[model].deleteMany({});
   }
 
-  const owner = await db.user.create({ data: { id: "seed-owner", tenantId: TENANT, name: "المعلم محمود", role: "OWNER", pinHash: hashPin("1111") } });
-  const sales = await db.user.create({ data: { id: "seed-sales", tenantId: TENANT, name: "أحمد البيّاع", role: "SALES", pinHash: hashPin("2222") } });
-  const cashier = await db.user.create({ data: { id: "seed-cashier", tenantId: TENANT, name: "كريم الكاشير", role: "CASHIER", pinHash: hashPin("3333") } });
+  const owner = await db.user.create({ data: { id: "seed-owner", tenantId: TENANT, mustChangePin: true, name: "المعلم محمود", role: "OWNER", pinHash: hashPin("1111") } });
+  const sales = await db.user.create({ data: { id: "seed-sales", tenantId: TENANT, mustChangePin: true, name: "أحمد البيّاع", role: "SALES", pinHash: hashPin("2222") } });
+  const cashier = await db.user.create({ data: { id: "seed-cashier", tenantId: TENANT, mustChangePin: true, name: "كريم الكاشير", role: "CASHIER", pinHash: hashPin("3333") } });
 
   const settings = await db.shopSetting.create({
     data: {
@@ -71,7 +71,7 @@ async function main() {
       shopName: "محل النور للدهب — تجريبي",
       locale: "ar",
       digitStyle: "arab",
-      damghaPiastersPerGram: 900,
+      damghaPiastersPerGram: 160, // استرشادي ~١٫٦٠ ج/جرام — غير مؤكد بجدول رسمي
       vatRateBps: 1400,
       vatAvg21PiastersPerGram: 6441,
       vatAvg18PiastersPerGram: 9664,
@@ -83,10 +83,24 @@ async function main() {
       openingCashPiasters: 1_000_000,
     },
   });
+  await db.taxRuleVersion.create({
+    data: {
+      id: "seed-tax-2026",
+      tenantId: TENANT,
+      effectiveFrom: new Date("2026-07-01T00:00:00+02:00"),
+      damghaPiastersPerGram: 160,
+      vatRateBps: 1400,
+      vatAvg21PiastersPerGram: 6441,
+      vatAvg18PiastersPerGram: 9664,
+      vatAvg14PiastersPerGram: 8047,
+      sourceNote: "متوسطات منشور ٢٠٢٦/٢٠٢٧ (ETA) — الدمغة استرشادية غير مؤكدة",
+      createdById: owner.id,
+    },
+  });
   const tax: TaxConfig = {
     damghaPiastersPerGram: settings.damghaPiastersPerGram,
     vatRateBps: settings.vatRateBps,
-    vatAverageMakingPiastersPerGram: { 21: 6441, 18: 9664 },
+    vatAverageMakingPiastersPerGram: { 21: 6441, 18: 9664, 14: 8047 },
   };
 
   // لوحتا أسعار: امبارح والنهاردة — عشان فرق إعادة التقييم يبقى حقيقي
@@ -195,10 +209,20 @@ async function main() {
       { tenantId: TENANT, account: "WORKSHOP", karat: 21, deltaMg: -signedMg, fineDeltaMg: -Math.sign(signedMg) * fineMg(Math.abs(signedMg), 21), counterpartyId, memo: `مقابل — ${memo}`, createdAt: at },
     ]});
   };
+  // شراء المورد: القطع في المخزون الافتتاحي أصلًا، فالمقابل افتتاحي مش سائب
+  await db.gramPosting.createMany({ data: [
+    { tenantId: TENANT, account: "OPENING", karat: 21, deltaMg: 45_000, fineDeltaMg: fineMg(45_000, 21), memo: "قطع مورد دخلت المخزون الافتتاحي — تجريبي", createdAt: daysAgo(9) },
+    { tenantId: TENANT, account: "WORKSHOP", karat: 21, deltaMg: -45_000, fineDeltaMg: -fineMg(45_000, 21), counterpartyId: supplier.id, memo: "مقابل شراء مورد — تجريبي", createdAt: daysAgo(9) },
+  ]});
   await gramPair(-80_000, workshop.id, "صرف كسر للورشة — تجريبي", daysAgo(7));
   await gramPair(78_650, workshop.id, "استلام من الورشة — تجريبي", daysAgo(2));
   await gramPair(-20_000, supplier.id, "تسوية كسر للمورد — تجريبي", daysAgo(4));
-  await db.moneyPosting.create({ data: { tenantId: TENANT, account: "CASH", deltaPiasters: -600_000, counterpartyId: workshop.id, memo: "دفع مصنعية لورشة/مورد — تجريبي", createdAt: daysAgo(2) } });
+  await db.moneyPosting.createMany({ data: [
+    { tenantId: TENANT, account: "COUNTERPARTY", deltaPiasters: -675_000, counterpartyId: supplier.id, memo: "مصنعية مستحقة لمورد — تجريبي", createdAt: daysAgo(9) },
+    { tenantId: TENANT, account: "COUNTERPARTY", deltaPiasters: -1_179_750, counterpartyId: workshop.id, memo: "مصنعية مستحقة لورشة — تجريبي", createdAt: daysAgo(2) },
+    { tenantId: TENANT, account: "CASH", deltaPiasters: -600_000, counterpartyId: workshop.id, memo: "دفع مصنعية لورشة/مورد — تجريبي", createdAt: daysAgo(2) },
+    { tenantId: TENANT, account: "COUNTERPARTY", deltaPiasters: 600_000, counterpartyId: workshop.id, memo: "تسوية مصنعية مستحقة — تجريبي", createdAt: daysAgo(2) },
+  ]});
 
   // أمانات وتصليح وحجز
   await db.custodyItem.createMany({
@@ -208,6 +232,18 @@ async function main() {
       { tenantId: TENANT, customerId: customers[2].id, type: "RESERVATION", description: "حجز شبكة — دفعة أولى", karat: 21, grossMg: 37_600, netMg: 37_600, status: "HELD", pieceId: pieces[9].id, depositPiasters: 5_000_000, promisedAt: daysAgo(-20), createdAt: daysAgo(6) },
     ],
   });
+
+  // قيود جرامات الأمانات: عندنا قصاد أصحابها — مش ملك المحل
+  for (const c of [
+    { karat: 18, grossMg: 3_850, at: daysAgo(3), desc: "تضييق خاتم" },
+    { karat: 21, grossMg: 9_420, at: daysAgo(11), desc: "غويشة أمانة" },
+    { karat: 21, grossMg: 37_600, at: daysAgo(6), desc: "حجز شبكة" },
+  ]) {
+    await db.gramPosting.createMany({ data: [
+      { tenantId: TENANT, account: "CUSTODY", karat: c.karat, deltaMg: c.grossMg, fineDeltaMg: fineMg(c.grossMg, c.karat as Karat), memo: `استلام أمانة: ${c.desc} — تجريبي`, createdAt: c.at },
+      { tenantId: TENANT, account: "CUSTOMER", karat: c.karat, deltaMg: -c.grossMg, fineDeltaMg: -fineMg(c.grossMg, c.karat as Karat), memo: `مقابل أمانة: ${c.desc} — تجريبي`, createdAt: c.at },
+    ]});
+  }
 
   // عربونات الأمانات: كاش دخل الدرج وقتها + التزام — بتاريخ الاستلام
   // (قبل تقفيل امبارح) فما تلخبطش درج النهاردة.
@@ -245,6 +281,7 @@ async function main() {
     const inv = await db.invoice.create({
       data: {
         tenantId: TENANT, number, type, customerId: args.customerId, actorId: args.actorId, boardId: board.id,
+        taxRuleId: "seed-tax-2026",
         saleTotalPiasters: ex.saleTotalPiasters, scrapCreditPiasters: ex.scrapCreditPiasters,
         netDuePiasters: ex.netDuePiasters, createdAt: args.createdAt,
       },

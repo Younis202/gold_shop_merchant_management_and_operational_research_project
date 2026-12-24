@@ -238,7 +238,7 @@ export function priceScrapLine(input: ScrapLineInput): ScrapLineResult {
 // Corrections are reversals, never edits.
 
 export type GramAccount = "INVENTORY" | "LOOSE" | "CUSTODY" | "WORKSHOP" | "CUSTOMER" | "MELT" | "OPENING";
-export type MoneyAccount = "CASH" | "INSTAPAY" | "CARD" | "RECEIVABLE" | "COUNTERPARTY" | "REVENUE_MAKING" | "OPENING";
+export type MoneyAccount = "CASH" | "INSTAPAY" | "CARD" | "RECEIVABLE" | "COUNTERPARTY" | "REVENUE_MAKING" | "REVENUE_METAL" | "TAX_PAYABLE" | "GOLD_PURCHASE" | "DEPOSIT" | "EXPENSE" | "OPENING";
 
 export interface GramPostingDraft {
   account: GramAccount;
@@ -317,9 +317,20 @@ export function buildPostings(
     const account: MoneyAccount = t.method === "CREDIT" ? "RECEIVABLE" : t.method;
     money.push({ account, deltaPiasters: t.amountPiasters, memo: "تحصيل من الزبون" });
   }
+  // دفتر فلوس متوازن: مجموع قيود الفاتورة صفر دايمًا. الأصول والمصروفات
+  // موجب، والإيراد والالتزامات سالب — نفس إشارة العربون والمصروف.
+  // التحصيل = معدن + مصنعية + ضريبة/دمغة − خصم − كسر داخل، وكل بند له مقابل.
+  const metal = ex.saleLines.reduce((s, l) => s + l.metalPiasters, 0);
   const makingRevenue = ex.saleLines.reduce((s, l) => s + l.makingPiasters, 0) - ex.discountPiasters;
+  const taxPayable = ex.saleLines.reduce((s, l) => s + l.vatPiasters + l.damghaPiasters, 0);
+  if (metal !== 0)
+    money.push({ account: "REVENUE_METAL", deltaPiasters: -metal, memo: "قيمة معدن مباع" });
   if (makingRevenue !== 0)
-    money.push({ account: "REVENUE_MAKING", deltaPiasters: makingRevenue, memo: "إيراد مصنعية بعد الخصم" });
+    money.push({ account: "REVENUE_MAKING", deltaPiasters: -makingRevenue, memo: "إيراد مصنعية بعد الخصم" });
+  if (taxPayable !== 0)
+    money.push({ account: "TAX_PAYABLE", deltaPiasters: -taxPayable, memo: "ضريبة ودمغة مستحقة" });
+  if (ex.scrapCreditPiasters !== 0)
+    money.push({ account: "GOLD_PURCHASE", deltaPiasters: ex.scrapCreditPiasters, memo: "دهب قديم داخل من الزبون" });
   return { grams, money };
 }
 
@@ -380,6 +391,11 @@ export function gramsConserved(postings: GramPostingDraft[]): boolean {
   const byKarat = new Map<number, number>();
   for (const p of postings) byKarat.set(p.karat, (byKarat.get(p.karat) ?? 0) + p.deltaMg);
   return [...byKarat.values()].every((v) => v === 0);
+}
+
+/** دفتر الفلوس متوازن: مجموع قيود العملية صفر — مفيش قرش بيظهر من العدم. */
+export function moneyConserved(postings: MoneyPostingDraft[]): boolean {
+  return postings.reduce((sum, p) => sum + p.deltaPiasters, 0) === 0;
 }
 
 // ── Profit decomposition ─────────────────────────────────────────────────────
