@@ -1371,3 +1371,63 @@ input[type="radio"]:checked{border-color:var(--color-primary)!important}
   .kpi-slab{padding:8px 12px!important}
   section.module{padding-block:10px!important}
 }
+
+/* ══ v30 — علم المرجع (Geopulse) عنصر عنصر، لا نسخ:
+   سكة نحيفة أيقونة كبيرة ٢٦ في بلاطة بيضاء والنشط أسود، الاسم
+   تحت الأيقونة لا جنب عنوان؛ KPI ليبل فوق وقيمة تحت وبلاطة
+   أيقونة ٤٨ في الطرف؛ موديولات بيضاء radius ٨ بلا ظل تقريبًا
+   والفصل بالفجوة؛ أرضية خط ١٤ — لا نصوص صغيرة متزاحمة؛
+   عنوان صفحة ٢٨ وفراغ سخي حول المجموعات. ══ */
+@media(min-width:761px){
+  .sys-shell{grid-template-columns:92px minmax(0,1fr)}
+  .rail{padding:96px 10px 18px}
+  .rail-cluster{gap:10px;justify-content:flex-start}
+  .rail-utils{gap:10px}
+  .rail a,.rail button{width:72px;height:72px;border-radius:8px;background:#fff;color:#111;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+  .rail a span,.rail button span{font-size:12.5px!important;font-weight:500!important;line-height:1.2;text-align:center}
+  .rail a.active{background:#14171b;color:#fff}
+  .rail a:hover,.rail button:hover{background:#fff;box-shadow:0 4px 16px rgba(35,38,43,.08)}
+  .rail a.active:hover{background:#14171b}
+}
+.topbar{background:transparent;box-shadow:none;border-radius:0;margin:6px 28px 0;padding:14px 4px}
+.topbar-title{font-size:28px;font-weight:600}
+main.sys-main{padding:10px 28px 84px!important}
+.module,.org-panel,.pos-panel,.kpi,.org-kpi{border-radius:8px!important;box-shadow:none!important}
+.org-head{border-radius:8px;box-shadow:none!important}
+table.tbl td,.org-table td,.pos-table td{background:#fff}
+table.tbl th,.org-table th,.pos-table th{font-size:14px}
+[class*="text-[12"],[class*="text-[13"]{font-size:14px!important}
+.kpi-slab{min-height:118px}
+@media(max-height:840px){.kpi-slab{min-height:100px}.topbar-title{font-size:24px}}
+
+/* v30b — شريط علوي بعلامات المرجع: وردمارك صغير، فلاتر بيضاء،
+   بحث/إعدادات أيقونات في الطرف، لا سطح شريط كبير ولا كلمة الميزان،
+   العنوان تحت الشريط كـEquipment في المرجع. */
+.topbar{height:auto;margin:4px 28px 0;padding:16px 4px 4px;gap:14px;align-items:center}
+.topbar-wordmark{font-size:19px;font-weight:700;color:#111;text-decoration:none;white-space:nowrap;margin-inline-end:18px}
+.topbar .filter{background:#fff;border-radius:6px;padding:9px 14px;font-size:15px;color:#737373;display:inline-flex;align-items:center;gap:8px}
+.topbar .filter select{background:transparent;font-weight:600;color:#111;padding:0 2px}
+.topbar-icon-btn{display:grid;place-items:center;width:44px;height:44px;border-radius:6px;background:#fff;color:#111}
+.topbar-icon-btn:hover{box-shadow:0 4px 16px rgba(35,38,43,.08)}
+.page-title-row{padding:14px 32px 10px}
+.page-title-row h1{font-size:32px;font-weight:600;line-height:1.15;color:#111}
+@media(max-height:840px){.page-title-row{padding:8px 32px 6px}.page-title-row h1{font-size:26px}.topbar{padding-top:10px}}
+
+/* v30c — سكة المرجع بالظبط: مربعات بيضاء أيقونة بس كبيرة،
+   النشط مربع أسود أيقونة بيضاء، تمركز عمودي، الاسم tooltip. */
+@media(min-width:761px){
+  .sys-shell{grid-template-columns:84px minmax(0,1fr)}
+  .rail{padding:0 10px 18px;justify-content:center}
+  .rail-cluster{gap:12px;justify-content:center;flex:0}
+  .rail-utils{gap:12px;margin-top:28px}
+  .rail a,.rail button{width:56px;height:56px;border-radius:6px;background:#fff}
+  .rail a.active{background:#14171b;color:#fff}
+}
+/* v30d fit: title row must not clip modules */
+.page-title-row{padding:10px 32px 8px}.page-title-row h1{font-size:28px}
+.kpi-slab{min-height:104px}
+main.sys-main{padding-bottom:76px!important}
+@media(max-height:840px){.page-title-row h1{font-size:24px}.kpi-slab{min-height:92px}}
+.kpi-slab{padding:14px 18px!important}.kpi-slab p{margin-top:10px}
+.org-head{padding:6px 12px!important}

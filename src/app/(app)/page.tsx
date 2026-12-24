@@ -15,6 +15,7 @@ import { assessDeadStock, assessHedge, breakEvenGramsPerDay, decomposeProfit, is
 import { messages } from "@/lib/i18n";
 import { formatPercentBps, type DigitStyle } from "@/lib/format";
 import { Count, Money, Num, Weight } from "@/components/num";
+import { ArrowUpLeft, ArrowDownLeft, Hammer, Wallet } from "lucide-react";
 
 const m = messages("ar");
 export const dynamic = "force-dynamic";
@@ -36,22 +37,13 @@ function FormulaDetails({ lines }: { lines: string[] }) {
 }
 
 /** لوح KPI: وحدة واحدة — عنوان وأيقونة في سطر، قيمة مثبتة تحت، ملحوظة حقيقية. */
-function KpiSlab({
-  label,
-  note,
-  children,
-}: {
-  label: string;
-  note?: React.ReactNode;
-  children: React.ReactNode;
-}) {
+function KpiSlab({ label, note, icon, children }: { label: string; note?: React.ReactNode; icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="kpi-slab flex min-w-0 items-end justify-between gap-3 rounded-[14px] bg-white p-4 shadow-[0_1px_2px_rgba(35,38,43,0.03),0_10px_28px_rgba(35,38,43,0.04)] [@media(max-height:840px)]:p-3">
-      <div className="min-w-0">
-        <h2 className="text-[15px] font-medium text-[#737373]">{label}</h2>
-        <p className="mt-1.5 truncate whitespace-nowrap text-[12.5px] leading-tight text-[#8b9096]">{note}</p>
-      </div>
-      <p className="shrink-0 text-[28px] font-bold leading-none text-[#111] [@media(max-height:840px)]:text-[22px]">{children}</p>
+    <section className="kpi-slab relative min-w-0 rounded-[8px] bg-white p-5 shadow-none [@media(max-height:840px)]:p-4">
+      <h2 className="text-[15px] font-medium text-[#737373]">{label}</h2>
+      <span aria-hidden className="absolute end-5 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-[8px] bg-[#f7f7f5] text-[#111]">{icon}</span>
+      <p className="mt-5 text-[28px] font-bold leading-none text-[#111] [@media(max-height:840px)]:mt-3 [@media(max-height:840px)]:text-[24px]">{children}</p>
+      {note ? <p className="mt-2 text-[14px] text-[#8b9096]">{note}</p> : null}
     </section>
   );
 }
@@ -241,25 +233,25 @@ export default async function DashboardPage() {
       </header>
 
       <div className="grid shrink-0 grid-cols-2 gap-3 xl:grid-cols-4 [@media(max-height:840px)]:gap-2.5">
-        <KpiSlab
+        <KpiSlab icon={<ArrowUpLeft size={24} strokeWidth={1.9} />}
           label={m.dashboard.gramsOut}
           note={<>{m.closing.invoicesToday} <Count value={invoices.length} digits={digits} /> · <Count value={outLines} digits={digits} /> {m.common.pieces}</>}
         >
           <Weight mg={gramsOutMg} digits={digits} />
         </KpiSlab>
-        <KpiSlab
+        <KpiSlab icon={<ArrowDownLeft size={24} strokeWidth={1.9} />}
           label={m.dashboard.gramsIn}
           note={<><Count value={inLines} digits={digits} /> {m.common.pieces} {m.common.today}</>}
         >
           <Weight mg={gramsInMg} digits={digits} />
         </KpiSlab>
-        <KpiSlab
+        <KpiSlab icon={<Hammer size={24} strokeWidth={1.9} />}
           label={m.dashboard.makingNet}
           note={<>{m.common.discount} <Money piasters={discountToday} digits={digits} /></>}
         >
           <Money piasters={makingToday} digits={digits} />
         </KpiSlab>
-        <KpiSlab label={m.dashboard.drawerCash} note={m.dashboard.drawerNote}>
+        <KpiSlab icon={<Wallet size={24} strokeWidth={1.9} />} label={m.dashboard.drawerCash} note={m.dashboard.drawerNote}>
           <Money piasters={drawer} digits={digits} />
         </KpiSlab>
       </div>

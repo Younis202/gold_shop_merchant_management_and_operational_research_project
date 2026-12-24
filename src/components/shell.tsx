@@ -9,6 +9,7 @@ import { flushQueue, queueLength, queueStatus, type QueueStatus } from "@/lib/of
 import { createInvoiceAction, logoutAction } from "@/lib/infra/actions";
 import { Num } from "./num";
 import { VoiceButton } from "./voice";
+import { LayoutGrid, Calculator, Package, Users, Factory, ClipboardCheck, Monitor, Settings, LogOut, Search } from "lucide-react";
 
 const m = messages("ar");
 
@@ -28,12 +29,12 @@ export interface ShellProps {
 }
 
 const NAV = [
-  { href: "/", label: m.nav.dashboard, roles: ["OWNER"] },
-  { href: "/pos", label: m.nav.pos, roles: ["OWNER", "SALES", "CASHIER"] },
-  { href: "/inventory", label: m.nav.inventory, roles: ["OWNER", "SALES", "CASHIER"] },
-  { href: "/customers", label: m.nav.customers, roles: ["OWNER", "SALES", "CASHIER"] },
-  { href: "/workshops", label: m.nav.workshops, roles: ["OWNER"] },
-  { href: "/closing", label: m.nav.closing, roles: ["OWNER", "CASHIER"] },
+  { href: "/", icon: LayoutGrid, label: m.nav.dashboard, roles: ["OWNER"] },
+  { href: "/pos", icon: Calculator, label: m.nav.pos, roles: ["OWNER", "SALES", "CASHIER"] },
+  { href: "/inventory", icon: Package, label: m.nav.inventory, roles: ["OWNER", "SALES", "CASHIER"] },
+  { href: "/customers", icon: Users, label: m.nav.customers, roles: ["OWNER", "SALES", "CASHIER"] },
+  { href: "/workshops", icon: Factory, label: m.nav.workshops, roles: ["OWNER"] },
+  { href: "/closing", icon: ClipboardCheck, label: m.nav.closing, roles: ["OWNER", "CASHIER"] },
 ] as const;
 
 
@@ -170,23 +171,23 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
       <nav className="rail no-print" aria-label={m.common.searchScreen}>
         <div className="rail-cluster">
         {items.map((item) => (
-          <Link key={item.href} href={item.href} aria-label={item.label} className={`${isActive(item.href) ? "active " : ""}[&>span]:text-[15px] [&>span]:font-bold`}>
-            <span>{item.label}</span>
+          <Link key={item.href} href={item.href} aria-label={item.label} title={item.label} className={`${isActive(item.href) ? "active " : ""}[&>span]:text-[15px] [&>span]:font-bold`}>
+            <item.icon size={27} strokeWidth={1.9} aria-hidden />
           </Link>
         ))}
         </div>
         <div className="rail-utils">
-        <Link href="/board" aria-label={m.nav.priceBoard} className={`${isActive("/board") ? "active " : ""}[&>span]:text-[15px] [&>span]:font-bold`}>
-          <span>{m.nav.priceBoard}</span>
+        <Link href="/board" aria-label={m.nav.priceBoard} title={m.nav.priceBoard} className={`${isActive("/board") ? "active " : ""}[&>span]:text-[15px] [&>span]:font-bold`}>
+          <Monitor size={27} strokeWidth={1.9} aria-hidden />
         </Link>
         {role === "OWNER" ? (
-          <Link href="/settings" aria-label={m.nav.settings} className={`${isActive("/settings") ? "active " : ""}[&>span]:text-[15px] [&>span]:font-bold`}>
-            <span>{m.nav.settings}</span>
+          <Link href="/settings" aria-label={m.nav.settings} title={m.nav.settings} className={`${isActive("/settings") ? "active " : ""}[&>span]:text-[15px] [&>span]:font-bold`}>
+            <Settings size={27} strokeWidth={1.9} aria-hidden />
           </Link>
         ) : null}
         <form action={logoutAction} className="rail-hide-mobile">
-          <button type="submit" aria-label={m.nav.logout} className="[&>span]:text-[15px] [&>span]:font-bold">
-            <span>{m.nav.logout}</span>
+          <button type="submit" aria-label={m.nav.logout} title={m.nav.logout} className="[&>span]:text-[15px] [&>span]:font-bold">
+            <LogOut size={27} strokeWidth={1.9} aria-hidden />
           </button>
         </form>
         </div>
@@ -195,47 +196,39 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
       <div className="shell-main">
         {/* ── الشريط العلوي: شعار + فلاتر + بحث ── */}
         <header className="topbar no-print">
-          <Link href={home} aria-label={m.appName} className="whitespace-nowrap text-[20px] font-bold leading-none">
-            {m.appName}<span className="text-primary">.</span>
-          </Link>
-          <h1 className="topbar-title">{pageTitle}</h1>
-          <span className="topbar-shop">{shopName}</span>
-
-          <span className="filter ms-6">
+          <Link href={home} aria-label={shopName} className="topbar-wordmark">{shopName}</Link>
+          <span className="filter">
             {m.common.karat}
             <select value={karat} onChange={(e) => setKarat(Number(e.target.value))} aria-label={m.common.karat}>
               {[24, 21, 18, 14].map((k) => (
-                <option key={k} value={k}>
-                  {formatNumber(k, { digits })}
-                </option>
+                <option key={k} value={k}>{formatNumber(k, { digits })}</option>
               ))}
             </select>
           </span>
           {line && !stale ? (
             <span className="filter"><span className="flex items-center gap-2">
-              {m.common.sell}{" "}
-              <Num className="font-bold text-ink">{formatPricePerGram(line.sellPiastersPerGram, { digits })}</Num>
+              {m.common.sell} <Num className="font-bold text-ink">{formatPricePerGram(line.sellPiastersPerGram, { digits })}</Num>
               <span aria-hidden>·</span>
-              {m.common.buy}{" "}
-              <Num className="font-bold text-ink">{formatPricePerGram(line.buyPiastersPerGram, { digits })}</Num>
+              {m.common.buy} <Num className="font-bold text-ink">{formatPricePerGram(line.buyPiastersPerGram, { digits })}</Num>
             </span></span>
           ) : (
             <span className="filter font-bold text-warn">{m.common.stalePrice}</span>
           )}
-          {!online || queued > 0 || queue?.corrupt ? (
-            <span className="filter font-semibold text-warn">
-              {!online ? m.common.offlineShort : null}
-              {queued > 0 ? <><Num>{formatNumber(queued, { digits })}</Num> {m.common.queued}</> : null}
-              {queue?.corrupt ? <span>طابور المزامنة فيه تلف — كلّم المعلم</span> : null}
-            </span>
-          ) : null}
-          <span className="ms-auto flex items-center gap-1">
-            
-            <button type="button" onClick={() => setPalette(true)} className="btn-ghost !min-h-10 px-4 text-[15px] font-bold">
-              {m.common.search}
+          <span className="filter">{online ? m.system.connected : m.system.offlineNow}{queued > 0 ? <> · <Num>{formatNumber(queued, { digits })}</Num> {m.common.queued}</> : null}</span>
+          <span className="ms-auto flex items-center gap-2">
+            <button type="button" onClick={() => setPalette(true)} aria-label={m.common.search} className="topbar-icon-btn">
+              <Search size={22} strokeWidth={2} aria-hidden />
             </button>
+            {role === "OWNER" ? (
+              <Link href="/settings" aria-label={m.nav.settings} title={m.nav.settings} className="topbar-icon-btn">
+                <Settings size={22} strokeWidth={2} aria-hidden />
+              </Link>
+            ) : null}
           </span>
         </header>
+        <div className="page-title-row no-print">
+          <h1>{pageTitle}</h1>
+        </div>
 
         <main className="sys-main">{children}</main>
 
