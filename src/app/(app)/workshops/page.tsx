@@ -18,10 +18,9 @@ export const dynamic = "force-dynamic";
 
 function BandCell({ label, note, children }: { label: ReactNode; note?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col justify-center gap-1 px-6 py-3.5">
+    <div className="flex min-w-0 flex-col justify-center gap-2.5 px-7 py-5">
       <span className="text-[14px] font-medium leading-none text-ink3">{label}</span>
       <span className="whitespace-nowrap text-[28px] font-bold leading-tight [@media(max-height:840px)]:text-[24px]">{children}</span>
-      {note ? <span className="truncate text-[13.5px] leading-none text-ink3">{note}</span> : null}
     </div>
   );
 }
@@ -217,9 +216,6 @@ export default async function WorkshopsPage({
                         <td className="min-w-0">
                           <Link href={link({ cp: b.id, side: "detail", all: "0" })} className="block" aria-current={isSel || undefined}>
                             <span className="block max-w-52 truncate text-[16.5px] font-bold leading-snug" title={b.name}>{b.name}</span>
-                            <span className="mt-0.5 block whitespace-nowrap text-[13.5px] text-ink3">
-                              {m.workshops.type[b.type as keyof typeof m.workshops.type]} · {b.settlementUnit === "FINE" ? m.common.fineGrams : m.common.equiv21}
-                            </span>
                           </Link>
                         </td>
                         <td className="num-cell">
@@ -261,7 +257,6 @@ export default async function WorkshopsPage({
                               <span className="text-ink2">
                                 {days === 0 ? m.common.today : <>من <Count value={days ?? 0} digits={digits} /> {m.common.day}</>}
                               </span>
-                              <span className="block text-[13px] text-ink3">{formatDate(b.lastMovementAt, { digits })}</span>
                             </>
                           ) : (
                             <span className="text-ink3">—</span>
@@ -324,11 +319,6 @@ export default async function WorkshopsPage({
                           {m.workshops.movementType[mv.type as keyof typeof m.workshops.movementType] ?? m.workshops.movement}
                           <span className="text-[13.5px] font-medium text-ink3"> · {m.common.karat} <Count value={mv.karat} digits={digits} /></span>
                         </span>
-                        <span className="mt-0.5 block max-w-56 truncate text-[13px] text-ink3" title={mv.note ?? undefined}>
-                          {showAll ? `${mv.counterparty.name} · ` : ""}
-                          {mv.actor.name}
-                          {mv.note ? ` · ${mv.note}` : ""}
-                        </span>
                       </td>
                       <td className="num-cell whitespace-nowrap text-[16.5px] font-bold">
                         {mv.gramsMg !== 0 ? (
@@ -354,10 +344,6 @@ export default async function WorkshopsPage({
                         {mv.wastageMg > 0 ? (
                           <>
                             <span className="font-bold text-warn"><Weight mg={mv.wastageMg} digits={digits} unit={false} /></span>
-                            <span className="block text-[13px] text-ink3">
-                              <Num>{formatPercentBps(Math.round((mv.wastageMg * 10_000) / (Math.abs(mv.gramsMg) + mv.wastageMg)), { digits })}</Num>
-                              {" · "}{m.workshops.expectedShort} <Weight mg={Math.abs(mv.gramsMg) + mv.wastageMg} digits={digits} />
-                            </span>
                           </>
                         ) : (
                           <span className="text-ink3">—</span>
@@ -473,15 +459,7 @@ export default async function WorkshopsPage({
                   <div className="mt-3">
                     <WastageGauge bps={selW.bps} toleranceBps={selected.wastageToleranceBps} digits={digits} tall />
                   </div>
-                  <p className="mt-2.5 text-[13.5px] leading-relaxed text-ink2">
-                    {m.workshops.expectedShort} <span className="font-semibold"><Weight mg={selW.expectedMg} digits={digits} /></span> · {m.workshops.returned}{" "}
-                    <span className="font-semibold"><Weight mg={selW.returnedMg} digits={digits} /></span>
-                    {selExcessMg > 0 ? (
-                      <span className="font-bold text-warn">
-                        {" "}· {m.workshops.excessOverTolerance} <Weight mg={selExcessMg} digits={digits} />
-                      </span>
-                    ) : null}
-                  </p>
+                  {selExcessMg > 0 ? (<p className="mt-3 font-bold text-warn">{m.workshops.excessOverTolerance} <Weight mg={selExcessMg} digits={digits} /></p>) : null}
                   <details className="group mt-2">
                     <summary className="flex cursor-pointer list-none items-center gap-1 text-[13.5px] font-medium text-ink3 [&::-webkit-details-marker]:hidden">
                       {m.common.formula}
@@ -492,22 +470,6 @@ export default async function WorkshopsPage({
                     </div>
                   </details>
                 </div>
-
-                <p className="mt-4 text-[14px] text-ink3">
-                  {m.common.lastUpdate}:{" "}
-                  {selected.lastMovementAt ? (
-                    <span className="font-semibold text-ink2">
-                      {formatDate(selected.lastMovementAt, { digits })}
-                      {daysSince(selected.lastMovementAt) ? (
-                        <> · من <Count value={daysSince(selected.lastMovementAt) ?? 0} digits={digits} /> {m.common.day} بلا تسوية</>
-                      ) : (
-                        <> · {m.common.today}</>
-                      )}
-                    </span>
-                  ) : (
-                    "لسه مفيش حركات"
-                  )}
-                </p>
 
                 <div className="mt-5 grid grid-cols-2 gap-2.5">
                   <Link href={link({ side: "move", mv: "SETTLE_CASH" })} className="btn-primary !min-h-11 !px-3 text-[15px]">

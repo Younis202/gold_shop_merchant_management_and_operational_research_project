@@ -1431,3 +1431,16 @@ main.sys-main{padding-bottom:76px!important}
 @media(max-height:840px){.page-title-row h1{font-size:24px}.kpi-slab{min-height:92px}}
 .kpi-slab{padding:14px 18px!important}.kpi-slab p{margin-top:10px}
 .org-head{padding:6px 12px!important}
+
+/* v31 — اقتصاد الليبل: المعلومة مرة واحدة، اللون/الحالة بيقول
+   المعنى فمفيش شرح مكرر تحته، لا نصوص رمادية نمل: أرضية ١٥،
+   ثانوي أغمق وأقل، تنفس أكبر في الصفوف والموديولات. */
+:root{--color-ink3:#5f646b;--color-ink2:#33373d}
+[class*="text-[12"],[class*="text-[13"],[class*="text-[14"]{font-size:15px!important;line-height:1.45!important}
+table.tbl td,.org-table td,.pos-table td{padding-block:16px!important}
+table.tbl th,.org-table th,.pos-table th{font-size:15px!important;padding-block:12px!important}
+.module,.org-panel,.pos-panel{padding:24px!important}
+main.sys-main{gap:16px!important}
+.kpi-slab{min-height:112px}
+@media(max-height:840px){table.tbl td,.org-table td,.pos-table td{padding-block:12px!important}.module,.org-panel,.pos-panel{padding:18px!important}}
+.kpi-note{display:none!important}
