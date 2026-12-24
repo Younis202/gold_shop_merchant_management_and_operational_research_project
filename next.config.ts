@@ -1,3 +1,3 @@
 import type { NextConfig } from "next";
-const nextConfig: NextConfig = { serverExternalPackages: ["@libsql/client"] };
+const nextConfig: NextConfig = { serverExternalPackages: ["better-sqlite3"] };
 export default nextConfig;

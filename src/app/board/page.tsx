@@ -3,6 +3,7 @@ import { getSettings, latestBoard } from "@/lib/infra/queries";
 import { messages } from "@/lib/i18n";
 import { formatDateTime, formatNumber, formatPricePerGram, type DigitStyle } from "@/lib/format";
 import { Count, Num } from "@/components/num";
+import { BoardAutoRefresh } from "./auto-refresh";
 
 const m = messages("ar");
 export const dynamic = "force-dynamic";
@@ -22,6 +23,7 @@ export default async function BoardPage() {
 
   return (
     <div className="flex h-dvh flex-col overflow-y-auto bg-[#f5f5f5] text-[#111]">
+      <BoardAutoRefresh />
       <div className="mx-auto flex min-h-full w-full max-w-[1560px] flex-1 flex-col gap-5 px-6 py-7 sm:px-10 lg:px-14 lg:py-9">
         <header className="flex flex-wrap items-baseline gap-x-5 gap-y-2 rounded-[18px] bg-white px-8 py-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
           <h1 className="text-[32px] font-bold leading-tight max-sm:text-[26px]">

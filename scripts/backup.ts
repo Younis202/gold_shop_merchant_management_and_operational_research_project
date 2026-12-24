@@ -4,6 +4,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { collectBackup } from "../src/lib/infra/backup";
+import { physicalSnapshot } from "../src/lib/infra/db";
 import { encryptBackup } from "../src/lib/domain/backup";
 
 async function main() {
@@ -18,6 +19,10 @@ async function main() {
   await writeFile(out, JSON.stringify(payload, null, 2), { mode: 0o600 });
   const total = Object.values(backup.counts).reduce((s, n) => s + n, 0);
   console.log(`اتكتبت نسخة ${passphrase ? "مشفرة " : ""}في ${out} — ${total} صف، بصمة ${backup.checksum.slice(0, 12)}…`);
+  // نسخة فيزيائية متسقة جنب المنطقية: ملف SQLite كامل بـVACUUM INTO.
+  const physical = out.replace(/\.json$/, ".db");
+  await physicalSnapshot(physical);
+  console.log(`ونسخة فيزيائية في ${physical}`);
   if (!passphrase)
     console.log("تنبيه: النسخة مش مشفرة وفيها بيانات حساسة — شفرها بـ BACKUP_PASSPHRASE قبل ما تطلع بره الجهاز.");
 }

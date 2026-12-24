@@ -75,21 +75,44 @@ export function queueStatus(): QueueStatus {
   };
 }
 
+// حارس تزامن + تراجع تدريجي: كتابة الطابور بتطلق حدث almizan-outbox اللي
+// الشل بيسمعه وينادي flush — من غير الحارس، فاتورة مرفوضة تعمل حلقة
+// لا نهائية تخبط السيرفر. والمرفوضة ما تتحاولش تاني قبل مهلة بتكبر
+// مع المحاولات (٣٠ث × ٢^attempts، سقف ١٠ دقايق).
+let flushing = false;
+let lastFlushAt = 0;
+
 export async function flushQueue(
   send: (payload: InvoicePayload) => Promise<{ ok: boolean; error?: string }>,
+  opts?: { force?: boolean },
 ): Promise<number> {
+  if (flushing) return 0;
   const queue = readQueue();
-  const remaining: QueuedInvoice[] = [];
-  let sent = 0;
-  for (const payload of queue) {
-    try {
-      const res = await send(payload);
-      if (res.ok) sent += 1;
-      else remaining.push({ ...payload, attempts: (payload.attempts ?? 0) + 1, lastError: res.error ?? "السيرفر رفض المزامنة من غير سبب" });
-    } catch {
-      remaining.push({ ...payload, attempts: (payload.attempts ?? 0) + 1, lastError: "المزامنة ما وصلتش للسيرفر" });
+  if (queue.length === 0) return 0;
+  const maxAttempts = queue.reduce((m, q) => Math.max(m, q.attempts ?? 0), 0);
+  const backoffMs = Math.min(30_000 * 2 ** Math.max(0, maxAttempts - 1), 600_000);
+  if (!opts?.force && maxAttempts > 0 && Date.now() - lastFlushAt < backoffMs) return 0;
+  flushing = true;
+  lastFlushAt = Date.now();
+  try {
+    const remaining: QueuedInvoice[] = [];
+    let sent = 0;
+    for (const payload of queue) {
+      try {
+        const res = await send(payload);
+        if (res.ok) sent += 1;
+        else remaining.push({ ...payload, attempts: (payload.attempts ?? 0) + 1, lastError: res.error ?? "السيرفر رفض المزامنة من غير سبب" });
+      } catch {
+        remaining.push({ ...payload, attempts: (payload.attempts ?? 0) + 1, lastError: "المزامنة ما وصلتش للسيرفر" });
+      }
     }
+    // دمج: فواتير اتضافت أثناء المزامنة ما تضيعش تحت كتابة الباقي.
+    const current = readQueue();
+    const known = new Set(queue.map((q) => q.clientUuid));
+    const addedDuring = current.filter((q) => !known.has(q.clientUuid));
+    writeQueue([...remaining, ...addedDuring]);
+    return sent;
+  } finally {
+    flushing = false;
   }
-  writeQueue(remaining);
-  return sent;
 }

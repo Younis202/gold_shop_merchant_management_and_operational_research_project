@@ -249,9 +249,24 @@ export async function createInvoiceAction(payload: InvoicePayload): Promise<Invo
       const dErr = discountError(user.role, discountPiasters, ex.saleTotalPiasters, settings);
       if (dErr) return { ok: false, error: dErr };
     }
+    if (payload.customerId) {
+      const cust = await db.customer.findFirst({ where: { id: payload.customerId, tenantId: TENANT_ID } });
+      if (!cust) return { ok: false, error: "الزبون المختار مش موجود" };
+    }
+    if (scrapInputs.some((x) => x.deductionBps < 0 || x.deductionBps > 10000))
+      return { ok: false, error: "نسبة خصم الكسر لازم تكون بين صفر و١٠٠٪" };
+    if (scrapInputs.some((x) => x.stoneMg < 0 || x.stoneMg > x.grossMg))
+      return { ok: false, error: "وزن الفصوص أكبر من الوزن القائم" };
+    const TENDER_METHODS = ["CASH", "INSTAPAY", "CARD", "CREDIT", "OLD_GOLD"];
+    if (payload.tenders.some((t) => !TENDER_METHODS.includes(t.method)))
+      return { ok: false, error: "طريقة دفع غير معروفة" };
     const tenders = payload.tenders
       .map((t) => ({ method: t.method, amountPiasters: t.amountEgp ? parseMoneyToPiasters(t.amountEgp) : 0 }))
       .filter((t) => t.amountPiasters !== 0);
+    // إشارة الدفع تتبع الفرق: موجب = الزبون يدفع، سالب = المحل يدفع له.
+    // دفعة عكس الإشارة (آجل سالب + كاش زيادة) مرفوضة.
+    if (tenders.some((t) => t.method !== "OLD_GOLD" && Math.sign(t.amountPiasters) !== Math.sign(ex.netDuePiasters) && ex.netDuePiasters !== 0))
+      return { ok: false, error: "في دفعة بإشارة عكس الفرق المطلوب" };
     const tenderSum = tenders.filter((t) => t.method !== "OLD_GOLD").reduce((s, t) => s + t.amountPiasters, 0);
     // Net due may be negative (shop pays customer): then tenders are payouts.
     if (tenderSum !== ex.netDuePiasters)
@@ -525,6 +540,10 @@ async function deliverCustodyTx(
     await tx.gramPosting.create({
       data: { tenantId: TENANT_ID, branchId: BRANCH_ID, account: "CUSTOMER", karat: item.karat, deltaMg: item.netMg, fineDeltaMg: fineMg(item.netMg, item.karat), memo: "استلام الزبون أمانته" },
     });
+  }
+  if (item.depositPiasters > 0) {
+    await tx.moneyPosting.create({ data: { tenantId: TENANT_ID, branchId: BRANCH_ID, account: "DEPOSIT", deltaPiasters: item.depositPiasters, customerId: item.customerId, memo: `تسوية عربون عند التسليم: ${item.description}` } });
+    await tx.moneyPosting.create({ data: { tenantId: TENANT_ID, branchId: BRANCH_ID, account: "REVENUE_MAKING", deltaPiasters: -item.depositPiasters, customerId: item.customerId, memo: `عربون اتحقق عند التسليم: ${item.description}` } });
   }
   await appendAudit(tx, {
     actorId: actor.id,
@@ -802,6 +821,11 @@ export async function addCustodyAction(formData: FormData) {
     await tx.gramPosting.create({
       data: { tenantId: TENANT_ID, branchId: BRANCH_ID, account: "CUSTOMER", karat, deltaMg: -grossMg, fineDeltaMg: -fineMg(grossMg, karat), memo: "تسليم الزبون أمانته للمحل" },
     });
+    if (item.depositPiasters > 0) {
+      // العربون كاش دخل الدرج والتزام على المحل لحد التسليم — مش إيراد.
+      await tx.moneyPosting.create({ data: { tenantId: TENANT_ID, branchId: BRANCH_ID, account: "CASH", deltaPiasters: item.depositPiasters, customerId: item.customerId, memo: `عربون أمانة/حجز: ${item.description}` } });
+      await tx.moneyPosting.create({ data: { tenantId: TENANT_ID, branchId: BRANCH_ID, account: "DEPOSIT", deltaPiasters: -item.depositPiasters, customerId: item.customerId, memo: `التزام عربون: ${item.description}` } });
+    }
     await appendAudit(tx, { actorId: user.id, action: "CUSTODY_IN", entity: "CustodyItem", entityId: item.id, summary: `${user.name} استلم أمانة: ${item.description} وزنها ${grossMg} مليجرام عيار ${karat}` });
   });
   revalidatePath("/", "layout");
@@ -972,6 +996,11 @@ export async function counterpartyMovementAction(formData: FormData) {
   const makingPiasters = parseMoneyToPiasters(String(formData.get("makingEgp") ?? "0")) || 0;
   const expectedReturnMg = parseGramsToMg(String(formData.get("expectedGrams") ?? "0")) || 0;
   if (!isKarat(karat)) throw new Error("عيار غير معروف");
+  if (gramsMg < 0 || makingPiasters < 0 || expectedReturnMg < 0)
+    throw new Error("الأرقام السالبة مش مقبولة — الاتجاه بيحدده نوع الحركة");
+  if (gramsMg === 0 && makingPiasters === 0) throw new Error("حركة فاضية — اكتب جرامات أو مصنعية");
+  const cpExists = await db.counterparty.findFirst({ where: { id: counterpartyId, tenantId: TENANT_ID } });
+  if (!cpExists) throw new Error("الورشة/المورد مش موجود");
 
   // Signed from shop perspective: + grams received / making owed.
   let signedGrams = 0;
@@ -1008,11 +1037,13 @@ export async function counterpartyMovementAction(formData: FormData) {
       },
     });
     if (signedGrams !== 0) {
+      // الفيزيائي: الصرف للورشة ينقّص السائب والاستلام يزوّده (LOOSE بيتبع
+      // الإشارة). حساب الطرف عكسه: موجب = دهبنا عنده/مستحق لينا.
       await tx.gramPosting.create({
-        data: { tenantId: TENANT_ID, branchId: BRANCH_ID, account: "WORKSHOP", karat, deltaMg: signedGrams, fineDeltaMg: Math.sign(signedGrams) * fineMg(Math.abs(signedGrams), karat), counterpartyId, memo: `حركة ورشة/مورد: ${type}` },
+        data: { tenantId: TENANT_ID, branchId: BRANCH_ID, account: "LOOSE", karat, deltaMg: signedGrams, fineDeltaMg: Math.sign(signedGrams) * fineMg(Math.abs(signedGrams), karat), memo: `حركة ورشة/مورد: ${type}` },
       });
       await tx.gramPosting.create({
-        data: { tenantId: TENANT_ID, branchId: BRANCH_ID, account: signedGrams > 0 ? "INVENTORY" : "LOOSE", karat, deltaMg: -signedGrams, fineDeltaMg: -Math.sign(signedGrams) * fineMg(Math.abs(signedGrams), karat), memo: `مقابل حركة ورشة/مورد: ${type}` },
+        data: { tenantId: TENANT_ID, branchId: BRANCH_ID, account: "WORKSHOP", karat, deltaMg: -signedGrams, fineDeltaMg: -Math.sign(signedGrams) * fineMg(Math.abs(signedGrams), karat), counterpartyId, memo: `مقابل حركة ورشة/مورد: ${type}` },
       });
     }
     if (type === "SETTLE_CASH" && makingPiasters > 0)
@@ -1518,6 +1549,8 @@ export async function voiceAnswerAction(transcript: string, customerPresent = fa
     };
   }
   if (intent.type === "STOCK_GRAMS") {
+    if (user.role !== "OWNER")
+      return { ...base, answer: "أرقام المركز والمخزون للمعلم بس — التفاصيل على شاشة حالة المحل" };
     const position = await goldPosition();
     const byKarat = position.stockByKarat
       .map((r) => `عيار ${formatNumber(r.karat, { digits })}: ${formatWeightMg(r.netMg, { digits })} جرام`)
@@ -1529,6 +1562,10 @@ export async function voiceAnswerAction(transcript: string, customerPresent = fa
     };
   }
   if (intent.type === "DRAWER") {
+    // العد الأعمى ما يتكسرش بالصوت: المتوقع للمعلم والكاشير بس،
+    // ولو في زبون حاضر ما يتقالش رقم أصلًا مهما كان الدور.
+    if (user.role === "SALES")
+      return { ...base, answer: "رقم الدرج على شاشة التقفيل — مش بالصوت" };
     const { drawerExpectedPiasters } = await import("./queries");
     const expected = await drawerExpectedPiasters();
     return {

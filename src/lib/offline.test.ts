@@ -40,7 +40,7 @@ describe("طابور الأوفلاين — حالة صادقة", () => {
     expect(status.count).toBe(1);
     expect(status.maxAttempts).toBe(1);
     expect(status.lastError).toBe("القطعة اتباعت خلاص");
-    await flushQueue(async () => { throw new Error("net"); });
+    await flushQueue(async () => { throw new Error("net"); }, { force: true });
     expect(queueStatus().maxAttempts).toBe(2);
     expect(queueStatus().lastError).toMatch(/ما وصلتش/);
   });

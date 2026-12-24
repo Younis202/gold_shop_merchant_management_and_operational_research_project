@@ -3,31 +3,53 @@
 // Dec-2026 levels from the research, entered as a merchant price board would
 // be — never hard-coded in the app itself.
 import path from "node:path";
-import { createHash, randomBytes, scryptSync } from "node:crypto";
-import { PrismaLibSql } from "@prisma/adapter-libsql";
+import { scryptSync } from "node:crypto";
+import { copyFileSync, existsSync, mkdirSync } from "node:fs";
+import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { buildPostings, fineMg, priceExchange, type Karat, type TaxConfig } from "../src/lib/domain/gold";
 
+const DB_PATH = process.env.DATABASE_URL?.replace(/^file:/, "") || path.join(process.cwd(), "prisma", "dev.db");
 const db = new PrismaClient({
-  adapter: new PrismaLibSql({ url: "file:" + path.join(process.cwd(), "prisma", "dev.db") }),
+  adapter: new PrismaBetterSqlite3({ url: "file:" + (path.isAbsolute(DB_PATH) ? DB_PATH : path.join(process.cwd(), DB_PATH)) }),
 });
 const TENANT = "demo-shop";
+// ملح ثابت للتجربة بس — البذرة حتمية قابلة للبصمة والمقارنة.
 const hashPin = (pin: string) => {
-  const salt = randomBytes(16);
+  const salt = Buffer.from("almizan-demo-seed-salt", "utf8");
   return `scrypt$${salt.toString("hex")}$${scryptSync(pin, salt, 32, { N: 16384, r: 8, p: 1 }).toString("hex")}`;
 };
-const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000);
-const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000);
+// مرساة زمنية: النهاردة ٦ الصبح بتوقيت القاهرة + إزاحات ثابتة، ففواتير
+// «النهاردة» ما تقعش امبارح لو الزرع حصل قبل الفجر.
+const cairoNow = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Cairo" }));
+const anchor = new Date(Date.now() - ((cairoNow.getHours() - 6) * 60 + cairoNow.getMinutes()) * 60_000);
+const daysAgo = (d: number) => new Date(anchor.getTime() - d * 86_400_000);
+const hoursAgo = (h: number) => new Date(anchor.getTime() + (6 - h) * 3_600_000);
 
+import { auditHash, AUDIT_HASH_VERSION } from "../src/lib/domain/audit-chain";
+let lastAuditHash = "GENESIS";
+let auditClock = 0;
 async function audit(actorId: string | null, action: string, summary: string) {
-  const last = await db.auditEvent.findFirst({ orderBy: { createdAt: "desc" } });
-  const prevHash = last?.hash ?? "GENESIS";
-  const hash = createHash("sha256").update([prevHash, actorId ?? "", action, summary, Date.now()].join("|")).digest("hex");
   const arabSummary = summary.replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
-  await db.auditEvent.create({ data: { tenantId: TENANT, actorId, action, entity: "Seed", summary: arabSummary, prevHash, hash } });
+  const createdAt = new Date(anchor.getTime() + auditClock++ * 60_000);
+  const hash = auditHash({ tenantId: TENANT, prevHash: lastAuditHash, actorId, action, entity: "Seed", entityId: null, summary: arabSummary, createdAt });
+  await db.auditEvent.create({ data: { tenantId: TENANT, actorId, action, entity: "Seed", summary: arabSummary, prevHash: lastAuditHash, hash, hashVersion: AUDIT_HASH_VERSION, createdAt } });
+  lastAuditHash = hash;
 }
 
 async function main() {
+  await db.$queryRawUnsafe("PRAGMA journal_mode=WAL");
+  await db.$executeRawUnsafe("PRAGMA synchronous=FULL");
+  await db.$executeRawUnsafe("PRAGMA foreign_keys=ON");
+  // حماية: البذرة بتمسح كل حاجة — ترفض لو القاعدة فيها محل حقيقي.
+  const existing = await db.shopSetting.findFirst().catch(() => null);
+  if (existing && !existing.shopName.includes("تجريبي") && process.env.FORCE_SEED !== "1")
+    throw new Error("القاعدة فيها بيانات محل حقيقي — البذرة التجريبية مرفوضة (FORCE_SEED=1 للتجاوز الواعي)");
+  const dbFile = path.isAbsolute(DB_PATH) ? DB_PATH : path.join(process.cwd(), DB_PATH);
+  if (existsSync(dbFile)) {
+    mkdirSync(path.join(process.cwd(), "backups"), { recursive: true });
+    copyFileSync(dbFile, path.join(process.cwd(), "backups", `pre-seed-${new Date().toISOString().replace(/[:.]/g, "-")}.db`));
+  }
   // تنظيف كامل لبيانات التجربة
   for (const model of [
     "sequenceCounter", "quoteLog", "sessionDevice", "auditEvent", "approvalRequest", "stocktake", "dailyClosing", "custodyItem", "counterpartyMovement",
@@ -38,9 +60,9 @@ async function main() {
     await db[model].deleteMany({});
   }
 
-  const owner = await db.user.create({ data: { tenantId: TENANT, name: "المعلم محمود", role: "OWNER", pinHash: hashPin("1111") } });
-  const sales = await db.user.create({ data: { tenantId: TENANT, name: "أحمد البيّاع", role: "SALES", pinHash: hashPin("2222") } });
-  const cashier = await db.user.create({ data: { tenantId: TENANT, name: "كريم الكاشير", role: "CASHIER", pinHash: hashPin("3333") } });
+  const owner = await db.user.create({ data: { id: "seed-owner", tenantId: TENANT, name: "المعلم محمود", role: "OWNER", pinHash: hashPin("1111") } });
+  const sales = await db.user.create({ data: { id: "seed-sales", tenantId: TENANT, name: "أحمد البيّاع", role: "SALES", pinHash: hashPin("2222") } });
+  const cashier = await db.user.create({ data: { id: "seed-cashier", tenantId: TENANT, name: "كريم الكاشير", role: "CASHIER", pinHash: hashPin("3333") } });
 
   const settings = await db.shopSetting.create({
     data: {
@@ -87,10 +109,10 @@ async function main() {
   };
 
   const workshop = await db.counterparty.create({
-    data: { tenantId: TENANT, name: "ورشة الحاج سيد", type: "WORKSHOP", phone: "01001234567", wastageToleranceBps: 150 },
+    data: { id: "seed-workshop", tenantId: TENANT, name: "ورشة الحاج سيد", type: "WORKSHOP", phone: "01001234567", wastageToleranceBps: 150 },
   });
   const supplier = await db.counterparty.create({
-    data: { tenantId: TENANT, name: "مصنع النيل للدهب", type: "SUPPLIER", phone: "01007654321", wastageToleranceBps: 100 },
+    data: { id: "seed-supplier", tenantId: TENANT, name: "مصنع النيل للدهب", type: "SUPPLIER", phone: "01007654321", wastageToleranceBps: 100 },
   });
 
   const customers = await Promise.all(
@@ -148,8 +170,8 @@ async function main() {
   // دهب سائب (كسر) افتتاحي
   await db.gramPosting.createMany({
     data: [
-      { tenantId: TENANT, account: "LOOSE", karat: 21, deltaMg: 62_400, fineDeltaMg: fineMg(62_400, 21), memo: "رصيد كسر افتتاحي تجريبي", createdAt: daysAgo(30) },
-      { tenantId: TENANT, account: "OPENING", karat: 21, deltaMg: -62_400, fineDeltaMg: -fineMg(62_400, 21), memo: "مقابل رصيد كسر افتتاحي", createdAt: daysAgo(30) },
+      { tenantId: TENANT, account: "LOOSE", karat: 21, deltaMg: 120_000, fineDeltaMg: fineMg(120_000, 21), memo: "رصيد كسر افتتاحي تجريبي", createdAt: daysAgo(30) },
+      { tenantId: TENANT, account: "OPENING", karat: 21, deltaMg: -120_000, fineDeltaMg: -fineMg(120_000, 21), memo: "مقابل رصيد كسر افتتاحي", createdAt: daysAgo(30) },
     ],
   });
 
@@ -159,10 +181,24 @@ async function main() {
       { tenantId: TENANT, counterpartyId: supplier.id, type: "PURCHASE", karat: 21, gramsMg: 45_000, makingPiasters: 675_000, actorId: owner.id, note: "قطع جديدة — تجريبي", createdAt: daysAgo(9) },
       { tenantId: TENANT, counterpartyId: supplier.id, type: "SETTLE_GRAMS", karat: 21, gramsMg: -20_000, makingPiasters: 0, actorId: owner.id, note: "رجعنا كسر — تجريبي", createdAt: daysAgo(4) },
       { tenantId: TENANT, counterpartyId: workshop.id, type: "ISSUE", karat: 21, gramsMg: -80_000, makingPiasters: 0, actorId: owner.id, note: "كسر للتصنيع — تجريبي", createdAt: daysAgo(7) },
-      { tenantId: TENANT, counterpartyId: workshop.id, type: "RETURN", karat: 21, gramsMg: 78_650, makingPiasters: 1_179_750, wastageMg: 1_350, actorId: owner.id, note: "استلام غوايش — فاقد ضمن المسموح", createdAt: daysAgo(2) },
+      { tenantId: TENANT, counterpartyId: workshop.id, type: "RETURN", karat: 21, gramsMg: 78_650, makingPiasters: 1_179_750, wastageMg: 1_350, actorId: owner.id, note: "استلام غوايش — فاقد عدّى المسموح (حالة تنبيه للعرض)", createdAt: daysAgo(2) },
       { tenantId: TENANT, counterpartyId: workshop.id, type: "SETTLE_CASH", karat: 21, gramsMg: 0, makingPiasters: -600_000, actorId: owner.id, note: "دفعة مصنعية — تجريبي", createdAt: daysAgo(1) },
     ],
   });
+
+  // قيود دفتر مقابلة لحركات الورش/المورد — نفس منطق الإنتاج: السائب
+  // بيتبع الإشارة وحساب الطرف عكسه. الشراء قطع دخلت مخزون افتتاحي
+  // أصلًا فقيده مقابل الافتتاحي، والتسوية كسر رجع للمورد من السائب.
+  const gramPair = async (signedMg: number, counterpartyId: string, memo: string, at: Date) => {
+    await db.gramPosting.createMany({ data: [
+      { tenantId: TENANT, account: "LOOSE", karat: 21, deltaMg: signedMg, fineDeltaMg: Math.sign(signedMg) * fineMg(Math.abs(signedMg), 21), memo, createdAt: at },
+      { tenantId: TENANT, account: "WORKSHOP", karat: 21, deltaMg: -signedMg, fineDeltaMg: -Math.sign(signedMg) * fineMg(Math.abs(signedMg), 21), counterpartyId, memo: `مقابل — ${memo}`, createdAt: at },
+    ]});
+  };
+  await gramPair(-80_000, workshop.id, "صرف كسر للورشة — تجريبي", daysAgo(7));
+  await gramPair(78_650, workshop.id, "استلام من الورشة — تجريبي", daysAgo(2));
+  await gramPair(-20_000, supplier.id, "تسوية كسر للمورد — تجريبي", daysAgo(4));
+  await db.moneyPosting.create({ data: { tenantId: TENANT, account: "CASH", deltaPiasters: -600_000, counterpartyId: workshop.id, memo: "دفع مصنعية لورشة/مورد — تجريبي", createdAt: daysAgo(2) } });
 
   // أمانات وتصليح وحجز
   await db.custodyItem.createMany({
@@ -172,6 +208,15 @@ async function main() {
       { tenantId: TENANT, customerId: customers[2].id, type: "RESERVATION", description: "حجز شبكة — دفعة أولى", karat: 21, grossMg: 37_600, netMg: 37_600, status: "HELD", pieceId: pieces[9].id, depositPiasters: 5_000_000, promisedAt: daysAgo(-20), createdAt: daysAgo(6) },
     ],
   });
+
+  // عربونات الأمانات: كاش دخل الدرج وقتها + التزام — بتاريخ الاستلام
+  // (قبل تقفيل امبارح) فما تلخبطش درج النهاردة.
+  for (const [amount, at, desc] of [[20_000, daysAgo(3), "تضييق خاتم"], [5_000_000, daysAgo(6), "حجز شبكة"]] as const) {
+    await db.moneyPosting.createMany({ data: [
+      { tenantId: TENANT, account: "CASH", deltaPiasters: amount, memo: `عربون أمانة/حجز: ${desc} — تجريبي`, createdAt: at },
+      { tenantId: TENANT, account: "DEPOSIT", deltaPiasters: -amount, memo: `التزام عربون: ${desc} — تجريبي`, createdAt: at },
+    ]});
+  }
 
   await audit(owner.id, "SEED", "اتجهزت بيانات تجريبية موسومة بوضوح للعرض والاختبار");
 
@@ -289,7 +334,7 @@ async function main() {
       movementsPiasters: 265_000, expensesPiasters: 15_000,
       expectedCashPiasters: 1_250_000, countedCashPiasters: 1_250_000, variancePiasters: 0,
       denominationsJson: JSON.stringify({ "200": 50, "100": 20, "50": 8, "20": 4, "10": 2 }),
-      gramsOutMg: 12_450, gramsInMg: 8_100, note: "تقغيل تجريبي",
+      gramsOutMg: 3_420, gramsInMg: 0, note: "تقفيل تجريبي",
       lockedAt: daysAgo(1), createdAt: daysAgo(1),
     },
   });

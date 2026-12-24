@@ -1,6 +1,8 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { db, TENANT_ID } from "./db";
+import type { Prisma } from "@/generated/prisma/client";
+import { encryptBackup } from "@/lib/domain/backup";
 import { appendAudit } from "./audit";
 import { resetInvoiceCounter } from "./sequence";
 import {
@@ -22,6 +24,12 @@ function plain(rows: unknown[]): Row[] {
 }
 
 export async function collectBackup(): Promise<BackupFile> {
+  // لقطة متسقة: كل الجداول جوه معاملة قراءة واحدة — بيع أثناء الجمع ما
+  // يعملش نسخة ممزقة (فاتورة من غير قيودها) بصمتها سليمة على التمزق.
+  return db.$transaction((tx) => collectBackupTx(tx), { timeout: 60_000 });
+}
+
+async function collectBackupTx(db: Prisma.TransactionClient): Promise<BackupFile> {
   const t = TENANT_ID;
   const [
     settings, users, customers, counterparties, priceBoards, priceLines, pieces,
@@ -105,8 +113,12 @@ export async function restoreBackup(value: unknown, actorName: string): Promise<
   try {
     const dir = path.join(process.cwd(), "backups");
     await mkdir(dir, { recursive: true });
-    const file = path.join(dir, `pre-restore-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
-    await writeFile(file, JSON.stringify(await collectBackup(), null, 2), { mode: 0o600 });
+    const passphrase = process.env.BACKUP_PASSPHRASE ?? "";
+    const file = path.join(dir, `pre-restore-${new Date().toISOString().replace(/[:.]/g, "-")}${passphrase ? ".encrypted" : ""}.json`);
+    const snapshot = await collectBackup();
+    // نسخة الأمان فيها هاشات PIN وأرقام قومية: مشفرة لو في كلمة سر،
+    // وغير كده صلاحيات ٠٦٠٠ على جهاز المحل بس.
+    await writeFile(file, JSON.stringify(passphrase ? encryptBackup(snapshot, passphrase) : snapshot, null, 2), { mode: 0o600 });
     preRestoreSnapshot = file;
   } catch {
     preRestoreSnapshot = null; // بيئة من غير قرص قابل للكتابة — الاستعادة تكمل، والتقرير يقول

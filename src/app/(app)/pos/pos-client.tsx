@@ -150,7 +150,8 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
   function addByScan() {
     const q = query.trim();
     if (!q) return;
-    const hit = pieces.find((p) => p.tag === q) ?? available[0];
+    const hit = pieces.find((p) => p.tag === q);
+    if (!hit) { setError(m.pos.scanNotFound); searchRef.current?.focus(); return; }
     if (hit && !selectedIds.includes(hit.id)) {
       setSelectedIds((ids) => [...ids, hit.id]);
       setQuery("");
@@ -216,6 +217,7 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
       tenders: TENDERS.map((t) => ({ method: t.method, amountEgp: finalTenders[t.method] ?? "" })).filter(
         (t) => t.amountEgp !== "",
       ),
+      ownerPin: withOwnerPin || undefined,
     };
     // لقطة الإيصال الحراري من نفس أرقام الفاتورة قبل ما الشاشة تتصفر.
     const receiptBase: Omit<ReceiptData, "invoiceNumber" | "provisional"> = {
@@ -268,7 +270,7 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
       digits,
     };
     if (!navigator.onLine) {
-      enqueueInvoice(payload);
+      enqueueInvoice({ ...payload, ownerPin: undefined });
       setDone({
         number: 0,
         netDuePiasters: netDue,
@@ -290,9 +292,12 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
             netDuePiasters: res.netDuePiasters ?? netDue,
           },
         });
-      else setError(res.error ?? m.errors.generic);
+      else if (res.needsOwnerApproval) {
+        setApproval({ discountPiasters: res.discountPiasters ?? 0, limitPiasters: res.discountLimitPiasters ?? 0 });
+        setError(res.error ?? m.errors.generic);
+      } else setError(res.error ?? m.errors.generic);
     } catch {
-      enqueueInvoice(payload);
+      enqueueInvoice({ ...payload, ownerPin: undefined });
       setDone({
         number: 0,
         netDuePiasters: netDue,

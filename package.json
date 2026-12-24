@@ -9,17 +9,18 @@
     "test": "vitest run",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
-    "db:setup": "prisma db push && tsx prisma/seed.ts",
+    "db:setup": "prisma migrate deploy && tsx prisma/seed.ts",
     "backup": "tsx scripts/backup.ts",
-    "restore": "tsx scripts/restore.ts"
+    "restore": "tsx scripts/restore.ts",
+    "db:migrate": "prisma migrate deploy"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans-arabic": "^5.2.0",
     "@fontsource/noto-kufi-arabic": "^5.3.1",
     "@fontsource/noto-sans-arabic": "^5.3.1",
-    "@libsql/client": "^0.15.0",
-    "@prisma/adapter-libsql": "^7.0.0",
+    "@prisma/adapter-better-sqlite3": "^7.10.1",
     "@prisma/client": "^7.0.0",
+    "better-sqlite3": "^13.2.0",
     "lucide-react": "^1.96.0",
     "next": "^16.0.0",
     "react": "^19.2.0",
