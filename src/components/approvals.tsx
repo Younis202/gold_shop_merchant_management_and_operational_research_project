@@ -6,13 +6,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDownRight, BadgePercent, Check, Hourglass, KeyRound, PackageCheck, ShieldCheck, X } from "lucide-react";
 import { messages } from "@/lib/i18n";
 import type { DigitStyle } from "@/lib/format";
 import { decideApprovalAction, requestApprovalAction } from "@/lib/infra/actions";
 import type { ApprovalKind } from "@/lib/domain/approvals";
 import { Count } from "./num";
-import { AvatarTile, CountPill, EntityCard, FieldTile, IconTile, SectionHead, StatusPill, selectTile } from "./designed";
+import { AvatarTile, CountPill, EntityCard, FieldTile, StatusPill, selectTile } from "./designed";
 import { Module } from "./ui";
 
 const m = messages("ar");
@@ -23,12 +22,6 @@ export interface PendingApproval {
   summary: string;
   makerName: string;
 }
-
-const KIND_ICON: Record<ApprovalKind, React.ReactNode> = {
-  DISCOUNT_OVERRIDE: <BadgePercent size={24} strokeWidth={1.9} />,
-  CUSTODY_DELIVERY: <PackageCheck size={24} strokeWidth={1.9} />,
-  INVOICE_REVERSAL: <ArrowDownRight size={24} strokeWidth={1.9} />,
-};
 
 const pinInput =
   "min-h-12 w-full min-w-0 rounded-md bg-canvas px-3 text-center text-[22px] font-bold tracking-[0.35em] outline-none transition duration-150 focus:bg-white";
@@ -64,14 +57,11 @@ function ApprovalCard({ req }: { req: PendingApproval }) {
   return (
     <EntityCard tone="warn">
       <div className="flex items-start gap-3.5">
-        <IconTile tone="warn" size="lg">
-          {KIND_ICON[req.kind]}
-        </IconTile>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[18px] font-bold leading-snug">{m.approvals.kind[req.kind]}</span>
             <StatusPill tone="warn">
-              <Hourglass size={15} aria-hidden /> {m.approvals.pending}
+              {m.approvals.pending}
             </StatusPill>
           </div>
           <p className="mt-1.5 break-words text-[16px] font-medium leading-[1.8] text-ink2 [overflow-wrap:anywhere]">
@@ -86,13 +76,11 @@ function ApprovalCard({ req }: { req: PendingApproval }) {
 
       {done ? (
         <p className="mt-4 flex items-center gap-2.5 rounded-[10px] bg-[var(--color-primary-soft)] px-4 py-3 text-[16px] font-bold text-primary-dark" role="status">
-          <Check size={21} aria-hidden />
           {done === "APPROVED" ? m.approvals.approved : m.approvals.rejected}
         </p>
       ) : (
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <FieldTile
-            icon={<KeyRound size={18} />}
             tone="ink"
             label={m.approvals.ownerPin}
             htmlFor={`approval-pin-${req.id}`}
@@ -118,7 +106,7 @@ function ApprovalCard({ req }: { req: PendingApproval }) {
             onClick={() => void decide("APPROVE")}
             className="btn-primary min-h-14 flex-1 px-6 text-[17px] disabled:opacity-50 sm:flex-none"
           >
-            <ShieldCheck size={22} aria-hidden /> {m.approvals.approve}
+            {m.approvals.approve}
           </button>
           <button
             type="button"
@@ -126,7 +114,7 @@ function ApprovalCard({ req }: { req: PendingApproval }) {
             onClick={() => void decide("REJECT")}
             className={`inline-flex min-h-14 items-center gap-1.5 rounded-[10px] border border-line bg-white px-5 text-[16px] font-bold text-warn hover:border-warn hover:bg-[var(--color-warn-soft)] disabled:opacity-50 ${selectTile}`}
           >
-            <X size={20} aria-hidden /> {m.approvals.reject}
+            {m.approvals.reject}
           </button>
         </div>
       )}
@@ -144,17 +132,17 @@ export function ApprovalsInbox({ requests, digits }: { requests: PendingApproval
   if (requests.length === 0) return null;
   return (
     <Module className="mb-5 min-w-0">
-      <SectionHead
-        icon={<ShieldCheck size={24} strokeWidth={1.9} />}
-        tone="warn"
-        title={m.approvals.title}
-        sub={m.approvals.note}
-        end={
+      <div className="mb-6 flex flex-wrap items-center gap-4">
+        <div className="min-w-0">
+          <h2 className="text-[20px] font-bold leading-snug">{m.approvals.title}</h2>
+          <p className="mt-0.5 text-[15px] leading-snug text-ink3">{m.approvals.note}</p>
+        </div>
+        <div className="ms-auto flex shrink-0 items-center gap-2">
           <CountPill>
             <Count value={requests.length} digits={digits} />
           </CountPill>
-        }
-      />
+        </div>
+      </div>
       <ul className="grid gap-3.5">
         {requests.map((req) => (
           <li key={req.id}>
@@ -186,7 +174,7 @@ export function RequestApprovalButton({
   if (sent)
     return (
       <StatusPill tone="warn">
-        <Hourglass size={15} aria-hidden /> {m.approvals.pending}
+        {m.approvals.pending}
       </StatusPill>
     );
 
@@ -215,7 +203,7 @@ export function RequestApprovalButton({
           }
         }}
       >
-        <ShieldCheck size={19} aria-hidden /> {label}
+        {label}
       </button>
       {error ? (
         <span className="max-w-64 text-end text-[14px] font-bold leading-snug text-warn" role="alert">

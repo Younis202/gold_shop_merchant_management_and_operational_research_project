@@ -23,7 +23,7 @@ export default async function BoardPage() {
   return (
     <div className="h-dvh overflow-y-auto bg-[#f5f5f5] text-[#111]">
       <div className="mx-auto flex min-h-full w-full max-w-[1560px] flex-col gap-5 px-6 py-7 sm:px-10 lg:px-14 lg:py-9">
-        <header className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
+        <header className="flex flex-wrap items-baseline gap-x-5 gap-y-2 rounded-[18px] bg-white px-8 py-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
           <h1 className="text-[32px] font-bold leading-tight max-sm:text-[26px]">
             {settings.shopName}
             <span className="ms-3 font-semibold text-ink3">{m.board.title}</span>
@@ -55,7 +55,7 @@ export default async function BoardPage() {
 
             {/* البطل: عيار ٢١ — بيع أكبر رقم، وشراء بعده */}
             <section
-              className="grid flex-1 items-center gap-x-12 gap-y-8 rounded-[18px] bg-white px-8 py-9 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:px-12 lg:grid-cols-[auto_1.2fr_1fr]"
+              className="grid flex-1 items-center gap-x-12 gap-y-8 rounded-[18px] bg-white px-8 py-7 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:px-12 lg:grid-cols-[auto_1.2fr_1fr]"
               aria-label={`${m.common.karat} ٢١`}
             >
               <div>
@@ -63,22 +63,29 @@ export default async function BoardPage() {
                   {m.common.karat} <Count value={21} digits={digits} />
                 </p>
                 <p className="mt-1 text-[19px] font-semibold text-ink3">{m.board.subtitle}</p>
+                <p className="mt-4 text-[17px] font-semibold text-ink3">
+                  الفرق بين البيع والشراء{" "}
+                  <span className="font-bold text-ink">
+                    <Num>{formatPricePerGram(hero.sellPiastersPerGram - hero.buyPiastersPerGram, { digits })}</Num>
+                  </span>{" "}
+                  {m.common.egp}
+                </p>
               </div>
-              <div className="min-w-0 lg:border-s lg:border-[#f0f0f0] lg:ps-12">
+              <div className="min-w-0 lg:ps-12">
                 <p className="text-[24px] font-bold leading-snug text-primary-dark">
                   {m.common.sell} <span className="text-[18px] font-semibold text-ink3">· {m.board.weSell}</span>
                 </p>
-                <p className="mt-2 whitespace-nowrap font-bold leading-none" style={{ fontSize: "clamp(84px, 11vw, 168px)" }}>
+                <p className="mt-2 whitespace-nowrap font-bold leading-none" style={{ fontSize: "clamp(92px, 12vw, 184px)" }}>
                   <Num>{formatPricePerGram(hero.sellPiastersPerGram, { digits })}</Num>
                 </p>
               </div>
-              <div className="min-w-0 lg:border-s lg:border-[#f0f0f0] lg:ps-12">
+              <div className="min-w-0 lg:ps-12">
                 <p className="text-[24px] font-bold leading-snug text-ink2">
                   {m.common.buy} <span className="text-[18px] font-semibold text-ink3">· {m.board.weBuy}</span>
                 </p>
                 <p
                   className="mt-2 whitespace-nowrap font-bold leading-none text-ink2"
-                  style={{ fontSize: "clamp(60px, 8vw, 116px)" }}
+                  style={{ fontSize: "clamp(66px, 8.6vw, 128px)" }}
                 >
                   <Num>{formatPricePerGram(hero.buyPiastersPerGram, { digits })}</Num>
                 </p>
@@ -97,10 +104,17 @@ export default async function BoardPage() {
                     <Num>{formatNumber(8, { digits })}</Num> {m.common.gram} · {m.common.sell}
                   </p>
                 </div>
-                <p className="ms-auto whitespace-nowrap text-[56px] font-bold leading-none max-sm:text-[42px]">
-                  <Num>{formatPricePerGram(hero.sellPiastersPerGram * 8, { digits })}</Num>
-                  <span className="ms-2 text-[20px] font-semibold text-ink3">{m.common.egp}</span>
-                </p>
+                <div className="ms-auto text-end">
+                  <p className="whitespace-nowrap text-[56px] font-bold leading-none max-sm:text-[42px]">
+                    <Num>{formatPricePerGram(hero.sellPiastersPerGram * 8, { digits })}</Num>
+                    <span className="ms-2 text-[20px] font-semibold text-ink3">{m.common.egp}</span>
+                  </p>
+                  <p className="mt-2 whitespace-nowrap text-[20px] font-bold leading-none text-ink2">
+                    {m.common.buy}{" "}
+                    <Num>{formatPricePerGram(hero.buyPiastersPerGram * 8, { digits })}</Num>{" "}
+                    <span className="text-[16px] font-semibold text-ink3">{m.common.egp}</span>
+                  </p>
+                </div>
               </section>
 
               {/* باقي العيارات جدول */}
@@ -118,14 +132,14 @@ export default async function BoardPage() {
                   </thead>
                   <tbody>
                     {others.map((l) => (
-                      <tr key={l.karat} className="border-t border-[#f0f0f0]">
-                        <td className="whitespace-nowrap py-3 text-[24px] font-bold">
+                      <tr key={l.karat} className="">
+                        <td className="whitespace-nowrap py-4 text-[24px] font-bold">
                           <Count value={l.karat} digits={digits} />
                         </td>
-                        <td className="whitespace-nowrap py-3 text-end text-[40px] font-bold leading-none max-sm:text-[32px]">
+                        <td className="whitespace-nowrap py-4 text-end text-[40px] font-bold leading-none max-sm:text-[32px]">
                           <Num>{formatPricePerGram(l.sellPiastersPerGram, { digits })}</Num>
                         </td>
-                        <td className="whitespace-nowrap py-3 text-end text-[40px] font-bold leading-none text-ink2 max-sm:text-[32px]">
+                        <td className="whitespace-nowrap py-4 text-end text-[40px] font-bold leading-none text-ink2 max-sm:text-[32px]">
                           <Num>{formatPricePerGram(l.buyPiastersPerGram, { digits })}</Num>
                         </td>
                       </tr>
@@ -135,7 +149,7 @@ export default async function BoardPage() {
               </section>
             </div>
 
-            <footer className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <footer className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[18px] bg-white px-8 py-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
               <span className="text-[16px] font-semibold text-ink3">
                 {m.priceStrip.version} <Num>{formatNumber(board.version, { digits })}</Num>
               </span>

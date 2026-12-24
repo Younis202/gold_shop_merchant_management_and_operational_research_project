@@ -257,7 +257,7 @@ export const ar = {
     looseMetal: "كسر",
     sellFromPos: "بيع من الكاشير",
     metalValueBuy: "قيمة المعدن",
-    piecesInShop: "قطع",
+    piecesInShop: "قطع في الخزنة",
     deadNeedsDecision: "راكدة",
     allStatuses: "كل الحالات",
     searchNameCode: "دوّر باسم أو كود…",

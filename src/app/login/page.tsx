@@ -1,7 +1,9 @@
 import { db, TENANT_ID } from "@/lib/infra/db";
 import { loginAction } from "@/lib/infra/actions";
 import { messages } from "@/lib/i18n";
-import { ScaleMark } from "@/components/glyph";
+import { getSettings, latestBoard, boardPrice } from "@/lib/infra/queries";
+import { formatNumber, formatPricePerGram, type DigitStyle } from "@/lib/format";
+import { Num } from "@/components/num";
 
 const m = messages("ar");
 export const dynamic = "force-dynamic";
@@ -13,17 +15,45 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   // تلميح أرقام التجربة وبادج البيانات التجريبية يظهروا في وضع العرض بس —
   // من غير NEXT_PUBLIC_DEMO=1 الصفحة ما بتقولش أرقام حد ولا بتدّعي إن البيانات تجريبية.
   const isDemo = process.env.NEXT_PUBLIC_DEMO === "1";
-  const users = await db.user.findMany({ where: { tenantId: TENANT_ID, active: true }, orderBy: { createdAt: "asc" } });
+  const [users, settings, board] = await Promise.all([
+    db.user.findMany({ where: { tenantId: TENANT_ID, active: true }, orderBy: { createdAt: "asc" } }),
+    getSettings(),
+    latestBoard(),
+  ]);
+  const digits = (settings.digitStyle as DigitStyle) ?? "arab";
+  const cairoDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(d);
+  const boardStale = board !== null && cairoDay(board.createdAt) !== cairoDay(new Date());
   return (
     <div className="h-dvh overflow-y-auto bg-[#f5f5f5] text-[#111]">
       <div className="mx-auto grid min-h-full w-full max-w-[1080px] items-center gap-6 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-14">
         <section className="px-2 max-lg:text-center">
-          <ScaleMark size={56} className="text-[#111] max-lg:mx-auto" />
-          <h1 className="mt-5 text-[56px] font-bold leading-[1.15] max-sm:text-[42px]">
+          <h1 className="text-[64px] font-bold leading-[1.15] max-sm:text-[42px]">
             {m.appName}
             <span className="text-primary">.</span>
           </h1>
           <p className="mt-3 max-w-[420px] text-[20px] leading-relaxed text-ink2 max-lg:mx-auto">{m.appTagline}</p>
+          {board ? (
+            <div className="mt-10 max-w-[420px] rounded-[18px] bg-white px-6 py-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] max-lg:mx-auto">
+              <p className="text-[16px] font-bold text-ink2">
+                {m.common.karat} <Num>{formatNumber(21, { digits })}</Num> {m.common.perGram}
+                {boardStale ? <span className="ms-2 font-bold text-warn">· {m.common.stalePrice}</span> : null}
+              </p>
+              <p className="mt-2 flex flex-wrap items-baseline gap-x-8 gap-y-1 max-lg:justify-center">
+                <span className="text-[17px] font-bold text-primary-dark">
+                  {m.common.sell}{" "}
+                  <span className="text-[34px] font-bold leading-none text-ink">
+                    <Num>{formatPricePerGram(boardPrice(board, 21, "sell"), { digits })}</Num>
+                  </span>
+                </span>
+                <span className="text-[17px] font-bold text-ink2">
+                  {m.common.buy}{" "}
+                  <span className="text-[26px] font-bold leading-none">
+                    <Num>{formatPricePerGram(boardPrice(board, 21, "buy"), { digits })}</Num>
+                  </span>
+                </span>
+              </p>
+            </div>
+          ) : null}
           {isDemo ? <p className="mt-6 text-[15px] font-bold text-warn">{m.demoBadge}</p> : null}
         </section>
 
@@ -36,7 +66,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             {users.map((u, i) => (
               <label
                 key={u.id}
-                className="flex min-h-[64px] cursor-pointer items-center gap-3.5 rounded-[12px] border border-[#e8e8e8] bg-white px-5 transition-colors duration-150 hover:border-[#c9c9c9] has-checked:border-[#111] has-checked:bg-[#111] has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-[rgba(10,107,63,0.4)] has-focus-visible:outline-offset-2"
+                className="flex min-h-[68px] cursor-pointer items-center gap-3.5 rounded-[12px] bg-[#f7f7f5] px-5 transition-colors duration-150 hover:border-[#c9c9c9] has-checked:border-[#111] has-checked:bg-[#111] has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-[rgba(10,107,63,0.4)] has-focus-visible:outline-offset-2"
               >
                 <input
                   type="radio"

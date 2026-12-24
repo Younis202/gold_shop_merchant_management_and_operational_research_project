@@ -5,6 +5,7 @@ import {
   canonicalJson,
   decryptBackup,
   encryptBackup,
+  inspectBackup,
   validateBackup,
   type BackupTables,
 } from "./backup";
@@ -88,5 +89,45 @@ describe("encryptBackup / decryptBackup", () => {
     expect(() => decryptBackup(encrypted, "wrong passphrase")).toThrow();
     expect(() => decryptBackup(encrypted, "")).toThrow();
     expect(() => encryptBackup(backup, "short")).toThrow();
+  });
+});
+
+
+describe("inspectBackup — فحص قبل الاستعادة", () => {
+  it("نسخة سليمة: أعداد وسلسلة تدقيق متحققة", async () => {
+    const { auditHash } = await import("./audit-chain");
+    const tables = sampleTables();
+    const base = {
+      tenantId: "demo-shop", prevHash: "GENESIS", actorId: "u1", action: "INVOICE_CREATED",
+      entity: "Invoice", entityId: "i1", summary: "فاتورة ١٠٠١",
+      createdAt: new Date("2026-12-24T01:00:00.000Z"),
+    };
+    tables.auditEvents = [{ ...base, createdAt: base.createdAt.toISOString(), hash: auditHash(base), hashVersion: 2 }];
+    const backup = buildBackup(tables, "demo-shop");
+    const verdict = inspectBackup(JSON.parse(JSON.stringify(backup)), "demo-shop");
+    expect(verdict.ok).toBe(true);
+    expect(verdict.audit).toMatchObject({ ok: true, verified: 1, legacy: 0 });
+    expect(verdict.counts?.invoices).toBe(1);
+    expect(verdict.totalRows).toBeGreaterThan(0);
+  });
+
+  it("بصمة سليمة بس سلسلة مكسورة جوه الملف = الفحص يرفض", () => {
+    const tables = sampleTables();
+    tables.auditEvents = [{
+      tenantId: "demo-shop", prevHash: "GENESIS", actorId: "u1", action: "X", entity: "Invoice",
+      entityId: "i1", summary: "ملخص متعدل", createdAt: "2026-12-24T01:00:00.000Z",
+      hash: "0".repeat(64), hashVersion: 2,
+    }];
+    const backup = buildBackup(tables, "demo-shop"); // البصمة بتتحسب على المحتوى المكسور نفسه
+    const verdict = inspectBackup(JSON.parse(JSON.stringify(backup)), "demo-shop");
+    expect(verdict.ok).toBe(false);
+    expect(verdict.audit?.firstBadIndex).toBe(0);
+    expect(verdict.error).toMatch(/سلسلة التدقيق/);
+  });
+
+  it("ملف غريب أو محل تاني: رفض من غير أعداد", () => {
+    expect(inspectBackup({ hello: 1 }).ok).toBe(false);
+    const backup = buildBackup(sampleTables(), "demo-shop");
+    expect(inspectBackup(backup, "other-shop")).toMatchObject({ ok: false, counts: null });
   });
 });

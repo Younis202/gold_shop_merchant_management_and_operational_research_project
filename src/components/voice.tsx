@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Mic, MicOff, Volume2, X } from "lucide-react";
 import { messages } from "@/lib/i18n";
 import { voiceAnswerAction, type VoiceAnswer } from "@/lib/infra/actions";
 
@@ -105,7 +104,6 @@ export function VoiceButton() {
         aria-label={m.voice.title}
         className="sys-voice no-print"
       >
-        <Mic size={16} />
         {m.voice.talk}
       </button>
 
@@ -115,7 +113,7 @@ export function VoiceButton() {
             <div className="mb-1 flex items-center justify-between">
               <h2 className="text-[18px] font-semibold">{m.voice.title}</h2>
               <button type="button" aria-label={m.common.close} onClick={() => setOpen(false)} className="text-ink3 hover:text-ink">
-                <X size={22} />
+                {m.common.close}
               </button>
             </div>
             <p className="mb-4 text-[15px] leading-relaxed text-ink3">{m.voice.hint}</p>
@@ -135,7 +133,6 @@ export function VoiceButton() {
               onClick={toggleListen}
               className={`btn-primary w-full !min-h-16 text-[18px] ${listening ? "!border-warn !bg-warn" : ""}`}
             >
-              {listening ? <MicOff size={24} /> : <Mic size={24} />}
               {listening ? m.voice.listening : m.voice.pressTalk}
             </button>
 
@@ -180,7 +177,7 @@ export function VoiceButton() {
                     <div className="mt-3 flex items-start gap-2">
                       <p className="flex-1 text-[18px] font-bold leading-relaxed">{answer.answer}</p>
                       <button type="button" aria-label={m.voice.hearAnswer} className="btn-ghost !min-h-10 !px-3" onClick={() => speak(answer.answer)}>
-                        <Volume2 size={24} />
+                        
                       </button>
                     </div>
                     {answer.formula ? <p className="mt-1.5 text-[15px] text-ink3">{answer.formula}</p> : null}

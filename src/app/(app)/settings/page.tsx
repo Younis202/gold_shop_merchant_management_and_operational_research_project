@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { requireUser } from "@/lib/infra/auth";
+import { currentSessionId, requireUser } from "@/lib/infra/auth";
 import { db, TENANT_ID } from "@/lib/infra/db";
 import { publishBoardAction, revokeSessionAction, updateSettingsAction } from "@/lib/infra/actions";
 import { boardPrice, getSettings, latestBoard, taxConfigFrom } from "@/lib/infra/queries";
@@ -11,6 +11,7 @@ import { BackupPanel } from "./backup-panel";
 import { UsersPanel } from "./users-panel";
 import { ApprovalsPanel } from "@/components/approvals-panel";
 import type { Role } from "@/lib/domain/permissions";
+import { verifyAuditChain } from "@/lib/domain/audit-chain";
 
 const m = messages("ar");
 export const dynamic = "force-dynamic";
@@ -60,7 +61,7 @@ function deviceWord(ua: string | null): string | null {
 
 export default async function SettingsPage() {
   const me = await requireUser(["OWNER"]);
-  const [settings, board, users, sessions] = await Promise.all([
+  const [settings, board, users, sessions, auditEvents, mySessionId] = await Promise.all([
     getSettings(),
     latestBoard(),
     db.user.findMany({
@@ -69,7 +70,14 @@ export default async function SettingsPage() {
       orderBy: { createdAt: "asc" },
     }),
     db.sessionDevice.findMany({ where: { tenantId: TENANT_ID, revokedAt: null }, orderBy: { createdAt: "desc" }, take: 12 }),
+    db.auditEvent.findMany({
+      where: { tenantId: TENANT_ID },
+      select: { tenantId: true, prevHash: true, actorId: true, action: true, entity: true, entityId: true, summary: true, createdAt: true, hash: true, hashVersion: true },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    }),
+    currentSessionId(),
   ]);
+  const auditVerdict = verifyAuditChain(auditEvents);
   const userName = (id: string) => users.find((u) => u.id === id)?.name ?? "";
   const digits = (settings.digitStyle as DigitStyle) ?? "arab";
   const egp = (piasters: number) => formatMoneyPiasters(piasters, { digits, showPiasters: piasters % 100 !== 0 });
@@ -256,7 +264,7 @@ export default async function SettingsPage() {
           </form>
         </section>
 
-          <section className={`${panel} flex h-[224px] shrink-0 flex-col`} aria-label={m.settings.example}>
+          <section className={`${panel} flex h-[196px] shrink-0 flex-col`} aria-label={m.settings.example}>
             <PanelHead title={m.settings.example} sub={m.settings.exampleText} />
             <div className="scroll-afford min-h-0 flex-1 overflow-y-auto px-6 py-3">
               <div className="grid grid-cols-2 gap-x-6">
@@ -317,7 +325,10 @@ export default async function SettingsPage() {
                       return (
                         <tr key={sess.id}>
                           <td className="!min-w-0">
-                            <span className="block max-w-[140px] truncate font-semibold">{userName(sess.userId)}</span>
+                            <span className="block max-w-[140px] truncate font-semibold">
+                              {userName(sess.userId)}
+                              {sess.id === mySessionId ? <span className="ms-1.5 text-[14px] font-bold text-primary-dark">· الجهاز ده</span> : null}
+                            </span>
                             {dev ? <span className="block text-[14px] text-ink3">{dev}</span> : null}
                           </td>
                           <td className="whitespace-nowrap text-[15px] text-ink2">
@@ -325,12 +336,16 @@ export default async function SettingsPage() {
                           </td>
                           <td className="whitespace-nowrap text-end">
                             <form action={revokeSessionAction.bind(null, sess.id)}>
-                              <button
-                                type="submit"
-                                className="min-h-10 rounded-[10px] border border-[#e2e2e2] bg-white px-3.5 text-[15px] font-bold text-warn transition-colors duration-150 hover:border-warn hover:bg-[#fdecea]"
-                              >
-                                {m.settings.revoke}
-                              </button>
+                              {sess.id === mySessionId ? (
+                                <span className="text-[14px] font-semibold text-ink3">خروج من السكة</span>
+                              ) : (
+                                <button
+                                  type="submit"
+                                  className="min-h-10 rounded-[10px] border border-[#e2e2e2] bg-white px-3.5 text-[15px] font-bold text-warn transition-colors duration-150 hover:border-warn hover:bg-[#fdecea]"
+                                >
+                                  {m.settings.revoke}
+                                </button>
+                              )}
                             </form>
                           </td>
                         </tr>
@@ -342,7 +357,27 @@ export default async function SettingsPage() {
                 <p className="py-8 text-center text-[16px] font-medium text-ink3">{m.common.empty}</p>
               )}
 
-              <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-[#f0f0f0] py-4">
+              <div className="mt-4 border-t border-[#f0f0f0] py-4" role="status">
+                <p className="text-[16px] font-bold leading-snug">سلسلة التدقيق</p>
+                <p className={`mt-1 text-[15px] font-semibold leading-relaxed ${auditVerdict.ok ? "text-primary-dark" : "text-warn"}`}>
+                  {auditVerdict.ok ? (
+                    <>
+                      سليمة — <Count value={auditVerdict.verified} digits={digits} /> حدث اتعاد حساب بصمته وطابق
+                      {auditVerdict.legacy > 0 ? (
+                        <>، و<Count value={auditVerdict.legacy} digits={digits} /> حدث قديم رابطه سليم وبصمته من قبل نظام التحقق</>
+                      ) : null}
+                      . أي تعديل أو حذف في الدفتر بيكسرها ويبان هنا.
+                    </>
+                  ) : (
+                    <>
+                      مكسورة عند الحدث رقم <Count value={(auditVerdict.firstBadIndex ?? 0) + 1} digits={digits} /> من{" "}
+                      <Count value={auditEvents.length} digits={digits} /> — فيه صف اتعدل أو اتحذف بعد ما اتكتب. ما تعتمدش على الدفتر قبل المراجعة.
+                    </>
+                  )}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 border-t border-[#f0f0f0] py-4">
                 <div className="min-w-0 flex-1">
                   <p className="text-[16px] font-bold leading-snug">{m.settings.exportData}</p>
                   <p className="mt-0.5 text-[15px] leading-snug text-ink3">{m.settings.exportNote}</p>

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowDownRight, ArrowUpLeft, ChevronDown, ChevronLeft, Hammer, Receipt, Wallet } from "lucide-react";
 import { requireUser } from "@/lib/infra/auth";
 import { db, TENANT_ID } from "@/lib/infra/db";
 import {
@@ -23,10 +22,9 @@ export const dynamic = "force-dynamic";
 /** «الحساب بيتم إزاي؟» — سطر مطوي هادي، من غير بلاطات ولا أسطح ملوّنة. */
 function FormulaDetails({ lines }: { lines: string[] }) {
   return (
-    <details className="group mt-3 shrink-0 border-t border-[#f0f0f0] pt-2.5">
+    <details className="group mt-2 shrink-0 pt-0.5 [@media(max-height:840px)]:mt-1.5">
       <summary className="flex cursor-pointer list-none items-center gap-1 text-[14px] font-medium text-[#737373] [&::-webkit-details-marker]:hidden">
         {m.common.formula}
-        <ChevronDown size={16} aria-hidden className="transition-transform group-open:rotate-180" />
       </summary>
       <div className="space-y-1 pt-1.5 text-[14px] leading-relaxed text-[#3f3f3f]">
         {lines.map((line) => (
@@ -37,35 +35,30 @@ function FormulaDetails({ lines }: { lines: string[] }) {
   );
 }
 
-/** لوح KPI أبيض: عنوان رمادي صغير فوق، قيمة كبيرة تحت، بلاطة أيقونة محايدة واحدة. */
+/** لوح KPI: وحدة واحدة — عنوان وأيقونة في سطر، قيمة مثبتة تحت، ملحوظة حقيقية. */
 function KpiSlab({
   label,
-  icon,
   note,
   children,
 }: {
   label: string;
-  icon: React.ReactNode;
   note?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <section className="kpi-slab flex min-w-0 items-start justify-between gap-3 rounded-[18px] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+    <section className="kpi-slab flex min-w-0 items-end justify-between gap-3 rounded-[14px] bg-white p-4 shadow-[0_1px_2px_rgba(35,38,43,0.03),0_10px_28px_rgba(35,38,43,0.04)] [@media(max-height:840px)]:p-3">
       <div className="min-w-0">
         <h2 className="text-[15px] font-medium text-[#737373]">{label}</h2>
-        <p className="mt-1.5 text-[28px] font-bold leading-tight text-[#111]">{children}</p>
-        <p className="mt-1 min-h-[18px] text-[13px] text-[#737373]">{note}</p>
+        <p className="mt-1.5 truncate whitespace-nowrap text-[12.5px] leading-tight text-[#8b9096]">{note}</p>
       </div>
-      <span aria-hidden className="grid size-[46px] shrink-0 place-items-center rounded-[13px] bg-[#f3f3f1] text-[#111]">
-        {icon}
-      </span>
+      <p className="shrink-0 text-[28px] font-bold leading-none text-[#111] [@media(max-height:840px)]:text-[22px]">{children}</p>
     </section>
   );
 }
 
 function ModuleHead({ title, sub, end }: { title: string; sub?: string; end?: React.ReactNode }) {
   return (
-    <div className="mb-3 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
+    <div className="mb-2.5 flex shrink-0 [@media(max-height:840px)]:mb-1.5 flex-wrap items-center gap-x-4 gap-y-2">
       <h2 className="text-[19px] font-bold text-[#111]">{title}</h2>
       {sub ? <span className="text-[14px] text-[#737373]">{sub}</span> : null}
       {end ? <div className="ms-auto flex items-center gap-3">{end}</div> : null}
@@ -83,12 +76,17 @@ function DefRow({ label, valueClassName = "", children }: { label: string; value
   );
 }
 
-/** عمود تعريف: اسم رمادي صغير فوق وقيمة عريضة تحته — للأرقام اللي بتتقري جنب بعض. */
-function DefCol({ label, valueClassName = "", children }: { label: string; valueClassName?: string; children: React.ReactNode }) {
+/** بلاطة رقم: اسم رمادي صغير وقيمة عريضة على درجة لون واحدة — وحدة مقروءة جنب أخواتها. */
+function DefCol({ label, valueClassName = "", sharePct, children }: { label: string; valueClassName?: string; sharePct?: number; children: React.ReactNode }) {
   return (
-    <div className="min-w-0">
-      <dt className="text-[14px] text-[#737373]">{label}</dt>
-      <dd className={`mt-0.5 whitespace-nowrap text-[19px] font-bold text-[#111] ${valueClassName}`}>{children}</dd>
+    <div className="flex min-w-0 flex-col justify-between gap-2 rounded-[12px] bg-[#f7f7f5] px-3.5 py-3 [@media(max-height:840px)]:px-3 [@media(max-height:840px)]:py-2">
+      <dt className="truncate text-[13.5px] text-[#8b9096]">{label}</dt>
+      <dd className={`whitespace-nowrap text-[21px] font-bold leading-none text-[#111] [@media(max-height:840px)]:text-[18px] ${valueClassName}`}>{children}</dd>
+      {sharePct !== undefined ? (
+        <span aria-hidden className="block h-1.5 overflow-hidden rounded-full bg-[#e9e9e4]">
+          <span className="block h-full rounded-full bg-[#111]" style={{ width: `${Math.max(2, Math.min(100, sharePct))}%` }} />
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -166,7 +164,7 @@ export default async function DashboardPage() {
     }))
     .filter((d) => d.assessment?.isDead);
   // Totals cover every dead piece; only the oldest few are listed.
-  const dead = deadAll.slice(0, 3);
+  const dead = deadAll.slice(0, 2);
   const deadFrozenPiasters = deadAll.reduce((s, d) => s + d.assessment!.frozenPiasters, 0);
   const deadCarryingPiasters = deadAll.reduce((s, d) => s + d.assessment!.opportunityCostPiastersPerMonth, 0);
 
@@ -191,7 +189,12 @@ export default async function DashboardPage() {
     settings.hedgeHighFineMg - position.netFineMg,
   );
 
-  const totalStockMg = position.stockByKarat.reduce((s, r) => s + r.netMg, 0) + position.looseByKarat.reduce((s, r) => s + r.netMg, 0);
+  const outLines = invoices.flatMap((i) => i.lines).filter((l) => l.direction === "OUT").length;
+  const inLines = invoices.flatMap((i) => i.lines).filter((l) => l.direction === "IN").length;
+  const discountToday = invoices.reduce((s2, i) => s2 + i.discountPiasters, 0);
+  const todayLabel = new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+  const stockPiecesMg = position.stockByKarat.reduce((s, r) => s + r.netMg, 0);
+  const totalStockMg = stockPiecesMg + position.looseByKarat.reduce((s, r) => s + r.netMg, 0);
 
   // مسطرة المركز: مقياس واحد حقيقي — الحد الأدنى والأقصى علامتين عليه،
   // والمركز مؤشر بيتحرك عليه؛ لو بره الحدود المقياس بيوسع عشان المسافة تبان.
@@ -218,73 +221,84 @@ export default async function DashboardPage() {
     });
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3.5">
-      <header className="org-head flex shrink-0 flex-wrap items-center gap-4">
-        <h1 className="text-[28px] font-bold leading-tight text-[#111]">{m.dashboard.title}</h1>
-        <Link href="/pos" className="btn-primary ms-auto !min-h-[46px] !px-5">
-          <Receipt size={20} aria-hidden />
+    <div className="flex min-h-0 flex-1 flex-col gap-3 [@media(max-height:840px)]:gap-2.5">
+      {/* شريط اليوم: تاريخ وفواتير حقيقية على البداية، وأكشن الكاشير على النهاية */}
+      <header className="org-head flex shrink-0 flex-wrap items-center gap-3">
+        <h1 className="sr-only">{m.dashboard.title}</h1>
+        <span className="rounded-[11px] bg-white px-3.5 py-2 text-[14.5px] [@media(max-height:840px)]:py-1.5 font-semibold text-[#111] shadow-[0_1px_2px_rgba(35,38,43,0.03)]">
+          {todayLabel}
+        </span>
+        <span className="rounded-[11px] bg-white px-3.5 py-2 text-[14.5px] [@media(max-height:840px)]:py-1.5 text-[#737373] shadow-[0_1px_2px_rgba(35,38,43,0.03)]">
+          {m.closing.invoicesToday} <strong className="text-[#111]"><Count value={invoices.length} digits={digits} /></strong>
+          <span className="mx-2 text-[#d8d8d2]">|</span>
+          {m.dashboard.gramsOut} <strong className="text-[#111]"><Count value={outLines} digits={digits} /></strong> {m.common.pieces}
+          <span className="mx-2 text-[#d8d8d2]">|</span>
+          {m.dashboard.gramsIn} <strong className="text-[#111]"><Count value={inLines} digits={digits} /></strong> {m.common.pieces}
+        </span>
+        <Link href="/pos" className="btn-primary ms-auto !min-h-[42px] !px-5 [@media(max-height:840px)]:!min-h-[36px]">
           {m.dashboard.openPos}
         </Link>
       </header>
 
-      {/* خرج/دخل مرة واحدة بس هنا — مفيش تكرار تحت */}
-      <div className="grid shrink-0 grid-cols-2 gap-4 xl:grid-cols-4">
+      <div className="grid shrink-0 grid-cols-2 gap-3 xl:grid-cols-4 [@media(max-height:840px)]:gap-2.5">
         <KpiSlab
           label={m.dashboard.gramsOut}
-          icon={<ArrowUpLeft size={22} />}
-          note={
-            <>
-              {m.closing.invoicesToday} <Count value={invoices.length} digits={digits} />
-            </>
-          }
+          note={<>{m.closing.invoicesToday} <Count value={invoices.length} digits={digits} /> · <Count value={outLines} digits={digits} /> {m.common.pieces}</>}
         >
           <Weight mg={gramsOutMg} digits={digits} />
         </KpiSlab>
-        <KpiSlab label={m.dashboard.gramsIn} icon={<ArrowDownRight size={22} />}>
+        <KpiSlab
+          label={m.dashboard.gramsIn}
+          note={<><Count value={inLines} digits={digits} /> {m.common.pieces} {m.common.today}</>}
+        >
           <Weight mg={gramsInMg} digits={digits} />
         </KpiSlab>
-        <KpiSlab label={m.dashboard.makingNet} icon={<Hammer size={22} />}>
+        <KpiSlab
+          label={m.dashboard.makingNet}
+          note={<>{m.common.discount} <Money piasters={discountToday} digits={digits} /></>}
+        >
           <Money piasters={makingToday} digits={digits} />
         </KpiSlab>
-        <KpiSlab label={m.dashboard.drawerCash} icon={<Wallet size={22} />} note={m.dashboard.drawerNote}>
+        <KpiSlab label={m.dashboard.drawerCash} note={m.dashboard.drawerNote}>
           <Money piasters={drawer} digits={digits} />
         </KpiSlab>
       </div>
 
-      <div className="grid min-h-0 flex-1 gap-3.5 lg:grid-cols-[1.12fr_0.88fr]">
+      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[1.12fr_0.88fr] [@media(max-height:840px)]:gap-2.5">
         {/* ── العمود الأول: المركز ثم التعادل ── */}
-        <div className="flex min-h-0 min-w-0 flex-col gap-3.5">
-          <section className="module flex min-h-0 flex-1 flex-col !px-6 !py-5">
+        <div className="flex min-h-0 min-w-0 flex-col gap-3 [@media(max-height:840px)]:gap-2.5">
+          <section className="module flex min-h-0 flex-1 flex-col !px-5 !py-3.5 [@media(max-height:840px)]:!px-4 [@media(max-height:840px)]:!py-2.5">
             <ModuleHead
               title={m.dashboard.shopCenter}
               end={
-                <>
-                  <span className={`text-[16px] font-bold ${inBand ? "text-[#0a6b3f]" : "text-[#b42318]"}`}>
-                    {inBand ? m.dashboard.hedgeInBand : hedge.status === "SHORT" ? m.dashboard.hedgeShort : m.dashboard.hedgeLong}
-                  </span>
-                  <Link href="/workshops" className="btn-ghost !min-h-10 !px-4 text-[15px]">
-                    {m.nav.workshops}
-                    <ChevronLeft size={16} aria-hidden />
-                  </Link>
-                </>
+                <Link href="/workshops" className="btn-ghost !min-h-9 !px-3.5 text-[14.5px]">
+                  {m.nav.workshops}
+                </Link>
               }
             />
 
-            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="text-[34px] font-bold leading-none [@media(max-height:840px)]:text-[27px] text-[#111]">
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <span className="text-[34px] font-bold leading-none text-[#111] [@media(max-height:840px)]:text-[24px]">
                 <Weight mg={position.netFineMg} digits={digits} />
               </span>
-              <span className="text-[15px] text-[#737373]">
+              <span className="text-[14.5px] text-[#8b9096]">
                 {m.common.fineGrams} · {m.common.karat} <Count value={24} digits={digits} />
+              </span>
+              <span
+                className={`ms-auto rounded-full px-3 py-1 text-[14px] font-bold ${
+                  inBand ? "bg-[#e7f2ea] text-[#0a6b3f]" : "bg-[#f9e9e6] text-[#b42318]"
+                }`}
+              >
+                {inBand ? m.dashboard.hedgeInBand : hedge.status === "SHORT" ? m.dashboard.hedgeShort : m.dashboard.hedgeLong}
               </span>
             </p>
 
             {/* المسطرة: نطاق الحدود أخضر، والمركز مؤشر أسود عليه */}
-            <div className="mt-5 shrink-0 px-0.5 [@media(max-height:840px)]:mt-3">
-              <div className="relative h-2.5 rounded-full bg-[#eeeeee]" role="img" aria-label={m.dashboard.hedgeBand}>
+            <div className="mt-4 shrink-0 px-0.5 [@media(max-height:840px)]:mt-2.5">
+              <div className="relative h-2.5 rounded-full bg-[#eeeeea]" role="img" aria-label={m.dashboard.hedgeBand}>
                 <span
                   aria-hidden
-                  className="absolute inset-y-0 rounded-full bg-[rgba(10,107,63,0.25)]"
+                  className="absolute inset-y-0 rounded-full bg-[rgba(10,107,63,0.28)]"
                   style={{
                     insetInlineStart: `${rulerPct(settings.hedgeLowFineMg)}%`,
                     width: `${rulerPct(settings.hedgeHighFineMg) - rulerPct(settings.hedgeLowFineMg)}%`,
@@ -296,25 +310,25 @@ export default async function DashboardPage() {
                   style={{ insetInlineStart: `calc(${rulerPct(position.netFineMg)}% - 1px)` }}
                 />
               </div>
-              <div className="mt-2 flex items-baseline justify-between text-[13px] text-[#737373]">
+              <div className="mt-1.5 flex items-baseline justify-between text-[13px] text-[#8b9096]">
                 <span>
-                  الأدنى <Weight mg={settings.hedgeLowFineMg} digits={digits} unit={false} />
+                  الأدنى <strong className="font-semibold text-[#555a61]"><Weight mg={settings.hedgeLowFineMg} digits={digits} unit={false} /></strong>
                 </span>
                 <span>
-                  الأقصى <Weight mg={settings.hedgeHighFineMg} digits={digits} unit={false} />
+                  الأقصى <strong className="font-semibold text-[#555a61]"><Weight mg={settings.hedgeHighFineMg} digits={digits} unit={false} /></strong>
                 </span>
               </div>
             </div>
 
-            <dl className={`mt-4 grid gap-4 [@media(max-height:840px)]:mt-2 ${inBand ? "grid-cols-3" : "grid-cols-2 xl:grid-cols-4"}`}>
-              <DefCol label={m.dashboard.ownedFine}>
+            <dl className={`mt-3 grid flex-1 content-stretch gap-2.5 [@media(max-height:840px)]:mt-2.5 ${inBand ? "grid-cols-3" : "grid-cols-2 xl:grid-cols-4"}`}>
+              <DefCol label={m.dashboard.ownedFine} sharePct={position.ownedFineMg > 0 ? (position.netFineMg / position.ownedFineMg) * 100 : 0}>
                 <Weight mg={position.ownedFineMg} digits={digits} />
               </DefCol>
-              <DefCol label={m.dashboard.owedFine}>
+              <DefCol label={m.dashboard.owedFine} sharePct={position.ownedFineMg > 0 ? (position.owedFineMg / position.ownedFineMg) * 100 : 0}>
                 <Weight mg={position.owedFineMg} digits={digits} />
               </DefCol>
               {inBand ? (
-                <DefCol label={m.dashboard.hedgeHeadroom}>
+                <DefCol label={m.dashboard.hedgeHeadroom} sharePct={bandSpanMg > 0 ? (hedgeHeadroomMg / bandSpanMg) * 100 : 0}>
                   <Weight mg={hedgeHeadroomMg} digits={digits} />
                 </DefCol>
               ) : (
@@ -332,20 +346,18 @@ export default async function DashboardPage() {
               )}
             </dl>
 
-            <div className="mt-auto">
-              <FormulaDetails
-                lines={hedge.status !== "IN_BAND" ? [hedge.formula, m.dashboard.replacementFormula] : [hedge.formula]}
-              />
-            </div>
+            <FormulaDetails
+              lines={hedge.status !== "IN_BAND" ? [hedge.formula, m.dashboard.replacementFormula] : [hedge.formula]}
+            />
           </section>
 
-          <section className="module shrink-0 !px-6 !py-5">
+          <section className="module shrink-0 !px-5 !py-3.5 [@media(max-height:840px)]:!px-4 [@media(max-height:840px)]:!py-2.5">
             <ModuleHead
               title={m.dashboard.breakEven}
               sub={m.dashboard.breakEvenNote}
               end={
                 breakEvenNeededMg > 0 ? (
-                  <span className="text-[22px] font-bold leading-none text-[#111]">
+                  <span className={`rounded-[10px] px-3 py-1.5 text-[19px] font-bold leading-none ${breakEvenRemainingMg > 0 ? "bg-[#f3f3f1] text-[#111]" : "bg-[#e7f2ea] text-[#0a6b3f]"}`}>
                     <Num>{formatPercentBps(breakEvenPctRaw * 100, { digits })}</Num>
                   </span>
                 ) : null
@@ -353,17 +365,29 @@ export default async function DashboardPage() {
             />
             {breakEvenNeededMg > 0 ? (
               <>
-                <p className={`text-[16px] font-semibold ${breakEvenRemainingMg > 0 ? "text-[#111]" : "text-[#0a6b3f]"}`}>
-                  {breakEvenRemainingMg > 0 ? m.dashboard.underBreakEven : m.dashboard.soldVsBreakEven}
-                  {contributionAssumed ? <span className="ms-2 text-[14px] font-medium text-[#737373]">{m.dashboard.breakEvenAssumed}</span> : null}
-                </p>
-                <dl className="mt-3 grid grid-cols-2 gap-4">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <p className={`text-[15.5px] font-semibold ${breakEvenRemainingMg > 0 ? "text-[#111]" : "text-[#0a6b3f]"}`}>
+                    {breakEvenRemainingMg > 0 ? m.dashboard.underBreakEven : m.dashboard.soldVsBreakEven}
+                  </p>
+                  {contributionAssumed ? <span className="text-[13.5px] text-[#8b9096]">{m.dashboard.breakEvenAssumed}</span> : null}
+                </div>
+                <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-[#eeeeea]" role="img" aria-label={m.dashboard.breakEven}>
+                  <span
+                    aria-hidden
+                    className={`block h-full rounded-full ${breakEvenRemainingMg > 0 ? "bg-[#111]" : "bg-[#0a6b3f]"}`}
+                    style={{ width: `${Math.min(breakEvenPctRaw, 100)}%` }}
+                  />
+                </div>
+                <dl className="mt-2.5 grid grid-cols-3 gap-2.5">
                   <DefCol label={m.dashboard.breakEvenNeeded}>
                     <Weight mg={breakEvenNeededMg} digits={digits} />
                   </DefCol>
+                  <DefCol label={m.dashboard.breakEvenSold}>
+                    <Weight mg={gramsOutMg} digits={digits} />
+                  </DefCol>
                   <DefCol
                     label={breakEvenRemainingMg > 0 ? m.dashboard.breakEvenRemaining : m.dashboard.breakEvenSurplus}
-                    valueClassName={breakEvenRemainingMg > 0 ? "" : "!text-[#0a6b3f]"}
+                    valueClassName={breakEvenRemainingMg > 0 ? "!text-[#b42318]" : "!text-[#0a6b3f]"}
                   >
                     <Weight mg={breakEvenRemainingMg > 0 ? breakEvenRemainingMg : breakEvenSurplusMg} digits={digits} />
                   </DefCol>
@@ -377,116 +401,114 @@ export default async function DashboardPage() {
         </div>
 
         {/* ── العمود الثاني: محتاج تصرف ثم المخزون ── */}
-        <div className="flex min-h-0 min-w-0 flex-col gap-3.5">
-          <section className="module flex min-h-0 flex-1 flex-col !px-6 !py-5">
+        <div className="flex min-h-0 min-w-0 flex-col gap-3 [@media(max-height:840px)]:gap-2.5">
+          <section className="module flex min-h-0 flex-1 flex-col !px-5 !py-3.5 [@media(max-height:840px)]:!px-4 [@media(max-height:840px)]:!py-2.5">
             <ModuleHead title="يحتاج تصرف" sub={m.common.today} />
-            <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-y-auto">
+            <div className="flex min-h-0 flex-1 flex-col">
               {actionRows.length === 0 ? (
-                <p className="py-2 text-[16px] font-semibold text-[#0a6b3f]">{m.common.allGood}</p>
+                <p className="rounded-[12px] bg-[#e7f2ea] px-4 py-3 text-[16px] font-semibold text-[#0a6b3f]">{m.common.allGood}</p>
               ) : (
-                <table className="tbl [&_td]:!px-2 [&_th]:!px-2">
-                  <thead>
-                    <tr>
-                      <th>{m.common.status}</th>
-                      <th className="num-cell">{m.common.total}</th>
-                      <th aria-label={m.common.actions} />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {actionRows.map((row) => (
-                      <tr key={row.label}>
-                        <td className="font-semibold">
-                          <Link href={row.href} className="hover:text-[#0a6b3f]">
-                            {row.label}
-                          </Link>
-                        </td>
-                        <td className="num-cell whitespace-nowrap text-[17px] font-bold">{row.value}</td>
-                        <td className="w-8">
-                          <Link href={row.href} aria-label={row.label} className="grid place-items-center text-[#737373] hover:text-[#111]">
-                            <ChevronLeft size={18} aria-hidden />
-                          </Link>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <ul className="space-y-2 [@media(max-height:840px)]:space-y-1.5">
+                  {actionRows.map((row) => (
+                    <li key={row.label}>
+                      <Link
+                        href={row.href}
+                        className="flex items-center gap-3 rounded-[12px] bg-[#f7f7f5] px-4 py-2.5 transition-colors hover:bg-[#f0f4f0] [@media(max-height:840px)]:py-1.5"
+                      >
+                        <span className="min-w-0 flex-1 truncate text-[16px] font-semibold text-[#111]">{row.label}</span>
+                        <span className="whitespace-nowrap text-[18px] font-bold text-[#111]">{row.value}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               )}
 
               {deadAll.length > 0 ? (
-                <div className="mt-3 border-t border-line pt-3">
-                  <h3 className="flex items-baseline justify-between text-[16px] font-bold text-[#111]">
-                    <span>{m.dashboard.deadStock} · <Count value={deadAll.length} digits={digits} /> {m.common.pieces}</span>
-                    <span className="text-[15px] font-bold text-[#b42318]">{m.dashboard.frozen} <Money piasters={deadFrozenPiasters} digits={digits} /></span>
+                <div className="mt-auto pt-3 [@media(max-height:840px)]:pt-2">
+                  <h3 className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span className="text-[16px] font-bold text-[#111]">
+                      {m.dashboard.deadStock} · <Count value={deadAll.length} digits={digits} /> {m.common.pieces}
+                    </span>
+                    <span className="ms-auto text-[15px] font-bold text-[#b42318]">
+                      {m.dashboard.frozen} <Money piasters={deadFrozenPiasters} digits={digits} />
+                    </span>
                   </h3>
-                  <table className="tbl mt-2 [&_td]:!px-2 [&_th]:!px-2">
-                    <thead>
-                      <tr>
-                        <th>{m.inventory.piece}</th>
-                        <th>{m.common.weight}</th>
-                        <th>{m.inventory.age}</th>
-                        <th className="num-cell">{m.dashboard.frozen}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {dead.map(({ piece, assessment }) => (
-                        <tr key={piece.id}>
-                          <td className="font-semibold">{piece.name}</td>
-                          <td className="whitespace-nowrap">
-                            <Weight mg={piece.netMg} digits={digits} />
-                          </td>
-                          <td className="whitespace-nowrap text-[#737373]">
-                            <Count value={assessment!.ageDays} digits={digits} /> {m.dashboard.daysInShop}
-                          </td>
-                          <td className="num-cell whitespace-nowrap font-bold">
-                            <Money piasters={assessment!.frozenPiasters} digits={digits} />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <ul className="mt-1.5 space-y-1.5 [@media(max-height:840px)]:space-y-1">
+                    {dead.map(({ piece, assessment }) => (
+                      <li
+                        key={piece.id}
+                        className="flex items-center gap-3 rounded-[10px] bg-[#fbfbfa] px-3.5 py-1.5 [@media(max-height:840px)]:py-1"
+                      >
+                        <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-[#111]" title={piece.name}>
+                          {piece.name}
+                          <span className="ms-2 text-[13px] font-medium text-[#8b9096]">
+                            <Weight mg={piece.netMg} digits={digits} /> · <Count value={assessment!.ageDays} digits={digits} /> {m.dashboard.daysInShop}
+                          </span>
+                        </span>
+                        <span className="whitespace-nowrap text-[15.5px] font-bold text-[#111]">
+                          <Money piasters={assessment!.frozenPiasters} digits={digits} />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-1.5 truncate text-[13.5px] text-[#8b9096]">
+                    تكلفة ركنتها في الشهر <strong className="font-semibold text-[#555a61]"><Money piasters={deadCarryingPiasters} digits={digits} /></strong>
+                    {deadAll.length > dead.length ? (
+                      <> · أقدم <Count value={dead.length} digits={digits} /> من <Count value={deadAll.length} digits={digits} /></>
+                    ) : null}
+                  </p>
                   <FormulaDetails lines={[deadAll[0].assessment!.formula]} />
                 </div>
               ) : null}
             </div>
           </section>
 
-          <section className="module shrink-0 !px-6 !py-5">
+          <section className="module shrink-0 !px-5 !py-3.5 [@media(max-height:840px)]:!px-4 [@media(max-height:840px)]:!py-2.5">
             <ModuleHead
               title={m.dashboard.stockByKarat}
               end={
-                <Link href="/inventory" className="btn-ghost !min-h-10 !px-4 text-[15px]">
+                <Link href="/inventory" className="btn-ghost !min-h-9 !px-3.5 text-[14.5px]">
                   {m.dashboard.openInventory}
-                  <ChevronLeft size={16} aria-hidden />
                 </Link>
               }
             />
             {position.stockByKarat.length === 0 ? (
-              <p className="py-1 text-[15px] text-[#737373]">{m.common.empty}</p>
+              <p className="rounded-[12px] bg-[#f7f7f5] px-4 py-3 text-[15px] text-[#737373]">{m.common.empty}</p>
             ) : (
-              <table className="tbl [&_td]:!px-2 [&_td]:!py-2.5 [&_th]:!px-2">
-                <thead>
-                  <tr>
-                    <th>{m.common.karat}</th>
-                    <th className="num-cell">{m.common.weight}</th>
-                    <th className="num-cell">من المخزون</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {position.stockByKarat.map((r) => (
-                    <tr key={r.karat}>
-                      <td className="font-semibold">
-                        {m.common.karat} <Count value={r.karat} digits={digits} />
-                      </td>
-                      <td className="num-cell whitespace-nowrap font-bold">
-                        <Weight mg={r.netMg} digits={digits} />
-                      </td>
-                      <td className="num-cell whitespace-nowrap text-[#737373]">
-                        <Num>{formatPercentBps(totalStockMg > 0 ? Math.round((r.netMg / totalStockMg) * 10_000) : 0, { digits })}</Num>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <>
+                <ul className="space-y-2">
+                  {position.stockByKarat.map((r) => {
+                    const shareBps = totalStockMg > 0 ? Math.round((r.netMg / totalStockMg) * 10_000) : 0;
+                    return (
+                      <li key={r.karat} className="flex items-center gap-3 rounded-[12px] bg-[#f7f7f5] px-4 py-2.5 [@media(max-height:840px)]:py-2">
+                        <span className="shrink-0 rounded-[8px] bg-white px-2.5 py-0.5 text-[14px] font-bold text-[#111]">
+                          {m.common.karat} <Count value={r.karat} digits={digits} />
+                        </span>
+                        <span className="shrink-0 text-[18px] font-bold leading-none text-[#111]">
+                          <Weight mg={r.netMg} digits={digits} />
+                        </span>
+                        <span className="h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-[#e9e9e4]" aria-hidden>
+                          <span className="block h-full rounded-full bg-[#111]" style={{ width: `${shareBps / 100}%` }} />
+                        </span>
+                        <span className="shrink-0 text-[14px] font-semibold text-[#8b9096]">
+                          <Num>{formatPercentBps(shareBps, { digits })}</Num>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="mt-2.5 flex flex-wrap items-baseline gap-x-3 text-[14px] [@media(max-height:840px)]:mt-2 text-[#8b9096]">
+                  <span>
+                    قطع <strong className="text-[16px] font-bold text-[#111]"><Weight mg={stockPiecesMg} digits={digits} /></strong>
+                  </span>
+                  <span>
+                    بالسايب <strong className="text-[16px] font-bold text-[#111]"><Weight mg={totalStockMg} digits={digits} /></strong>
+                  </span>
+                  <span className="ms-auto">
+                    <Count value={stockPieces.length} digits={digits} /> {m.common.pieces} متاحة للبيع
+                  </span>
+                </p>
+              </>
             )}
           </section>
         </div>

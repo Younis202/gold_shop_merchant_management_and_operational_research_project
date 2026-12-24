@@ -9,7 +9,6 @@
 // globals.css (body.print-mode shows only the .print-active sheet).
 
 import { useId, useMemo, useState } from "react";
-import { Printer, QrCode as QrIcon, Tag } from "lucide-react";
 import { messages } from "@/lib/i18n";
 import { encodeQr } from "@/lib/domain/qr";
 import { formatDateTime, formatMoneyPiasters, formatNumber, formatPercentBps, formatWeightMg, type DigitStyle } from "@/lib/format";
@@ -84,7 +83,7 @@ export function PrintSheetButton({
       className={`btn-ghost min-h-12 max-w-full whitespace-normal leading-snug ${selectTile} ${className}`}
       onClick={() => printSheet(sheetId)}
     >
-      <Printer size={22} className="shrink-0" aria-hidden /> {label}
+       {label}
     </button>
   );
 }
@@ -297,7 +296,7 @@ export function ThermalReceipt({ data, sheetId }: { data: ReceiptData; sheetId: 
       <footer className="receipt-foot">
         <QrCode payload={qrPayload} sizePx={112} label={m.pos.scanForInvoice} />
         <p className="receipt-qr-note">
-          <QrIcon size={15} aria-hidden /> {m.pos.scanForInvoice}
+           {m.pos.scanForInvoice}
         </p>
         <p className="receipt-qr-payload" dir="ltr">
           {qrPayload}
@@ -361,7 +360,7 @@ export function PieceTagPrint({ data }: { data: PieceTagData }) {
         className={`btn-ghost min-h-12 max-w-full whitespace-normal leading-snug ${selectTile}`}
         onClick={() => setOpen((v) => !v)}
       >
-        <Tag size={20} className="shrink-0" aria-hidden /> {m.inventory.printTag}
+        {m.inventory.printTag}
       </button>
       {open ? (
         <div className="mt-3 flex flex-wrap items-start gap-3">

@@ -11,7 +11,7 @@ export function BackupPanel() {
   const [passphrase, setPassphrase] = useState("");
   const [pin, setPin] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [busy, setBusy] = useState<"download" | "restore" | null>(null);
+  const [busy, setBusy] = useState<"download" | "restore" | "verify" | "verifyCurrent" | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -35,6 +35,49 @@ export function BackupPanel() {
       setMessage({ ok: true, text: passphrase ? "النسخة المشفرة اتنزلت — احفظ كلمة السر في مكان تاني غير الملف" : "النسخة اتنزلت من غير تشفير — خليها على جهازك بس" });
     } catch (e) {
       setMessage({ ok: false, text: e instanceof Error ? e.message : "التنزيل فشل" });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  type Inspection = {
+    ok: boolean; error?: string | null; exportedAt?: string | null; totalRows?: number;
+    counts?: Record<string, number> | null;
+    audit?: { ok: boolean; verified: number; legacy: number; firstBadIndex: number | null } | null;
+  };
+
+  function verdictText(d: Inspection, current: boolean): string {
+    if (!d.ok) return d.error ?? "الفحص رفض النسخة";
+    const date = d.exportedAt ? new Date(d.exportedAt).toLocaleDateString("ar-EG-u-nu-arab") : "";
+    const audit = d.audit
+      ? `سلسلة التدقيق سليمة (${d.audit.verified.toLocaleString("ar-EG-u-nu-arab")} حدث متتحقق${d.audit.legacy ? ` و${d.audit.legacy.toLocaleString("ar-EG-u-nu-arab")} قديم بالربط بس` : ""})`
+      : "مفيش أحداث تدقيق";
+    const counts = d.counts
+      ? `${d.counts.invoices.toLocaleString("ar-EG-u-nu-arab")} فاتورة · ${d.counts.pieces.toLocaleString("ar-EG-u-nu-arab")} قطعة · ${d.counts.users.toLocaleString("ar-EG-u-nu-arab")} مستخدم`
+      : "";
+    return `${current ? "نسخة المحل الحالية سليمة وقابلة للاستعادة" : "النسخة سليمة وقابلة للاستعادة"}${date ? ` — بتاريخ ${date}` : ""}. ${counts}. ${audit}. الفحص ما لمسش الدفتر.`;
+  }
+
+  async function verify(current: boolean) {
+    setBusy(current ? "verifyCurrent" : "verify");
+    setMessage(null);
+    try {
+      let body: Record<string, unknown> = { current: true };
+      if (!current) {
+        const file = fileRef.current?.files?.[0];
+        if (!file) throw new Error("اختار ملف النسخة الأول عشان نفحصه");
+        body = { passphrase, backup: JSON.parse(await file.text()) as unknown };
+      }
+      const res = await fetch("/api/backup/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = (await res.json()) as Inspection;
+      if (!res.ok && !data.counts) throw new Error(data.error ?? "فحص النسخة فشل");
+      setMessage({ ok: data.ok, text: verdictText(data, current) });
+    } catch (e) {
+      setMessage({ ok: false, text: e instanceof Error ? e.message : "فحص النسخة فشل" });
     } finally {
       setBusy(null);
     }
@@ -94,6 +137,14 @@ export function BackupPanel() {
       >
         {passphrase ? "نزل نسخة مشفرة" : "نزل نسخة كاملة"}
       </button>
+      <button
+        type="button"
+        onClick={() => void verify(true)}
+        disabled={busy !== null}
+        className="btn-ghost ms-2 mt-3 !min-h-11 px-6 text-[16px] disabled:opacity-50"
+      >
+        {busy === "verifyCurrent" ? "بيفحص…" : "افحص نسخة المحل الحالية"}
+      </button>
 
       <div className="mt-6 border-t border-[#f0f0f0] pt-4">
         <p className="text-[16px] font-bold leading-snug">استعادة من نسخة</p>
@@ -120,9 +171,17 @@ export function BackupPanel() {
         </div>
         <button
           type="button"
+          onClick={() => void verify(false)}
+          disabled={busy !== null}
+          className="btn-ghost mt-4 !min-h-11 px-6 text-[16px] disabled:opacity-50"
+        >
+          {busy === "verify" ? "بيفحص…" : "افحص الملف قبل الاستعادة"}
+        </button>
+        <button
+          type="button"
           onClick={restore}
           disabled={busy !== null || confirm !== "استعادة" || !pin}
-          className="mt-4 min-h-11 rounded-[12px] border border-warn bg-white px-6 text-[16px] font-bold text-warn transition-colors duration-150 hover:bg-[#fdecea] disabled:cursor-not-allowed disabled:opacity-40"
+          className="ms-2 mt-4 min-h-11 rounded-[12px] border border-warn bg-white px-6 text-[16px] font-bold text-warn transition-colors duration-150 hover:bg-[#fdecea] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {busy === "restore" ? "بيستعيد…" : "استعيد النسخة وامسح الحالي"}
         </button>

@@ -1,6 +1,5 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronLeft, Info } from "lucide-react";
 import { Count } from "./num";
 import { messages } from "@/lib/i18n";
 import type { DigitStyle } from "@/lib/format";
@@ -229,7 +228,7 @@ export function RowCard({
       {value ? <span className="ds-row-value">{value}</span> : null}
       {chevron || href ? (
         <span className="ds-row-chev" aria-hidden>
-          <ChevronLeft size={22} />
+          
         </span>
       ) : null}
     </>
@@ -309,7 +308,7 @@ export function Field({
       <input className={`field ${className}`} aria-invalid={error ? true : undefined} {...props} />
       {error ? (
         <span className="ds-pill ds-pill--warn mt-2">
-          <AlertTriangle size={16} aria-hidden />
+          
           {error}
         </span>
       ) : null}
@@ -320,11 +319,7 @@ export function Field({
 export function EmptyState({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
   return (
     <div className="empty-state">
-      <div className="mb-4 flex justify-center">
-        <IconTile size="lg" onTint>
-          {icon ?? <Info size={26} />}
-        </IconTile>
-      </div>
+      
       {children}
     </div>
   );
@@ -333,7 +328,7 @@ export function EmptyState({ icon, children }: { icon?: ReactNode; children: Rea
 export function Toast({ children }: { children: ReactNode }) {
   return (
     <div className="toast" role="status">
-      <CheckCircle2 size={22} aria-hidden className="shrink-0" />
+      
       {children}
     </div>
   );
@@ -823,9 +818,7 @@ export function ExceptionRow({
 }) {
   const row = (
     <>
-      <IconTile size="sm" tone={tone === "warn" ? "warn" : tone === "green" ? "green" : "brass"}>
-        {icon ?? (tone === "warn" ? <AlertTriangle size={20} /> : <CheckCircle2 size={20} />)}
-      </IconTile>
+      
       <span
         className={`min-w-0 flex-1 basis-40 text-[15px] font-bold leading-snug ${
           tone === "warn" ? "text-warn" : tone === "green" ? "text-primary-dark" : "text-brass"
@@ -847,7 +840,7 @@ export function ExceptionRow({
         {row}
         <span className="inline-flex shrink-0 items-center gap-1 text-[15px] font-semibold text-ink2">
           {detailLabel}
-          <ChevronDown size={20} className="ds-chev shrink-0" aria-hidden />
+          
         </span>
       </summary>
       <div className="ds-exception-detail">{detail}</div>
@@ -860,11 +853,9 @@ export function FormulaDisclosure({ label, lines }: { label: ReactNode; lines: s
   return (
     <details className="ds-disclosure">
       <summary>
-        <IconTile size="sm" onTint>
-          <Info size={20} />
-        </IconTile>
+        
         {label}
-        <ChevronDown size={20} className="ds-chev" aria-hidden />
+        
       </summary>
       <div className="ds-disclosure-body">
         {lines.map((line) => (

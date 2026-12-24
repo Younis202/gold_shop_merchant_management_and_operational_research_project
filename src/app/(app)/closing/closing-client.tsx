@@ -19,14 +19,14 @@ const DENOMS = [200, 100, 50, 20, 10, 5];
 
 const panel = "flex min-h-0 flex-1 flex-col rounded-[18px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
 
-function StepHead({ n, title, end }: { n: number; title: string; end?: ReactNode }) {
+function StepHead({ n, title, state }: { n: number; title: string; state?: string }) {
   return (
     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
       <span aria-hidden className="text-[17px] font-bold text-ink3">
         <Count value={n} />
       </span>
       <h3 className="text-[18px] font-bold leading-snug">{title}</h3>
-      {end ? <span className="ms-auto">{end}</span> : null}
+      {state ? <span className="ms-auto text-[14px] font-bold text-ink3">{state}</span> : null}
     </div>
   );
 }
@@ -146,17 +146,17 @@ export function ClosingClient({
         </div>
       ) : (
         <form action={closeDayAction} className="flex min-h-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+          <div className="scroll-afford flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-5">
             {/* ١ — عدّ الدرج: فئات مضغوطة، ومفيش متوقع في الصفحة */}
-            <section aria-label={m.closing.countCash}>
-              <StepHead n={1} title={m.closing.countCash} />
-              <div className="mt-3 grid grid-cols-3 gap-3 max-sm:grid-cols-2">
+            <section aria-label={m.closing.countCash} className="shrink-0">
+              <StepHead n={1} title={m.closing.countCash} state={reveal ? "اتعدّ واتقارن" : hasCount ? "العد شغال" : "اكتب عدد كل فئة"} />
+              <div className="mt-3 grid auto-rows-[clamp(102px,13vh,124px)] grid-cols-3 gap-3 max-sm:grid-cols-2">
                 {DENOMS.map((d) => {
                   const n = Number(normalizeDigits(counts[d] ?? "")) || 0;
                   return (
                     <div
                       key={d}
-                      className={`rounded-[12px] border px-3.5 py-2.5 transition-colors duration-150 focus-within:border-primary ${
+                      className={`flex flex-col rounded-[12px] border px-4 py-3.5 transition-colors duration-150 focus-within:border-primary ${
                         n > 0 ? "border-[#cfe3d8] bg-[#f7faf8]" : "border-[#ececec] bg-white"
                       }`}
                     >
@@ -169,12 +169,13 @@ export function ClosingClient({
                           {n > 0 ? <Money piasters={d * n * 100} digits={digits} /> : "—"}
                         </span>
                       </div>
+                      <div aria-hidden className="min-h-3 flex-1" />
                       <input
                         id={`closing-denom-${d}`}
                         name={`denom${d}`}
                         inputMode="numeric"
                         aria-label={`${formatNumber(d, { digits })} ${m.common.egp}`}
-                        className="mt-2.5 h-11 w-full min-w-0 rounded-[10px] border border-transparent bg-[#f3f3f1] px-2 text-center text-[20px] font-bold outline-none transition-colors duration-150 placeholder:text-ink3/50 focus:border-primary focus:bg-white"
+                        className="mt-auto h-12 w-full min-w-0 rounded-[10px] border border-transparent bg-[#f3f3f1] px-2 pt-0 text-center text-[26px] font-bold outline-none transition-colors duration-150 placeholder:text-ink3/40 focus:border-primary focus:bg-white"
                         placeholder="٠"
                         value={counts[d] ?? ""}
                         onChange={(e) => {
@@ -188,12 +189,17 @@ export function ClosingClient({
               </div>
             </section>
 
-            <div className="mt-6 grid gap-x-10 gap-y-6 border-t border-[#f0f0f0] pt-5 lg:grid-cols-2">
+            <div className="mt-auto grid shrink-0 gap-x-10 gap-y-6 border-t border-[#f0f0f0] pt-5 [margin-top:max(1.5rem,auto)] lg:grid-cols-2">
               {/* ٢ — المتوقع: بيبان بعد الكشف بس */}
               <section aria-label={m.closing.expectedCash} className="min-w-0">
-                <StepHead n={2} title={m.closing.expectedCash} />
+                <StepHead n={2} title={m.closing.expectedCash} state={reveal ? undefined : "هيبان بعد العد"} />
                 {reveal === null ? (
-                  <p className="mt-3 text-[15px] leading-relaxed text-ink3">{m.closing.expectedFormula}</p>
+                  <div className="mt-2">
+                    <DefRow label={m.closing.openingCounted}><span className="text-ink3">—</span></DefRow>
+                    <DefRow label={m.closing.movements}><span className="text-ink3">—</span></DefRow>
+                    <DefRow label={m.closing.expenses}><span className="text-ink3">—</span></DefRow>
+                    <p className="mt-3 text-[15px] leading-relaxed text-ink3">{m.closing.expectedFormula}</p>
+                  </div>
                 ) : (
                   <div className="mt-2">
                     <DefRow
@@ -225,9 +231,13 @@ export function ClosingClient({
 
               {/* ٣ — الفرق والسبب */}
               <section aria-label={m.closing.variance} className="min-w-0">
-                <StepHead n={3} title={m.closing.variance} />
+                <StepHead n={3} title={m.closing.variance} state={reveal ? undefined : "بعد المقارنة"} />
                 {reveal === null ? (
-                  <p className="mt-3 text-[15px] leading-relaxed text-ink3">{m.closing.varianceFormula}</p>
+                  <div className="mt-2">
+                    <p className="text-[22px] font-bold leading-snug text-ink3">لسه مفيش فرق يتحسب</p>
+                    <p className="mt-2 text-[15px] leading-relaxed text-ink3">{m.closing.varianceFormula}</p>
+                    <p className="mt-2 text-[15px] leading-relaxed text-ink3">لو طلع فرق، هتختار سببه هنا قبل الاعتماد — والتقفيل بيقفل اليوم.</p>
+                  </div>
                 ) : (
                   <div className="mt-3">
                     <p

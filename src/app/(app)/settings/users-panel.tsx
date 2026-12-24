@@ -110,7 +110,7 @@ export function UsersPanel({
 
   return (
     <section
-      className="flex min-h-0 flex-1 flex-col rounded-[18px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+      className="flex min-h-0 flex-[1.25] flex-col rounded-[18px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
       aria-label={m.settings.users}
     >
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-[#f0f0f0] px-6 pb-3.5 pt-5">
@@ -129,7 +129,7 @@ export function UsersPanel({
           const isSelf = u.id === currentUserId;
           const isLastOwner = u.role === "OWNER" && u.active && activeOwners <= 1;
           return (
-            <li key={u.id} className={`py-3 ${u.active ? "" : "opacity-55"}`}>
+            <li key={u.id} className={`py-2.5 ${u.active ? "" : "opacity-55"}`}>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[17px] font-bold leading-snug">

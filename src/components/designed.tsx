@@ -1,5 +1,4 @@
 import type { CSSProperties, ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
 import { Count } from "./num";
 import { CategoryGlyph } from "./glyph";
 import { messages } from "@/lib/i18n";
@@ -357,7 +356,7 @@ export function FoldSummary({
           aria-hidden
           className="grid size-10 place-items-center rounded-lg bg-canvas text-ink2 transition-transform group-open:rotate-180"
         >
-          <ChevronDown size={22} />
+          
         </span>
       </span>
     </summary>

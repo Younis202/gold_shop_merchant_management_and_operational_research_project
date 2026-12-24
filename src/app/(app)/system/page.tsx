@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui";
 import { Num } from "@/components/num";
 import { messages } from "@/lib/i18n";
+import { SystemNav } from "./system-nav";
 
 const m = messages("ar");
 
@@ -20,7 +21,7 @@ const NAV = [
 
 function Section({ id, title, rule, children }: { id: string; title: string; rule: string; children: ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-6 border-t border-[#f0f0f0] py-8 first:border-t-0 first:pt-2">
+    <section id={id} className="scroll-mt-2 border-t border-[#f0f0f0] py-8 first:border-t-0 first:pt-2">
       <h2 className="text-[21px] font-bold leading-snug">{title}</h2>
       <p className="mt-1.5 max-w-[640px] text-[16px] leading-relaxed text-ink2">{rule}</p>
       <div className="mt-6">{children}</div>
@@ -67,22 +68,9 @@ export default function SystemPage() {
       </header>
 
       <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto lg:grid-cols-[220px_minmax(0,1fr)] lg:overflow-visible">
-        <nav
-          aria-label="أقسام النظام"
-          className="h-fit rounded-[18px] bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.03)] max-lg:flex max-lg:flex-wrap max-lg:gap-1.5"
-        >
-          {NAV.map((item) => (
-            <a
-              key={item.id}
-              href={`#${item.id}`}
-              className="flex min-h-11 items-center rounded-[10px] px-3.5 text-[16px] font-bold text-ink2 transition-colors duration-150 hover:bg-[#f3f3f1] hover:text-ink"
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
+        <SystemNav items={[...NAV]} />
 
-        <div className="scroll-afford min-h-0 overflow-y-auto rounded-[18px] bg-white px-7 py-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:px-9">
+        <div className="scroll-afford min-h-0 scroll-smooth overflow-y-auto rounded-[18px] bg-white px-7 py-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:px-9">
           <Section
             id="tokens"
             title="الألوان"

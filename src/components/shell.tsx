@@ -3,33 +3,12 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Calculator,
-  ClipboardCheck,
-  Keyboard,
-  LayoutDashboard,
-  LogOut,
-  Monitor,
-  PackageSearch,
-  Printer,
-  Scale,
-  Search,
-  Settings,
-  Users,
-  Warehouse,
-  Wifi,
-  WifiOff,
-  X,
-  Activity,
-  ChevronUp,
-} from "lucide-react";
 import { messages } from "@/lib/i18n";
 import { formatNumber, formatPricePerGram, type DigitStyle } from "@/lib/format";
-import { flushQueue, queueLength } from "@/lib/offline";
+import { flushQueue, queueLength, queueStatus, type QueueStatus } from "@/lib/offline";
 import { createInvoiceAction, logoutAction } from "@/lib/infra/actions";
 import { Num } from "./num";
 import { VoiceButton } from "./voice";
-import { IconTile } from "./designed";
 
 const m = messages("ar");
 
@@ -49,12 +28,12 @@ export interface ShellProps {
 }
 
 const NAV = [
-  { href: "/", label: m.nav.dashboard, icon: LayoutDashboard, roles: ["OWNER"] },
-  { href: "/pos", label: m.nav.pos, icon: Calculator, roles: ["OWNER", "SALES", "CASHIER"] },
-  { href: "/inventory", label: m.nav.inventory, icon: PackageSearch, roles: ["OWNER", "SALES", "CASHIER"] },
-  { href: "/customers", label: m.nav.customers, icon: Users, roles: ["OWNER", "SALES", "CASHIER"] },
-  { href: "/workshops", label: m.nav.workshops, icon: Warehouse, roles: ["OWNER"] },
-  { href: "/closing", label: m.nav.closing, icon: ClipboardCheck, roles: ["OWNER", "CASHIER"] },
+  { href: "/", label: m.nav.dashboard, roles: ["OWNER"] },
+  { href: "/pos", label: m.nav.pos, roles: ["OWNER", "SALES", "CASHIER"] },
+  { href: "/inventory", label: m.nav.inventory, roles: ["OWNER", "SALES", "CASHIER"] },
+  { href: "/customers", label: m.nav.customers, roles: ["OWNER", "SALES", "CASHIER"] },
+  { href: "/workshops", label: m.nav.workshops, roles: ["OWNER"] },
+  { href: "/closing", label: m.nav.closing, roles: ["OWNER", "CASHIER"] },
 ] as const;
 
 
@@ -95,6 +74,7 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
   const router = useRouter();
   const [online, setOnline] = useState(true);
   const [queued, setQueued] = useState(0);
+  const [queue, setQueue] = useState<QueueStatus | null>(null);
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
   const [dock, setDock] = useState(false);
@@ -116,8 +96,9 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
     const sync = () => {
       setOnline(navigator.onLine);
       setQueued(queueLength());
+      setQueue(queueStatus());
       if (navigator.onLine && queueLength() > 0) {
-        flushQueue(createInvoiceAction).then(() => setQueued(queueLength()));
+        flushQueue(createInvoiceAction).then(() => { setQueued(queueLength()); setQueue(queueStatus()); });
       }
     };
     sync();
@@ -188,27 +169,24 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
       {/* ── سكة الأيقونات ── */}
       <nav className="rail no-print" aria-label={m.common.searchScreen}>
         <div className="rail-cluster">
-        {items.map((item) => {
-          const Icon = item.icon;
-          return (
-            <Link key={item.href} href={item.href} title={item.label} aria-label={item.label} className={isActive(item.href) ? "active" : ""}>
-              <Icon size={20} strokeWidth={1.9} aria-hidden /><span>{item.label}</span>
-            </Link>
-          );
-        })}
+        {items.map((item) => (
+          <Link key={item.href} href={item.href} aria-label={item.label} className={`${isActive(item.href) ? "active " : ""}[&>span]:text-[15px] [&>span]:font-bold`}>
+            <span>{item.label}</span>
+          </Link>
+        ))}
         </div>
         <div className="rail-utils">
-        <Link href="/board" title={m.nav.priceBoard} aria-label={m.nav.priceBoard} className={isActive("/board") ? "active" : ""}>
-          <Monitor size={20} strokeWidth={1.9} aria-hidden /><span>{m.nav.priceBoard}</span>
+        <Link href="/board" aria-label={m.nav.priceBoard} className={`${isActive("/board") ? "active " : ""}[&>span]:text-[15px] [&>span]:font-bold`}>
+          <span>{m.nav.priceBoard}</span>
         </Link>
         {role === "OWNER" ? (
-          <Link href="/settings" title={m.nav.settings} aria-label={m.nav.settings} className={isActive("/settings") ? "active" : ""}>
-            <Settings size={20} strokeWidth={1.9} aria-hidden /><span>{m.nav.settings}</span>
+          <Link href="/settings" aria-label={m.nav.settings} className={`${isActive("/settings") ? "active " : ""}[&>span]:text-[15px] [&>span]:font-bold`}>
+            <span>{m.nav.settings}</span>
           </Link>
         ) : null}
         <form action={logoutAction} className="rail-hide-mobile">
-          <button type="submit" title={m.nav.logout} aria-label={m.nav.logout}>
-            <LogOut size={20} strokeWidth={1.9} aria-hidden /><span>{m.nav.logout}</span>
+          <button type="submit" aria-label={m.nav.logout} className="[&>span]:text-[15px] [&>span]:font-bold">
+            <span>{m.nav.logout}</span>
           </button>
         </form>
         </div>
@@ -217,8 +195,8 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
       <div className="shell-main">
         {/* ── الشريط العلوي: شعار + فلاتر + بحث ── */}
         <header className="topbar no-print">
-          <Link href={home} className="brand-mark" aria-label={m.appName}>
-            <Scale size={21} strokeWidth={2.1} aria-hidden />
+          <Link href={home} aria-label={m.appName} className="whitespace-nowrap text-[20px] font-bold leading-none">
+            {m.appName}<span className="text-primary">.</span>
           </Link>
           <h1 className="topbar-title">{pageTitle}</h1>
           <span className="topbar-shop">{shopName}</span>
@@ -244,16 +222,17 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
           ) : (
             <span className="filter font-bold text-warn">{m.common.stalePrice}</span>
           )}
-          {!online || queued > 0 ? (
+          {!online || queued > 0 || queue?.corrupt ? (
             <span className="filter font-semibold text-warn">
               {!online ? m.common.offlineShort : null}
-              {queued > 0 ? <><Num>{queued}</Num> {m.common.queued}</> : null}
+              {queued > 0 ? <><Num>{formatNumber(queued, { digits })}</Num> {m.common.queued}</> : null}
+              {queue?.corrupt ? <span>طابور المزامنة فيه تلف — كلّم المعلم</span> : null}
             </span>
           ) : null}
           <span className="ms-auto flex items-center gap-1">
             
-            <button type="button" onClick={() => setPalette(true)} aria-label={m.common.searchScreen} title={m.common.searchScreen} className="icon-btn">
-              <Search size={24} aria-hidden />
+            <button type="button" onClick={() => setPalette(true)} className="btn-ghost !min-h-10 px-4 text-[15px] font-bold">
+              {m.common.search}
             </button>
           </span>
         </header>
@@ -265,7 +244,6 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
         <div className="no-print fixed inset-0 z-[70] grid place-items-start justify-center bg-black/45 px-3 pt-[12vh]" role="dialog" aria-label={m.common.searchScreen}>
           <div className="card w-full max-w-[520px] overflow-hidden !rounded-[6px]">
             <div className="flex items-center gap-2 border-b border-line px-5">
-              <Search size={24} className="text-ink3" />
               <input
                 ref={paletteRef}
                 value={paletteQuery}
@@ -279,13 +257,12 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
                 placeholder={m.common.goScreen}
                 className="min-h-14 flex-1 bg-transparent text-[17px] outline-none"
               />
-              <button type="button" aria-label={m.common.close} onClick={() => setPalette(false)} className="icon-btn" aria-hidden={false}>
-                <X size={24} />
+              <button type="button" onClick={() => setPalette(false)} className="shrink-0 text-[15px] font-bold text-ink2 hover:text-ink">
+                {m.common.close}
               </button>
             </div>
             <div className="grid p-2">
               {paletteItems.map((item) => {
-                const Icon = item.icon;
                 return (
                   <button
                     key={item.href}
@@ -296,7 +273,6 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
                     }}
                     className="flex min-h-12 items-center gap-3 rounded-[6px] px-3 text-start text-[16px] font-medium hover:bg-surface2"
                   >
-                    <Icon size={24} className="text-ink3" />
                     {item.label}
                   </button>
                 );
@@ -312,37 +288,27 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
       <div className={`radial-dock no-print ${dock ? "is-open" : ""}`} role="status" aria-label={m.system.statusBar}>
         {dock ? (
           <div className="dock-panel">
-            <div className="dock-row"><span className="sys-avatar" aria-hidden>{userName.trim().charAt(0) || "؟"}</span>
-              <span className="dock-main"><strong>{userName}</strong><small>{m.roles[role]} · {shopName}</small></span></div>
-            <div className="dock-row">{online ? <Wifi size={19} aria-hidden /> : <WifiOff size={19} aria-hidden />}
-              <span className="dock-main"><strong>{online ? m.system.connected : m.system.offlineNow}</strong>
-              <small>{queued > 0 ? <><Num>{formatNumber(queued, { digits })}</Num> {m.system.queueWaiting}</> : m.system.queueEmpty}</small></span>
+            <div className="dock-row"><span className="dock-main"><strong>{userName}</strong><small>{m.roles[role]} · {shopName}</small></span></div>
+            <div className="dock-row"><span className="dock-main"><strong>{online ? m.system.connected : m.system.offlineNow}</strong>
+              <small>{queued > 0 ? <><Num>{formatNumber(queued, { digits })}</Num> {m.system.queueWaiting}{queue?.oldestQueuedAt ? <> · أقدمها من {new Intl.DateTimeFormat("ar-EG-u-nu-arab", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(queue.oldestQueuedAt))}</> : null}{queue && queue.maxAttempts > 0 ? <> · اتحاولت <Num>{formatNumber(queue.maxAttempts, { digits })}</Num> مرة</> : null}{queue?.lastError ? <span className="dock-warn"> · آخر رفض: {queue.lastError}</span> : null}</> : queue?.corrupt ? <span className="dock-warn">طابور المزامنة كان تالف واتحفظ على جنب للمراجعة</span> : m.system.queueEmpty}</small></span>
               <span className={`sys-dot ${online ? "sys-dot--ok" : "sys-dot--warn"}`} aria-hidden /></div>
-            <Link href="/board" className="dock-row dock-row--link" onClick={() => setDock(false)}><Monitor size={19} aria-hidden />
-              <span className="dock-main"><strong>{board ? <>{m.system.boardVersion} <Num>{formatNumber(board.version, { digits })}</Num></> : m.system.boardNone}</strong>
+            <Link href="/board" className="dock-row dock-row--link" onClick={() => setDock(false)}><span className="dock-main"><strong>{board ? <>{m.system.boardVersion} <Num>{formatNumber(board.version, { digits })}</Num></> : m.system.boardNone}</strong>
               <small className={stale ? "dock-warn" : undefined}>{board ? (stale ? m.common.stalePrice : boardAgeLabel(boardAgeMs, digits)) : ""}</small></span></Link>
-            <Link href="/closing" className="dock-row dock-row--link" onClick={() => setDock(false)}><ClipboardCheck size={19} aria-hidden />
-              <span className="dock-main"><strong>{closing ? m.system.shiftClosed : m.system.shiftOpen}</strong>
+            <Link href="/closing" className="dock-row dock-row--link" onClick={() => setDock(false)}><span className="dock-main"><strong>{closing ? m.system.shiftClosed : m.system.shiftOpen}</strong>
               {closing ? <small>{m.system.shiftClosedBy} {closing.byName}</small> : null}</span></Link>
-            <div className="dock-row"><Scale size={19} aria-hidden />
-              <span className="dock-main"><strong>{m.system.scale} · {m.system.printer}</strong><small>{m.system.notConnected}</small></span>
-              <Printer size={19} aria-hidden /></div>
+            <div className="dock-row"><span className="dock-main"><strong>{m.system.scale} · {m.system.printer}</strong><small>{m.system.notConnected}</small></span>
+</div>
             <div className="dock-actions"><VoiceButton />
               <button type="button" className="dock-keys" onClick={() => { setDock(false); setHelp(true); }}
                 aria-label={m.system.shortcuts} title={m.system.shortcuts}>
-                <Keyboard size={17} aria-hidden /><Kbd>Ctrl K</Kbd><Kbd>?</Kbd>
+                <Kbd>Ctrl K</Kbd><Kbd>?</Kbd>
               </button></div>
           </div>
         ) : null}
-        <div className="dock-fan" aria-hidden={!dock}>
-          {[Wifi, Monitor, ClipboardCheck, Scale, Printer].map((Icon, i) => (
-            <span key={i} className="dock-orb" style={{ "--i": i } as React.CSSProperties}><Icon size={19} /></span>
-          ))}
-        </div>
         <button type="button" className="dock-core" onClick={() => setDock((v) => !v)}
           aria-expanded={dock} aria-label={m.system.statusBar} title={m.system.statusBar}>
-          {dock ? <ChevronUp size={24} aria-hidden /> : <Activity size={24} aria-hidden />}
-          {!online || stale || queued > 0 ? <span className="dock-alert" aria-hidden /> : null}
+          <span className="text-[15px] font-bold">{dock ? m.common.close : "حالة"}</span>
+          {!online || stale || queued > 0 || queue?.corrupt ? <span className="dock-alert" aria-hidden /> : null}
         </button>
       </div>
 
@@ -360,17 +326,13 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-2 flex items-center gap-3">
-              <IconTile tone="ink" size="sm">
-                <Keyboard size={22} aria-hidden />
-              </IconTile>
               <h2 className="text-[19px] font-bold">{m.system.shortcuts}</h2>
               <button
                 type="button"
-                aria-label={m.common.close}
                 onClick={() => setHelp(false)}
-                className="icon-btn ms-auto"
+                className="ms-auto text-[15px] font-bold text-ink2 hover:text-ink"
               >
-                <X size={22} />
+                {m.common.close}
               </button>
             </div>
 

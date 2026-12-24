@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
 import { messages } from "@/lib/i18n";
 import { stocktakeAction } from "@/lib/infra/actions";
 import type { DigitStyle } from "@/lib/format";
@@ -114,7 +113,6 @@ export function StocktakeClient({
               <span className="flex-1">
                 {m.inventory.counted} · <Count value={counted.length} digits={digits} />
               </span>
-              <ChevronDown size={18} className="text-ink3 transition-transform group-open:rotate-180" aria-hidden />
             </summary>
             <ul className="divide-y divide-line">{counted.map((tag) => pieceRow(tag))}</ul>
           </details>

@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, scryptSync } from "node:crypto";
+import { verifyAuditChain, type AuditChainRow, type AuditChainVerdict } from "./audit-chain";
 
 // نسخة احتياطية كاملة قابلة للاستعادة — صيغة مُصدَّرة ببصمة تحقق، وتشفير
 // اختياري بكلمة سر (AES-256-GCM + scrypt). وحدة نقية: مفيش قاعدة بيانات
@@ -175,4 +176,52 @@ export function decryptBackup(file: EncryptedBackupFile, passphrase: string): un
   } catch {
     throw new Error("كلمة السر غلط أو النسخة المشفرة تالفة");
   }
+}
+
+
+export interface BackupInspection {
+  ok: boolean;
+  /** رسالة الرفض لو النسخة مش صالحة أصلًا (صيغة/بصمة/محل). */
+  error: string | null;
+  version: number | null;
+  exportedAt: string | null;
+  counts: Record<BackupTable, number> | null;
+  totalRows: number;
+  /** حكم سلسلة التدقيق جوه النسخة نفسها — بصمة سليمة ما تكفيش لو السلسلة مكسورة. */
+  audit: AuditChainVerdict | null;
+}
+
+/**
+ * فحص نسخة من غير استعادة ومن غير ما نلمس الدفتر: نفس تحقق الاستعادة
+ * (صيغة/إصدار/محل/أعداد/بصمة) + إعادة حساب سلسلة التدقيق اللي جوه الملف.
+ * ده اختبار «النسخة دي تنفع ترجع؟» قبل ما حد يضغط استعادة ويمسح الحالي.
+ */
+export function inspectBackup(value: unknown, expectedTenantId?: string): BackupInspection {
+  const validation = validateBackup(value, expectedTenantId);
+  if (!validation.ok)
+    return { ok: false, error: validation.error, version: null, exportedAt: null, counts: null, totalRows: 0, audit: null };
+  const { backup } = validation;
+  const rows: AuditChainRow[] = backup.tables.auditEvents.map((r) => ({
+    tenantId: String(r.tenantId ?? backup.tenantId),
+    prevHash: String(r.prevHash ?? ""),
+    actorId: typeof r.actorId === "string" ? r.actorId : null,
+    action: String(r.action ?? ""),
+    entity: String(r.entity ?? ""),
+    entityId: typeof r.entityId === "string" ? r.entityId : null,
+    summary: String(r.summary ?? ""),
+    createdAt: new Date(String(r.createdAt ?? "")),
+    hash: String(r.hash ?? ""),
+    hashVersion: typeof r.hashVersion === "number" ? r.hashVersion : 1,
+  }));
+  const audit = verifyAuditChain(rows);
+  const totalRows = BACKUP_TABLES.reduce((sum, t) => sum + backup.tables[t].length, 0);
+  return {
+    ok: audit.ok,
+    error: audit.ok ? null : "سلسلة التدقيق جوه النسخة مكسورة — ما تستعيدهاش قبل ما تراجع مصدرها",
+    version: backup.version,
+    exportedAt: backup.exportedAt,
+    counts: Object.fromEntries(BACKUP_TABLES.map((t) => [t, backup.tables[t].length])) as Record<BackupTable, number>,
+    totalRows,
+    audit,
+  };
 }
