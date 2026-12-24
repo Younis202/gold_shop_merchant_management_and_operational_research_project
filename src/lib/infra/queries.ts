@@ -108,6 +108,9 @@ export interface Position {
   netFineMg: number;
   custodyFineMg: number;
   reservedMg: number;
+  stockFineMg: number;
+  looseFineMg: number;
+  atWorkshopsFineMg: number;
 }
 
 /** Gold position from physical stock + loose metal − counterparty gram debt. */
@@ -161,10 +164,9 @@ export async function goldPosition(): Promise<Position> {
     else atWorkshopsFineMg += -b.fineBalanceMg;
   }
 
-  const ownedFineMg =
-    [...byKarat.values()].reduce((s, r) => s + r.fineMg, 0) +
-    looseByKarat.reduce((s, r) => s + r.fineMg, 0) +
-    atWorkshopsFineMg;
+  const stockFineMg = [...byKarat.values()].reduce((s, r) => s + r.fineMg, 0);
+  const looseFineMg = looseByKarat.reduce((s, r) => s + r.fineMg, 0);
+  const ownedFineMg = stockFineMg + looseFineMg + atWorkshopsFineMg;
   const custodyFineMg = custody.reduce((s, c) => s + (isKarat(c.karat) ? fineMg(c.netMg, c.karat) : 0), 0);
 
   return {
@@ -175,6 +177,9 @@ export async function goldPosition(): Promise<Position> {
     netFineMg: ownedFineMg - owedFineMg,
     custodyFineMg,
     reservedMg,
+    stockFineMg,
+    looseFineMg,
+    atWorkshopsFineMg,
   };
 }
 

@@ -161,7 +161,7 @@ export default async function DashboardPage() {
     }))
     .filter((d) => d.assessment?.isDead);
   // Totals cover every dead piece; only the oldest few are listed.
-  const dead = deadAll.slice(0, 2);
+  const dead = deadAll.slice(0, 4);
   const deadFrozenPiasters = deadAll.reduce((s, d) => s + d.assessment!.frozenPiasters, 0);
   const deadCarryingPiasters = deadAll.reduce((s, d) => s + d.assessment!.opportunityCostPiastersPerMonth, 0);
 
@@ -203,6 +203,16 @@ export default async function DashboardPage() {
   const actionRows: { label: string; value: React.ReactNode; href: string }[] = [];
   if (receivables > 0)
     actionRows.push({ label: m.dashboard.receivables, value: <Money piasters={receivables} digits={digits} />, href: "/customers" });
+  if (quotes30.open > 0)
+    actionRows.push({
+      label: "سؤال سعر لسه مفتوح",
+      value: (
+        <>
+          <Count value={quotes30.open} digits={digits} />
+        </>
+      ),
+      href: "/pos",
+    });
   if (custodyReady > 0)
     actionRows.push({
       label: `${m.dashboard.custody} ${m.customers.custodyStatus.READY}`,
@@ -288,30 +298,58 @@ export default async function DashboardPage() {
               </div>
             </div>
 
-            <dl className={`mt-3 grid flex-1 content-stretch gap-2.5 [@media(max-height:840px)]:mt-2.5 ${inBand ? "grid-cols-3" : "grid-cols-2 xl:grid-cols-4"}`}>
-              <DefCol label={m.dashboard.ownedFine} sharePct={100}>
-                <Weight mg={position.ownedFineMg} digits={digits} />
-              </DefCol>
-              <DefCol label={m.dashboard.owedFine} sharePct={position.ownedFineMg > 0 ? (position.owedFineMg / position.ownedFineMg) * 100 : 0}>
-                <Weight mg={position.owedFineMg} digits={digits} />
-              </DefCol>
-              {inBand ? (
-                <DefCol label={m.dashboard.hedgeHeadroom} sharePct={position.ownedFineMg > 0 ? (hedgeHeadroomMg / position.ownedFineMg) * 100 : 0}>
-                  <Weight mg={hedgeHeadroomMg} digits={digits} />
-                </DefCol>
-              ) : (
-                <>
-                  <DefCol
-                    label={hedge.status === "SHORT" ? m.dashboard.hedgeGap : m.dashboard.hedgeExcess}
-                    valueClassName="!text-[#b42318]"
-                  >
-                    <Weight mg={hedge.gapFineMg} digits={digits} />
-                  </DefCol>
-                  <DefCol label={hedge.status === "SHORT" ? m.dashboard.replacementCost : m.dashboard.hedgeExcessValue}>
-                    <Money piasters={hedge.replacementCostPiasters} digits={digits} />
-                  </DefCol>
-                </>
-              )}
+            {/* تركيب المركز: كل جرام صافي مكانه فين — قطع وكسر وعند الورش،
+                ناقص اللي علينا، يساوي الصافي اللي فوق. كشف حساب مش كروت. */}
+            <dl className="mt-3 flex flex-1 flex-col justify-between gap-1 [@media(max-height:840px)]:mt-2">
+              {[
+                { label: "قطع في المحل", mg: position.stockFineMg, sign: "+" },
+                { label: "كسر", mg: position.looseFineMg, sign: "+" },
+                { label: "عند الورش", mg: position.atWorkshopsFineMg, sign: "+" },
+              ].map((r) => (
+                <div key={r.label} className="flex items-baseline gap-3 rounded-[10px] bg-[#f7f7f5] px-4 py-2">
+                  <dt className="flex-1 text-[15.5px] font-medium text-[#555a61]">{r.label}</dt>
+                  <dd className="text-[19px] font-bold leading-none text-[#111]">
+                    <span className="text-[#0a6b3f]">{r.sign}</span> <Weight mg={r.mg} digits={digits} />
+                  </dd>
+                  <dd className="w-[64px] text-end text-[14.5px] font-semibold text-[#8b9096]">
+                    <Num>{formatPercentBps(position.ownedFineMg > 0 ? Math.round((r.mg / position.ownedFineMg) * 10000) : 0, { digits })}</Num>
+                  </dd>
+                </div>
+              ))}
+              <div className="flex items-baseline gap-3 px-4 py-1.5">
+                <dt className="flex-1 text-[15.5px] font-bold text-[#111]">{m.dashboard.ownedFine}</dt>
+                <dd className="text-[20px] font-bold leading-none text-[#111]"><Weight mg={position.ownedFineMg} digits={digits} /></dd>
+                <dd className="w-[64px]" />
+              </div>
+              <div className="flex items-baseline gap-3 rounded-[10px] bg-[#f7f7f5] px-4 py-2">
+                <dt className="flex-1 text-[15.5px] font-medium text-[#555a61]">علينا {m.dashboard.owedFine} والموردين</dt>
+                <dd className="text-[19px] font-bold leading-none text-[#b42318]">
+                  − <Weight mg={position.owedFineMg} digits={digits} />
+                </dd>
+                <dd className="w-[64px] text-end text-[14.5px] font-semibold text-[#8b9096]">
+                  <Num>{formatPercentBps(position.ownedFineMg > 0 ? Math.round((position.owedFineMg / position.ownedFineMg) * 10000) : 0, { digits })}</Num>
+                </dd>
+              </div>
+              <div className="flex items-baseline gap-3 border-t-2 border-[#111] px-4 pb-1 pt-2">
+                <dt className="flex-1 text-[16px] font-bold text-[#111]">الصافي</dt>
+                <dd className={`text-[22px] font-bold leading-none ${inBand ? "text-[#0a6b3f]" : "text-[#b42318]"}`}>
+                  <Weight mg={position.netFineMg} digits={digits} />
+                </dd>
+                <dd className="w-[120px] whitespace-nowrap text-end text-[14.5px] font-bold text-[#555a61]">
+                  {inBand ? (
+                    <>هامش <Weight mg={hedgeHeadroomMg} digits={digits} unit={false} /></>
+                  ) : (
+                    <>{hedge.status === "SHORT" ? m.dashboard.hedgeGap : m.dashboard.hedgeExcess} <Weight mg={hedge.gapFineMg} digits={digits} unit={false} /></>
+                  )}
+                </dd>
+              </div>
+              {!inBand ? (
+                <p className="px-4 text-[15px] font-semibold text-[#555a61]">
+                  {hedge.status === "SHORT" ? m.dashboard.replacementCost : m.dashboard.hedgeExcessValue}:{" "}
+                  <span className="font-bold text-[#111]"><Money piasters={hedge.replacementCostPiasters} digits={digits} /></span>
+                  {" "}بسعر شراء النهاردة
+                </p>
+              ) : null}
             </dl>
 
           </section>
@@ -404,7 +442,7 @@ export default async function DashboardPage() {
               )}
 
               {deadAll.length > 0 ? (
-                <div className="mt-auto pt-2.5 [@media(max-height:840px)]:pt-1.5">
+                <div className="pt-3 [@media(max-height:840px)]:pt-1.5">
                   <h3 className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <span className="text-[16px] font-bold text-[#111]">
                       {m.dashboard.deadStock} · <Count value={deadAll.length} digits={digits} /> {m.common.pieces}
