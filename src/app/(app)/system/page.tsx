@@ -61,7 +61,7 @@ const RULES: { title: string; body: string }[] = [
 export default function SystemPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-1">
+      <header className="org-head flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <h1 className="text-[28px] font-bold leading-tight">نظام المكونات</h1>
         <span className="text-[15px] font-semibold text-ink3">المرجع اللي كل شاشة بتتبني عليه</span>
       </header>

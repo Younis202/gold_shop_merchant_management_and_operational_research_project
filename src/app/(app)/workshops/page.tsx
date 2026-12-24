@@ -106,7 +106,7 @@ export default async function WorkshopsPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3.5">
-      <header className="flex shrink-0 flex-wrap items-center gap-4">
+      <header className="org-head flex shrink-0 flex-wrap items-center gap-4">
         <h1 className="text-[26px] font-bold leading-tight text-[#111]">{m.workshops.title}</h1>
       </header>
 

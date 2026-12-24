@@ -307,7 +307,7 @@ export default async function ClosingPage({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-1">
+      <header className="org-head flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <h1 className="text-[28px] font-bold leading-tight">{m.closing.title}</h1>
         <span className="text-[15px] font-semibold text-ink3">
           {formatDate(new Date(`${dayKey}T12:00:00Z`), { digits })}

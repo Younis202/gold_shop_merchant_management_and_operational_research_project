@@ -219,7 +219,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3.5">
-      <header className="flex shrink-0 flex-wrap items-center gap-4">
+      <header className="org-head flex shrink-0 flex-wrap items-center gap-4">
         <h1 className="text-[28px] font-bold leading-tight text-[#111]">{m.dashboard.title}</h1>
         <Link href="/pos" className="btn-primary ms-auto !min-h-[46px] !px-5">
           <Receipt size={20} aria-hidden />

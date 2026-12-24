@@ -20,6 +20,8 @@ import {
   Wifi,
   WifiOff,
   X,
+  Activity,
+  ChevronUp,
 } from "lucide-react";
 import { messages } from "@/lib/i18n";
 import { formatNumber, formatPricePerGram, type DigitStyle } from "@/lib/format";
@@ -95,6 +97,7 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
   const [queued, setQueued] = useState(0);
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
+  const [dock, setDock] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [paletteQuery, setPaletteQuery] = useState("");
   const [karat, setKarat] = useState(21);
@@ -306,100 +309,43 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
       ) : null}
 
 
-      {/* ── شريط حالة النظام: الجهاز شغال إزاي دلوقتي، من غير تجميل ── */}
-      <footer className="sys-status no-print" role="status" aria-label={m.system.statusBar}>
-        <span className="sys-cell" title={shopName}>
-          <span className="sys-avatar" aria-hidden>
-            {userName.trim().charAt(0) || "؟"}
-          </span>
-          <strong>{userName}</strong>
-          <span className="sys-dim">{m.roles[role]}</span>
-          <span className="sys-dim sys-hide-sm">· {shopName}</span>
-        </span>
-
-        <span className={`sys-cell ${online ? "" : "sys-cell--warn"}`}>
-          <span className={`sys-dot ${online ? "sys-dot--ok" : "sys-dot--warn"}`} aria-hidden />
-          {online ? <Wifi size={16} aria-hidden /> : <WifiOff size={16} aria-hidden />}
-          <strong>{online ? m.system.connected : m.system.offlineNow}</strong>
-          <span className="sys-dim">
-            {queued > 0 ? (
-              <>
-                <Num>{formatNumber(queued, { digits })}</Num> {m.system.queueWaiting}
-              </>
-            ) : (
-              m.system.queueEmpty
-            )}
-          </span>
-        </span>
-
-        {board ? (
-          <Link
-            href="/board"
-            className={`sys-cell sys-cell--link ${stale ? "sys-cell--warn" : ""}`}
-            title={stale ? m.system.boardStale : undefined}
-          >
-            <Monitor size={16} aria-hidden />
-            <strong>
-              {m.system.boardVersion} <Num>{formatNumber(board.version, { digits })}</Num>
-            </strong>
-            <span className={stale ? "font-bold" : "sys-dim"}>
-              {stale ? m.common.stalePrice : boardAgeLabel(boardAgeMs, digits)}
-            </span>
-          </Link>
-        ) : (
-          <span className="sys-cell sys-cell--warn">
-            <Monitor size={16} aria-hidden />
-            <strong>{m.system.boardNone}</strong>
-          </span>
-        )}
-
-        <Link href="/closing" className="sys-cell sys-cell--link sys-hide-sm">
-          <ClipboardCheck size={16} aria-hidden />
-          {closing ? (
-            <>
-              <strong>{m.system.shiftClosed}</strong>
-              <span className="sys-dim">
-                {m.system.shiftClosedBy} {closing.byName} ·{" "}
-                <Num>
-                  {new Intl.DateTimeFormat(digits === "arab" ? "ar-EG" : "en-GB", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    timeZone: "Africa/Cairo",
-                  }).format(new Date(closing.closedAt))}
-                </Num>
-              </span>
-            </>
-          ) : (
-            <strong>{m.system.shiftOpen}</strong>
-          )}
-        </Link>
-
-        <span className="sys-cell sys-hide-md" title={m.system.hardwareNote}>
-          <Scale size={16} aria-hidden />
-          <span>
-            {m.system.scale} <span className="sys-dim">{m.system.notConnected}</span>
-          </span>
-          <span className="sys-sep" aria-hidden />
-          <Printer size={16} aria-hidden />
-          <span>
-            {m.system.printer} <span className="sys-dim">{m.system.notConnected}</span>
-          </span>
-        </span>
-
-        <span className="sys-cell sys-cell--end"><VoiceButton />
-          <button
-            type="button"
-            className="sys-keys-btn"
-            onClick={() => setHelp(true)}
-            aria-label={m.system.shortcuts}
-            title={`${m.system.shortcuts} — ${m.system.shortcutsHint}`}
-          >
-            <Keyboard size={16} aria-hidden />
-            <Kbd>Ctrl K</Kbd>
-            <Kbd>?</Kbd>
-          </button>
-        </span>
-      </footer>
+      {/* ── دوك الحالة: نصف دائرة، ضغطة تفتح الأيقونات للفحص ── */}
+      <div className={`radial-dock no-print ${dock ? "is-open" : ""}`} role="status" aria-label={m.system.statusBar}>
+        {dock ? (
+          <div className="dock-panel">
+            <div className="dock-row"><span className="sys-avatar" aria-hidden>{userName.trim().charAt(0) || "؟"}</span>
+              <span className="dock-main"><strong>{userName}</strong><small>{m.roles[role]} · {shopName}</small></span></div>
+            <div className="dock-row">{online ? <Wifi size={19} aria-hidden /> : <WifiOff size={19} aria-hidden />}
+              <span className="dock-main"><strong>{online ? m.system.connected : m.system.offlineNow}</strong>
+              <small>{queued > 0 ? <><Num>{formatNumber(queued, { digits })}</Num> {m.system.queueWaiting}</> : m.system.queueEmpty}</small></span>
+              <span className={`sys-dot ${online ? "sys-dot--ok" : "sys-dot--warn"}`} aria-hidden /></div>
+            <Link href="/board" className="dock-row dock-row--link" onClick={() => setDock(false)}><Monitor size={19} aria-hidden />
+              <span className="dock-main"><strong>{board ? <>{m.system.boardVersion} <Num>{formatNumber(board.version, { digits })}</Num></> : m.system.boardNone}</strong>
+              <small className={stale ? "dock-warn" : undefined}>{board ? (stale ? m.common.stalePrice : boardAgeLabel(boardAgeMs, digits)) : ""}</small></span></Link>
+            <Link href="/closing" className="dock-row dock-row--link" onClick={() => setDock(false)}><ClipboardCheck size={19} aria-hidden />
+              <span className="dock-main"><strong>{closing ? m.system.shiftClosed : m.system.shiftOpen}</strong>
+              {closing ? <small>{m.system.shiftClosedBy} {closing.byName}</small> : null}</span></Link>
+            <div className="dock-row"><Scale size={19} aria-hidden />
+              <span className="dock-main"><strong>{m.system.scale} · {m.system.printer}</strong><small>{m.system.notConnected}</small></span>
+              <Printer size={19} aria-hidden /></div>
+            <div className="dock-actions"><VoiceButton />
+              <button type="button" className="dock-keys" onClick={() => { setDock(false); setHelp(true); }}
+                aria-label={m.system.shortcuts} title={m.system.shortcuts}>
+                <Keyboard size={17} aria-hidden /><Kbd>Ctrl K</Kbd><Kbd>?</Kbd>
+              </button></div>
+          </div>
+        ) : null}
+        <div className="dock-fan" aria-hidden={!dock}>
+          {[Wifi, Monitor, ClipboardCheck, Scale, Printer].map((Icon, i) => (
+            <span key={i} className="dock-orb" style={{ "--i": i } as React.CSSProperties}><Icon size={19} /></span>
+          ))}
+        </div>
+        <button type="button" className="dock-core" onClick={() => setDock((v) => !v)}
+          aria-expanded={dock} aria-label={m.system.statusBar} title={m.system.statusBar}>
+          {dock ? <ChevronUp size={24} aria-hidden /> : <Activity size={24} aria-hidden />}
+          {!online || stale || queued > 0 ? <span className="dock-alert" aria-hidden /> : null}
+        </button>
+      </div>
 
       {/* ── ورقة الاختصارات ── */}
       {help ? (

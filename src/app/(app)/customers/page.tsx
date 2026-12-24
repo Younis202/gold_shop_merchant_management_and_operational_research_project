@@ -151,7 +151,7 @@ export default async function CustomersPage({
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col gap-4">
-      <header className="flex shrink-0 flex-wrap items-center gap-4">
+      <header className="org-head flex shrink-0 flex-wrap items-center gap-4">
         <h1 className="text-[28px] font-bold leading-tight [@media(max-height:840px)]:text-[24px]">{m.customers.title}</h1>
       </header>
 

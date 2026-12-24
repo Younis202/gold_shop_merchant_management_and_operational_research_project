@@ -1080,3 +1080,78 @@ strong,b{font-weight:600}
 .sys-keys-btn:hover{background:var(--color-surface2)}
 main.sys-main{padding-bottom:76px!important}
 @media(max-width:760px){.sys-status{inset-inline-start:10px;inset-inline-end:10px;bottom:calc(70px + env(safe-area-inset-bottom));height:42px}}
+
+/* ══ v24 — تنظيم مريح: مساحة مستغلة، كل مكوّن مصمم، دوك نصف دائري ══
+   Younis: overflow/تخمة/فوضى، بادينج مهدر، شريط سفلي معفن، عناوين AI.
+   الحل: هيدر كل صفحة سطح مصمم، إيقاع أضيق بلا زحمة، دوك دائري. */
+.topbar{height:60px;padding:10px 24px;gap:20px;margin:14px 24px 0;background:#fff;
+  border-radius:16px;box-shadow:0 1px 2px rgba(35,38,43,.03),0 10px 30px rgba(35,38,43,.035)}
+main.sys-main{padding:16px 24px 24px!important}
+.org-page,.pos-screen{gap:12px}
+.org-head,.pos-head{background:#fff;border-radius:16px;padding:14px 20px;
+  box-shadow:0 1px 2px rgba(35,38,43,.03),0 10px 30px rgba(35,38,43,.035)}
+.org-head h1,.pos-head h1{font-size:26px}
+.org-grid{gap:12px}
+.org-kpis{gap:12px}
+.org-kpi{min-height:96px;padding:16px 18px;border-radius:16px}
+.org-kpi .org-kpi-value{font-size:25px;padding-top:8px}
+.module{padding:20px;border-radius:16px}
+.org-panel,.pos-panel{border-radius:16px}
+.org-panel-head{padding:16px 20px 8px}
+.org-scroll{padding:0 20px 16px}
+.org-foot{padding:12px 20px}
+.pos-grid{gap:12px}
+.pos-panel-head{padding:16px 20px 10px}
+.pos-paystrip{padding:14px 20px 16px;gap:10px}
+.pos-actions{padding:12px 20px}
+.kpi{min-height:100px;padding:16px 18px;border-radius:16px}
+.ds-section-head{margin-bottom:12px}
+.rail{padding:16px 10px 14px}
+.rail a,.rail button{width:76px;height:64px;border-radius:14px}
+@media(max-height:840px){
+  .topbar{height:54px;margin-top:10px}
+  .org-head,.pos-head{padding:10px 18px}
+  .org-head h1,.pos-head h1{font-size:23px}
+  .org-kpi{min-height:84px}
+}
+/* الدوك النصف دائري: زر دائري، ضغطة تطلع أيقونات في قوس + لوحة فحص */
+.radial-dock{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:56;
+  display:flex;flex-direction:column;align-items:center}
+.dock-core{position:relative;width:58px;height:58px;border-radius:999px;border:0;cursor:pointer;
+  display:grid;place-items:center;background:#14171b;color:#fff;
+  box-shadow:0 14px 34px rgba(20,23,27,.28),0 3px 8px rgba(20,23,27,.18);
+  transition:transform .18s ease,background .18s ease}
+.dock-core:hover{transform:translateY(-2px)}
+.radial-dock.is-open .dock-core{background:var(--action)}
+.dock-alert{position:absolute;top:2px;inset-inline-end:2px;width:13px;height:13px;border-radius:999px;
+  background:#e05a2b;border:2.5px solid #faf9f6}
+.dock-fan{position:absolute;bottom:64px;left:4px;width:50px;height:0;pointer-events:none}
+.dock-orb{position:absolute;bottom:0;left:0;width:46px;height:46px;border-radius:999px;
+  display:grid;place-items:center;background:#fff;color:#23262b;
+  box-shadow:0 8px 22px rgba(35,38,43,.16),0 2px 5px rgba(35,38,43,.08);
+  opacity:0;transform:translate(0,10px) scale(.6);transition:all .22s cubic-bezier(.2,.9,.3,1.2)}
+.radial-dock.is-open .dock-orb{opacity:1;
+  transform:rotate(calc((var(--i) - 2) * 34deg)) translateY(-86px) rotate(calc((2 - var(--i)) * 34deg)) scale(1);
+  transition-delay:calc(var(--i) * 35ms)}
+.dock-panel{position:absolute;bottom:168px;left:50%;transform:translateX(-50%);width:320px;max-width:calc(100vw - 40px);
+  background:#fff;border-radius:18px;padding:10px;
+  box-shadow:0 24px 56px rgba(35,38,43,.18),0 4px 12px rgba(35,38,43,.08);
+  animation:dock-in .2s ease}
+@keyframes dock-in{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+.dock-row{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;color:#23262b}
+.dock-row+.dock-row{border-top:1px solid #f0eee8}
+.dock-row--link{text-decoration:none}
+.dock-row--link:hover{background:#faf9f6}
+.dock-main{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.45}
+.dock-main strong{font-size:15.5px;font-weight:600}
+.dock-main small{font-size:13.5px;color:#8b9096}
+.dock-warn{color:#b3401e!important;font-weight:600}
+.dock-actions{display:flex;gap:8px;padding:10px 12px 4px;border-top:1px solid #f0eee8}
+.dock-actions .sys-voice{flex:1;justify-content:center;min-height:44px;border-radius:12px;font-size:15.5px}
+.dock-keys{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding-inline:12px;
+  border:1px solid #efede8;border-radius:12px;background:#faf9f6;color:#555a61;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.dock-orb,.dock-core{transition:none}.dock-panel{animation:none}}
+@media(max-width:760px){.radial-dock{bottom:calc(76px + env(safe-area-inset-bottom))}
+  .topbar{margin:10px 12px 0}main.sys-main{padding:12px 12px 20px!important}}
+.org-head h1{font-size:26px!important}
+@media(max-height:840px){.org-head h1{font-size:23px!important}}
