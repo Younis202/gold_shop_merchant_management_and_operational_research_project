@@ -210,7 +210,6 @@ export default async function InventoryPage({
             <h2 className="text-[20px] font-bold leading-none">{m.inventory.piece}</h2>
             <span className="text-[14.5px] text-ink3">
               <Count value={shown.length} digits={digits} /> {m.common.pieces}
-              {status === "ALL" ? <> بكل الحالات · في الخزنة <Count value={inStock.length} digits={digits} /></> : null}
               {shown.length < pieces.length ? (
                 <>
                   {" "}· {m.inventory.shownOf} {m.inventory.ofTotal} <Count value={pieces.length} digits={digits} />

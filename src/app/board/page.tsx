@@ -62,9 +62,8 @@ export default async function BoardPage() {
                 <p className="whitespace-nowrap text-[44px] font-bold leading-tight max-sm:text-[34px]">
                   {m.common.karat} <Count value={21} digits={digits} />
                 </p>
-                <p className="mt-1 text-[19px] font-semibold text-ink3">{m.board.subtitle}</p>
                 <p className="mt-4 text-[17px] font-semibold text-ink3">
-                  الفرق بين البيع والشراء{" "}
+                  الفرق{" "}
                   <span className="font-bold text-ink">
                     <Num>{formatPricePerGram(hero.sellPiastersPerGram - hero.buyPiastersPerGram, { digits })}</Num>
                   </span>{" "}
@@ -73,7 +72,7 @@ export default async function BoardPage() {
               </div>
               <div className="min-w-0 lg:ps-12">
                 <p className="text-[24px] font-bold leading-snug text-primary-dark">
-                  {m.common.sell} <span className="text-[18px] font-semibold text-ink3">· {m.board.weSell}</span>
+                  {m.common.sell}
                 </p>
                 <p className="mt-2 whitespace-nowrap font-bold leading-none" style={{ fontSize: "clamp(92px, 12vw, 184px)" }}>
                   <Num>{formatPricePerGram(hero.sellPiastersPerGram, { digits })}</Num>
@@ -81,7 +80,7 @@ export default async function BoardPage() {
               </div>
               <div className="min-w-0 lg:ps-12">
                 <p className="text-[24px] font-bold leading-snug text-ink2">
-                  {m.common.buy} <span className="text-[18px] font-semibold text-ink3">· {m.board.weBuy}</span>
+                  {m.common.buy}
                 </p>
                 <p
                   className="mt-2 whitespace-nowrap font-bold leading-none text-ink2"

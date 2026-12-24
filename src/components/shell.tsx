@@ -214,16 +214,11 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
           ) : (
             <span className="filter font-bold text-warn">{m.common.stalePrice}</span>
           )}
-          <span className="filter">{online ? m.system.connected : m.system.offlineNow}{queued > 0 ? <> · <Num>{formatNumber(queued, { digits })}</Num> {m.common.queued}</> : null}</span>
+          {!online || queued > 0 ? <span className="filter font-bold text-warn">{!online ? m.system.offlineNow : <><Num>{formatNumber(queued, { digits })}</Num> {m.common.queued}</>}</span> : null}
           <span className="ms-auto flex items-center gap-2">
             <button type="button" onClick={() => setPalette(true)} aria-label={m.common.search} className="topbar-icon-btn">
               <Search size={22} strokeWidth={2} aria-hidden />
             </button>
-            {role === "OWNER" ? (
-              <Link href="/settings" aria-label={m.nav.settings} title={m.nav.settings} className="topbar-icon-btn">
-                <Settings size={22} strokeWidth={2} aria-hidden />
-              </Link>
-            ) : null}
           </span>
         </header>
 
