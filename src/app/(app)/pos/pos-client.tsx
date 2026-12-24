@@ -364,7 +364,7 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
             target="_blank"
             rel="noreferrer"
             href={`https://wa.me/?text=${encodeURIComponent(
-              `${shopName} — فاتورة ${done.number} — الفرق ${formatMoneyPiasters(Math.abs(done.netDuePiasters), { digits })} جنيه`,
+              `${shopName} — فاتورة ${done.number} — الفرق ${formatMoneyPiasters(Math.abs(done.netDuePiasters), { digits })} ج.م`,
             )}`}
           >
             {m.pos.sendWhatsapp}
@@ -400,25 +400,6 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
 
   return (
     <div className="pos-screen">
-      <div className="pos-head">
-        <h1 className="sr-only">{m.pos.title}</h1>
-        <span className="rounded-[11px] bg-white px-3.5 py-2 text-[14.5px] text-[#737373] shadow-[0_1px_2px_rgba(35,38,43,0.03)]">
-          {m.pos.availablePieces} <strong className="text-[#111]"><Count value={available.length} digits={digits} /></strong>
-          <span className="mx-2 text-[#d8d8d2]">|</span>
-          {m.common.karat} <Count value={21} digits={digits} /> {m.common.sell}{" "}
-          <strong className="text-[#111]"><Money piasters={price(21, "sell")} digits={digits} /></strong> / {m.common.gram}
-        </span>
-        {scrap.length > 0 && selected.length === 0 ? (
-          <span className="rounded-[11px] bg-[#f9e9e6] px-3.5 py-2 text-[14.5px] font-semibold text-[#b42318]">{m.pos.scrapOnlyNote}</span>
-        ) : null}
-        <span className="ms-auto flex shrink-0 items-center gap-2">
-          <label htmlFor="pos-customer" className="text-[14.5px] font-semibold text-[#737373]">{m.common.customer}</label>
-          <select id="pos-customer" className="field !min-h-[42px] !w-36 !bg-white shadow-[0_1px_2px_rgba(35,38,43,0.03)]" value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
-            <option value="">{m.common.walkIn}</option>
-            {customers.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
-          </select>
-        </span>
-      </div>
 
       <div className="pos-grid">
         {/* القطع: جدول واحد، سطر لكل قطعة، scroll جوه الجدول */}
@@ -485,8 +466,15 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
         <section className="pos-panel" aria-label={m.pos.invoice}>
           <div className="pos-panel-head !py-3">
             <h2>{m.pos.invoice}</h2>
+            <span className="ms-auto flex shrink-0 items-center gap-2">
+              <label htmlFor="pos-customer" className="text-[14.5px] font-semibold text-[#737373]">{m.common.customer}</label>
+              <select id="pos-customer" className="field !min-h-[40px] !w-36 !bg-[#f3f3f1]" value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
+                <option value="">{m.common.walkIn}</option>
+                {customers.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
+              </select>
+            </span>
             {selected.length > 0 || scrap.length > 0 ? (
-              <span className="ms-auto rounded-full bg-[#f3f3f1] px-3 py-1 text-[13.5px] font-semibold text-[#555a61]">
+              <span className="rounded-full bg-[#f3f3f1] px-3 py-1 text-[13.5px] font-semibold text-[#555a61]">
                 {selected.length > 0 ? <><Count value={selected.length} digits={digits} /> {m.common.pieces}</> : null}
                 {selected.length > 0 && scrap.length > 0 ? " · " : null}
                 {scrap.length > 0 ? <>{m.pos.oldGold} <Count value={scrap.length} digits={digits} /></> : null}
@@ -497,8 +485,7 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
             {selected.length === 0 && scrap.length === 0 ? (
               <div className="pos-empty-state w-full !py-4 [&_.pos-empty-tile]:!size-12 [@media(max-height:840px)]:[&_.pos-empty-tile]:!size-9 [&_.pos-empty-tile]:!rounded-[13px]">
                 <p className="pos-empty-title [@media(max-height:840px)]:!text-[16px]">{m.pos.emptyTicket}</p>
-                <p className="pos-empty-note [@media(max-height:840px)]:hidden">{m.pos.scanNote}</p>
-                <ol className="mt-3 grid w-full max-w-[460px] grid-cols-3 gap-2 text-start [@media(max-height:840px)]:mt-2">
+                                <ol className="mt-3 grid w-full max-w-[460px] grid-cols-3 gap-2 text-start [@media(max-height:840px)]:mt-2">
                   {[
                     { n: 1, t: "امسح قطعة" },
                     { n: 2, t: m.pos.oldGold },

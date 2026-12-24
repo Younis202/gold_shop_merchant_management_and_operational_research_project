@@ -1444,3 +1444,24 @@ main.sys-main{gap:16px!important}
 .kpi-slab{min-height:112px}
 @media(max-height:840px){table.tbl td,.org-table td,.pos-table td{padding-block:12px!important}.module,.org-panel,.pos-panel{padding:18px!important}}
 .kpi-note{display:none!important}
+
+/* v32 — الخط الأصلي IBM Plex Sans Arabic للنص والعناوين،
+   والأرقام العربية-الهندية بس من Noto بـunicode-range (tabular)
+   عشان أعمدة الدفتر تفضل decimal-aligned. */
+:root{--font-sans:"IBM Plex Sans Arabic",system-ui,sans-serif;--font-display:"IBM Plex Sans Arabic",system-ui,sans-serif}
+html,body{font-family:var(--font-sans)}
+h1,h2,h3{font-family:var(--font-display)}
+.num{font-family:"Noto Numeric","IBM Plex Sans Arabic",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+
+/* v33 — صف علوي واحد مضغوط بعلامات المرجع: عنوان + فلاتر +
+   بحث/إعدادات. لا اسم محل، لا صف عنوان، لا شريط أكشن فاضي.
+   الارتفاع رجع للمحتوى: تنفس أكبر في الموديولات والصفوف. */
+.topbar{margin:0;padding:16px 28px 8px;gap:12px;align-items:center;flex-wrap:wrap}
+.topbar-title{font-size:25px;font-weight:700;line-height:1.15;color:#111;margin-inline-end:14px;white-space:nowrap}
+.topbar .filter{padding:8px 14px}
+.topbar-icon-btn{width:42px;height:42px}
+main.sys-main{padding:10px 28px 84px!important;gap:16px!important}
+.org-head,.pos-head{display:none!important}
+.kpi-slab{min-height:118px}
+@media(max-height:840px){.topbar{padding:10px 28px 4px}.topbar-title{font-size:22px}main.sys-main{padding-top:6px!important}.kpi-slab{min-height:102px}}
+@media(max-width:760px){.topbar{padding-inline:16px}main.sys-main{padding-inline:16px!important}}

@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
    مقياس الفاقد مقابل المسموح، تسوية سريعة) أو نموذج حركة مهيّأ له.
    الفاقد شريط ونسبة، مش ثلاث أسطر حمرا مقصوصة. */
 
-function BandCell({ label, note, children }: { label: ReactNode; note?: ReactNode; children: ReactNode }) {
+function BandCell({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col justify-center gap-2.5 px-7 py-5">
       <span className="text-[14px] font-medium leading-none text-ink3">{label}</span>
@@ -129,55 +129,24 @@ export default async function WorkshopsPage({
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col gap-3.5">
-      <header className="org-head flex shrink-0 flex-wrap items-center gap-4">
-        <h1 className="text-[28px] font-bold leading-tight [@media(max-height:840px)]:text-[24px]">{m.workshops.title}</h1>
-        <Link href={link({ side: "move" })} className="btn-primary ms-auto !min-h-11">
-          {m.workshops.movement} جديدة
-        </Link>
-      </header>
 
       {/* ── شريط واحد: لينا بره · علينا · مصنعية · فاقد ── */}
       <section className="grid shrink-0 grid-cols-2 overflow-hidden rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] xl:grid-cols-4 [&>*+*]:border-s [&>*+*]:border-line">
         <BandCell
           label={`${m.workshops.owedToUsGramsNote} · ${m.common.equiv21}`}
-          note={
-            <>
-              عند <Count value={balances.filter((b) => b.equiv21BalanceMg < 0).length} digits={digits} /> طرف
-            </>
-          }
         >
-          <Weight mg={totalOwedToUsMg} digits={digits} />
+          <span className="text-primary-dark"><Weight mg={totalOwedToUsMg} digits={digits} sign={totalOwedToUsMg > 0 ? "+" : undefined} /></span>
         </BandCell>
         <BandCell
           label={`${m.workshops.totalOwed} · ${m.common.equiv21}`}
-          note={
-            <>
-              لـ<Count value={balances.filter((b) => b.equiv21BalanceMg > 0).length} digits={digits} /> طرف
-            </>
-          }
         >
-          <Weight mg={totalOwedMg} digits={digits} />
+          <Weight mg={totalOwedMg} digits={digits} sign={totalOwedMg > 0 ? "−" : undefined} />
         </BandCell>
-        <BandCell label={`${m.workshops.moneyBalance} · ${m.workshops.totalOwed}`} note="مصنعية لسه ما اتدفعتش">
-          <Money piasters={moneyOwedPiasters} digits={digits} />
+        <BandCell label={`${m.workshops.moneyBalance} · ${m.workshops.totalOwed}`}>
+          <Money piasters={moneyOwedPiasters} digits={digits} sign={moneyOwedPiasters > 0 ? "−" : undefined} />
         </BandCell>
         <BandCell
           label={m.workshops.wastage}
-          note={
-            totalWastageMg > 0 ? (
-              overTolerance.length > 0 ? (
-                <span className="font-semibold text-warn">
-{m.workshops.overTolerance}: {overTolerance.map((b) => b.name).join(" · ")}
-                </span>
-              ) : (
-                <>
-                  النسبة <Num>{formatPercentBps(totalWastageBps, { digits })}</Num> · جوه المسموح
-                </>
-              )
-            ) : (
-              "مفيش فاقد مسجل"
-            )
-          }
         >
           <span className={overTolerance.length > 0 ? "text-warn" : undefined}>
             <Weight mg={totalWastageMg} digits={digits} />
@@ -192,6 +161,9 @@ export default async function WorkshopsPage({
             <div className="flex shrink-0 items-baseline gap-x-3 px-6 pb-1.5 pt-3.5">
               <h2 className="text-[20px] font-bold leading-none">{m.common.balance}</h2>
               <span className="text-[14.5px] text-ink3"><Count value={balances.length} digits={digits} /></span>
+              <Link href={link({ side: "move" })} className="btn-primary ms-auto !min-h-10 !px-4 text-[15px]">
+                {m.workshops.movement} جديدة
+              </Link>
             </div>
             <div className="tbl-scroll min-h-0 flex-1 overflow-auto">
               <table className="tbl min-w-[720px] [&_td]:!px-3 [&_td]:!py-2 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-4 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-4">
@@ -219,20 +191,22 @@ export default async function WorkshopsPage({
                           </Link>
                         </td>
                         <td className="num-cell">
-                          <span className="whitespace-nowrap text-[17px] font-bold">
-                            <Weight mg={Math.abs(b.gramBalanceMg)} digits={digits} />
-                          </span>
-                          <span className={`block whitespace-nowrap text-[13px] font-semibold ${b.gramBalanceMg === 0 ? "text-ink3" : goldOutside ? "text-primary-dark" : "text-ink2"}`}>
-                            {b.gramBalanceMg === 0 ? "متسوية" : goldOutside ? m.common.owedToUs : m.common.owedByUs}
-                          </span>
+                          {b.gramBalanceMg === 0 ? (
+                            <span className="text-ink3">—</span>
+                          ) : (
+                            <span className={`whitespace-nowrap text-[17px] font-bold ${goldOutside ? "text-primary-dark" : ""}`} title={goldOutside ? m.common.owedToUs : m.common.owedByUs}>
+                              <Weight mg={b.gramBalanceMg} digits={digits} sign={goldOutside ? "+" : "−"} />
+                            </span>
+                          )}
                         </td>
                         <td className="num-cell">
-                          <span className="whitespace-nowrap text-[17px] font-bold">
-                            <Money piasters={Math.abs(b.moneyBalancePiasters)} digits={digits} />
-                          </span>
-                          <span className="block whitespace-nowrap text-[13px] font-semibold text-ink3">
-                            {b.moneyBalancePiasters === 0 ? "متسوية" : b.moneyBalancePiasters > 0 ? m.common.owedByUs : m.common.owedToUs}
-                          </span>
+                          {b.moneyBalancePiasters === 0 ? (
+                            <span className="text-ink3">—</span>
+                          ) : (
+                            <span className={`whitespace-nowrap text-[17px] font-bold ${b.moneyBalancePiasters < 0 ? "text-primary-dark" : ""}`} title={b.moneyBalancePiasters > 0 ? m.common.owedByUs : m.common.owedToUs}>
+                              <Money piasters={b.moneyBalancePiasters} digits={digits} sign={b.moneyBalancePiasters < 0 ? "+" : "−"} />
+                            </span>
+                          )}
                         </td>
                         <td>
                           {w.wastageMg > 0 ? (
@@ -390,8 +364,7 @@ export default async function WorkshopsPage({
                   <div className="min-w-0 flex-1">
                     <h2 className="truncate text-[21px] font-bold leading-snug" title={selected.name}>{selected.name}</h2>
                     <p className="mt-1 text-[14px] text-ink3">
-                      {m.workshops.type[selected.type as keyof typeof m.workshops.type]} · التسوية بـ
-                      {selected.settlementUnit === "FINE" ? m.common.fineGrams : m.common.equiv21}
+                      {m.workshops.type[selected.type as keyof typeof m.workshops.type]}
                       {selected.phone ? (
                         <>
                           {" "}· <span dir="ltr" className="num">{phoneAr(selected.phone)}</span>
@@ -415,18 +388,18 @@ export default async function WorkshopsPage({
                 <div className="mt-5 grid grid-cols-2 gap-2.5">
                   <div className="rounded-[16px] bg-[#fafaf8] px-4 py-3.5">
                     <p className="text-[13.5px] font-medium text-ink3">
-                      الدهب · {selected.gramBalanceMg === 0 ? "متسوية" : selected.gramBalanceMg < 0 ? m.common.owedToUs : m.common.owedByUs}
+                      الدهب
                     </p>
                     <p className={`mt-1 whitespace-nowrap text-[23px] font-bold leading-none ${selected.gramBalanceMg < 0 ? "text-primary-dark" : ""}`}>
-                      <Weight mg={Math.abs(selected.gramBalanceMg)} digits={digits} />
+                      <Weight mg={selected.gramBalanceMg} digits={digits} sign={selected.gramBalanceMg < 0 ? "+" : selected.gramBalanceMg > 0 ? "−" : undefined} />
                     </p>
                   </div>
                   <div className="rounded-[16px] bg-[#fafaf8] px-4 py-3.5">
                     <p className="text-[13.5px] font-medium text-ink3">
-                      {m.workshops.moneyBalance} · {selected.moneyBalancePiasters === 0 ? "متسوية" : selected.moneyBalancePiasters > 0 ? m.common.owedByUs : m.common.owedToUs}
+                      {m.workshops.moneyBalance}
                     </p>
-                    <p className="mt-1 whitespace-nowrap text-[23px] font-bold leading-none">
-                      <Money piasters={Math.abs(selected.moneyBalancePiasters)} digits={digits} />
+                    <p className={`mt-1 whitespace-nowrap text-[23px] font-bold leading-none ${selected.moneyBalancePiasters < 0 ? "text-primary-dark" : ""}`}>
+                      <Money piasters={selected.moneyBalancePiasters} digits={digits} sign={selected.moneyBalancePiasters < 0 ? "+" : selected.moneyBalancePiasters > 0 ? "−" : undefined} />
                     </p>
                   </div>
                 </div>
@@ -438,10 +411,8 @@ export default async function WorkshopsPage({
                       {selected.byKarat.map((r) => (
                         <li key={r.karat} className="flex items-baseline justify-between gap-4 py-2 text-[14.5px]">
                           <span className="text-ink2">{m.common.karat} <Count value={r.karat} digits={digits} /></span>
-                          <span className="whitespace-nowrap font-bold">
-                            <span className="num-digits">{r.netMg < 0 ? "−" : "+"}</span>
-                            <Weight mg={Math.abs(r.netMg)} digits={digits} />
-                            <span className="ms-1.5 text-[13px] font-semibold text-ink3">{r.netMg < 0 ? m.common.owedToUs : m.common.owedByUs}</span>
+                          <span className={`whitespace-nowrap font-bold ${r.netMg < 0 ? "text-primary-dark" : ""}`} title={r.netMg < 0 ? m.common.owedToUs : m.common.owedByUs}>
+                            <Weight mg={r.netMg} digits={digits} sign={r.netMg < 0 ? "+" : "−"} />
                           </span>
                         </li>
                       ))}
@@ -520,9 +491,6 @@ export default async function WorkshopsPage({
                 <Field label={m.common.notes}>
                   <input name="note" className="field !min-h-11" />
                 </Field>
-                <p className="col-span-2 text-[13.5px] leading-relaxed text-ink3">
-                  في الاستلام اكتب «المفروض يرجع» عشان الفاقد يتحسب لوحده، وفي تسوية المصنعية اكتب المبلغ المدفوع بس.
-                </p>
                 <button type="submit" className="btn-primary col-span-2 !min-h-12 w-full">
                   {m.common.save}
                 </button>

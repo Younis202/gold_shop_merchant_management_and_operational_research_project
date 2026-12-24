@@ -14,11 +14,11 @@ export function Num({ children, className = "" }: { children: React.ReactNode; c
   );
 }
 
-export function Weight({ mg, digits, unit = true, className = "" }: { mg: number; digits?: DigitStyle; unit?: boolean; className?: string }) {
+export function Weight({ mg, digits, unit = true, sign, className = "" }: { mg: number; digits?: DigitStyle; unit?: boolean; sign?: "+" | "−"; className?: string }) {
   return (
     <span className={`num ${className}`}>
-      <span className="num-digits">{formatWeightMg(mg, { digits })}</span>
-      {unit ? <span className="text-[0.62em] font-medium text-ink3"> {m.common.gram}</span> : null}
+      <span className="num-digits">{sign ?? ""}{formatWeightMg(sign ? Math.abs(mg) : mg, { digits })}</span>
+      {unit ? <span className="text-[0.72em] font-medium text-ink2"> {m.common.gram}</span> : null}
     </span>
   );
 }
@@ -29,18 +29,20 @@ export function Money({
   digits,
   unit = true,
   fixed = false,
+  sign,
   className = "",
 }: {
   piasters: number;
   digits?: DigitStyle;
   unit?: boolean;
   fixed?: boolean;
+  sign?: "+" | "−";
   className?: string;
 }) {
   return (
     <span className={`num ${className}`}>
-      <span className="num-digits">{formatMoneyPiasters(piasters, { digits, showPiasters: fixed })}</span>
-      {unit ? <span className="text-[0.62em] font-medium text-ink3"> {m.common.egp}</span> : null}
+      <span className="num-digits">{sign ?? ""}{formatMoneyPiasters(sign ? Math.abs(piasters) : piasters, { digits, showPiasters: fixed })}</span>
+      {unit ? <span className="text-[0.72em] font-medium text-ink2"> {m.common.egp}</span> : null}
     </span>
   );
 }

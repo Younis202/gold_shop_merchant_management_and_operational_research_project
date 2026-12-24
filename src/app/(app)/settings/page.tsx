@@ -93,10 +93,6 @@ export default async function SettingsPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <header className="org-head flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h1 className="text-[28px] font-bold leading-tight">{m.settings.title}</h1>
-        <span className="text-[15px] font-semibold text-ink3">{settings.shopName}</span>
-      </header>
 
       <div className="max-h-[300px] shrink-0 overflow-y-auto empty:hidden">
         <ApprovalsPanel digits={digits} />
@@ -199,7 +195,7 @@ export default async function SettingsPage() {
         {/* ── قواعد المحل + مثال حي ─────────────────────────────────── */}
         <div className="flex min-h-0 min-w-0 flex-col gap-4 max-xl:min-h-[880px]">
         <section className={`${panel} flex min-h-0 flex-1 flex-col`} aria-label={m.settings.params}>
-          <PanelHead title={m.settings.params} sub={m.settings.paramsNote} />
+          <PanelHead title={m.settings.params} />
           <form action={updateSettingsAction} className="flex min-h-0 flex-1 flex-col">
             <div className="scroll-afford min-h-0 flex-1 overflow-y-auto px-6 py-4">
               <GroupTitle>{m.nav.dashboard}</GroupTitle>

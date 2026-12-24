@@ -215,43 +215,24 @@ export default async function DashboardPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 [@media(max-height:840px)]:gap-2.5">
       {/* شريط اليوم: تاريخ وفواتير حقيقية على البداية، وأكشن الكاشير على النهاية */}
-      <header className="org-head flex shrink-0 flex-wrap items-center gap-3">
-        <h1 className="sr-only">{m.dashboard.title}</h1>
-        <span className="rounded-[11px] bg-white px-3.5 py-2 text-[14.5px] [@media(max-height:840px)]:py-1.5 font-semibold text-[#111] shadow-[0_1px_2px_rgba(35,38,43,0.03)]">
-          {todayLabel}
-        </span>
-        <span className="rounded-[11px] bg-white px-3.5 py-2 text-[14.5px] [@media(max-height:840px)]:py-1.5 text-[#737373] shadow-[0_1px_2px_rgba(35,38,43,0.03)]">
-          {m.closing.invoicesToday} <strong className="text-[#111]"><Count value={invoices.length} digits={digits} /></strong>
-          <span className="mx-2 text-[#d8d8d2]">|</span>
-          {m.dashboard.gramsOut} <strong className="text-[#111]"><Count value={outLines} digits={digits} /></strong> {m.common.pieces}
-          <span className="mx-2 text-[#d8d8d2]">|</span>
-          {m.dashboard.gramsIn} <strong className="text-[#111]"><Count value={inLines} digits={digits} /></strong> {m.common.pieces}
-        </span>
-        <Link href="/pos" className="btn-primary ms-auto !min-h-[42px] !px-5 [@media(max-height:840px)]:!min-h-[36px]">
-          {m.dashboard.openPos}
-        </Link>
-      </header>
 
       <div className="grid shrink-0 grid-cols-2 gap-3 xl:grid-cols-4 [@media(max-height:840px)]:gap-2.5">
         <KpiSlab icon={<ArrowUpLeft size={24} strokeWidth={1.9} />}
           label={m.dashboard.gramsOut}
-          note={<>{m.closing.invoicesToday} <Count value={invoices.length} digits={digits} /> · <Count value={outLines} digits={digits} /> {m.common.pieces}</>}
         >
           <Weight mg={gramsOutMg} digits={digits} />
         </KpiSlab>
         <KpiSlab icon={<ArrowDownLeft size={24} strokeWidth={1.9} />}
           label={m.dashboard.gramsIn}
-          note={<><Count value={inLines} digits={digits} /> {m.common.pieces} {m.common.today}</>}
         >
           <Weight mg={gramsInMg} digits={digits} />
         </KpiSlab>
         <KpiSlab icon={<Hammer size={24} strokeWidth={1.9} />}
           label={m.dashboard.makingNet}
-          note={<>{m.common.discount} <Money piasters={discountToday} digits={digits} /></>}
         >
           <Money piasters={makingToday} digits={digits} />
         </KpiSlab>
-        <KpiSlab icon={<Wallet size={24} strokeWidth={1.9} />} label={m.dashboard.drawerCash} note={m.dashboard.drawerNote}>
+        <KpiSlab icon={<Wallet size={24} strokeWidth={1.9} />} label={m.dashboard.drawerCash}>
           <Money piasters={drawer} digits={digits} />
         </KpiSlab>
       </div>
@@ -270,18 +251,11 @@ export default async function DashboardPage() {
             />
 
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <span className="text-[34px] font-bold leading-none text-[#111] [@media(max-height:840px)]:text-[24px]">
+              <span className={`text-[34px] font-bold leading-none [@media(max-height:840px)]:text-[24px] ${inBand ? "text-[#0a6b3f]" : "text-[#b42318]"}`}>
                 <Weight mg={position.netFineMg} digits={digits} />
               </span>
               <span className="text-[14.5px] text-[#8b9096]">
                 {m.common.fineGrams} · {m.common.karat} <Count value={24} digits={digits} />
-              </span>
-              <span
-                className={`ms-auto rounded-full px-3 py-1 text-[14px] font-bold ${
-                  inBand ? "bg-[#e7f2ea] text-[#0a6b3f]" : "bg-[#f9e9e6] text-[#b42318]"
-                }`}
-              >
-                {inBand ? m.dashboard.hedgeInBand : hedge.status === "SHORT" ? m.dashboard.hedgeShort : m.dashboard.hedgeLong}
               </span>
             </p>
 
@@ -357,12 +331,6 @@ export default async function DashboardPage() {
             />
             {breakEvenNeededMg > 0 ? (
               <>
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <p className={`text-[15.5px] font-semibold ${breakEvenRemainingMg > 0 ? "text-[#111]" : "text-[#0a6b3f]"}`}>
-                    {breakEvenRemainingMg > 0 ? m.dashboard.underBreakEven : m.dashboard.soldVsBreakEven}
-                  </p>
-                  {contributionAssumed ? <span className="text-[13.5px] text-[#8b9096]">{m.dashboard.breakEvenAssumed}</span> : null}
-                </div>
                 <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-[#eeeeea]" role="img" aria-label={m.dashboard.breakEven}>
                   <span
                     aria-hidden
@@ -395,7 +363,7 @@ export default async function DashboardPage() {
         {/* ── العمود الثاني: محتاج تصرف ثم المخزون ── */}
         <div className="flex min-h-0 min-w-0 flex-col gap-3 [@media(max-height:840px)]:gap-2.5">
           <section className="module flex min-h-0 flex-1 flex-col !px-5 !py-3.5 [@media(max-height:840px)]:!px-4 [@media(max-height:840px)]:!py-2.5">
-            <ModuleHead title="يحتاج تصرف" sub={m.common.today} />
+            <ModuleHead title="يحتاج تصرف" end={<span className="text-[15px] font-semibold text-ink3">{todayLabel}</span>} />
             <div className="flex min-h-0 flex-1 flex-col">
               {actionRows.length === 0 ? (
                 <p className="rounded-[12px] bg-[#e7f2ea] px-4 py-3 text-[16px] font-semibold text-[#0a6b3f]">{m.common.allGood}</p>
@@ -433,8 +401,8 @@ export default async function DashboardPage() {
                       >
                         <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-[#111]" title={piece.name}>
                           {piece.name}
-                          <span className="ms-2 text-[13px] font-medium text-[#8b9096]">
-                            <Weight mg={piece.netMg} digits={digits} /> · <Count value={assessment!.ageDays} digits={digits} /> {m.dashboard.daysInShop}
+                          <span className="ms-2 text-[14.5px] font-medium text-[#737373]">
+                            <Count value={assessment!.ageDays} digits={digits} /> {m.dashboard.daysInShop}
                           </span>
                         </span>
                         <span className="whitespace-nowrap text-[15.5px] font-bold text-[#111]">
@@ -443,13 +411,12 @@ export default async function DashboardPage() {
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-1.5 truncate text-[13.5px] text-[#8b9096]">
-                    تكلفة ركنتها في الشهر <strong className="font-semibold text-[#555a61]"><Money piasters={deadCarryingPiasters} digits={digits} /></strong>
-                    {deadAll.length > dead.length ? (
-                      <> · أقدم <Count value={dead.length} digits={digits} /> من <Count value={deadAll.length} digits={digits} /></>
-                    ) : null}
-                  </p>
-                  <FormulaDetails lines={[deadAll[0].assessment!.formula]} />
+                  <div className="mt-1.5 flex items-baseline justify-between gap-3">
+                    <p className="truncate text-[14.5px] text-[#737373]">
+                      في الشهر <strong className="font-semibold text-[#555a61]"><Money piasters={deadCarryingPiasters} digits={digits} /></strong>
+                    </p>
+                    <FormulaDetails lines={[deadAll[0].assessment!.formula]} />
+                  </div>
                 </div>
               ) : null}
             </div>
@@ -495,9 +462,6 @@ export default async function DashboardPage() {
                   </span>
                   <span>
                     بالسايب <strong className="text-[16px] font-bold text-[#111]"><Weight mg={totalStockMg} digits={digits} /></strong>
-                  </span>
-                  <span className="ms-auto">
-                    <Count value={stockPieces.length} digits={digits} /> {m.common.pieces} متاحة للبيع
                   </span>
                 </p>
               </>

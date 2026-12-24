@@ -196,7 +196,7 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
       <div className="shell-main">
         {/* ── الشريط العلوي: شعار + فلاتر + بحث ── */}
         <header className="topbar no-print">
-          <Link href={home} aria-label={shopName} className="topbar-wordmark">{shopName}</Link>
+          <h1 className="topbar-title">{pageTitle}</h1>
           <span className="filter">
             {m.common.karat}
             <select value={karat} onChange={(e) => setKarat(Number(e.target.value))} aria-label={m.common.karat}>
@@ -226,9 +226,6 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
             ) : null}
           </span>
         </header>
-        <div className="page-title-row no-print">
-          <h1>{pageTitle}</h1>
-        </div>
 
         <main className="sys-main">{children}</main>
 

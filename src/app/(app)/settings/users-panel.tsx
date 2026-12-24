@@ -115,7 +115,6 @@ export function UsersPanel({
     >
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-[#f0f0f0] px-6 pb-3.5 pt-5">
         <h2 className="text-[19px] font-bold leading-snug">{m.settings.users}</h2>
-        <span className="text-[15px] font-medium text-ink3">{m.settings.usersNote}</span>
         <span className="ms-auto text-[15px] font-semibold text-ink3">
           <Count value={users.length} digits={digits} />
         </span>
@@ -137,10 +136,7 @@ export function UsersPanel({
                     {isSelf ? <span className="ms-2 text-[14px] font-semibold text-ink3">({m.settings.you})</span> : null}
                   </span>
                   <span className="mt-0.5 block text-[15px] font-medium leading-snug text-ink3">
-                    {m.roles[u.role]} ·{" "}
-                    <span className={u.active ? "font-bold text-primary-dark" : "font-bold text-warn"}>
-                      {u.active ? m.settings.active : m.settings.inactive}
-                    </span>
+                    {m.roles[u.role]}
                   </span>
                 </span>
                 {u.active ? (

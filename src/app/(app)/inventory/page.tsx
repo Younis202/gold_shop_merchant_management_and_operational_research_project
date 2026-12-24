@@ -18,12 +18,11 @@ export const dynamic = "force-dynamic";
    القطعة المختارة على جنب (والراكدة/الجرد/الإضافة تبويبات في نفس اللوحة)
    بدل ثلاث كروت متراكمة وصفوف مكدّسة بثلاثة أسطر. */
 
-function BandCell({ label, note, children }: { label: ReactNode; note?: ReactNode; children: ReactNode }) {
+function BandCell({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col justify-center gap-1 px-6 py-3.5">
       <span className="text-[14px] font-medium leading-none text-ink3">{label}</span>
       <span className="whitespace-nowrap text-[28px] font-bold leading-tight [@media(max-height:840px)]:text-[24px]">{children}</span>
-      {note ? <span className="truncate text-[13.5px] leading-none text-ink3">{note}</span> : null}
     </div>
   );
 }
@@ -39,7 +38,6 @@ function StatusPill({ status }: { status: string }) {
           : "bg-[#eef1f6] text-[#3d5a80]";
   return (
     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[13.5px] font-bold leading-none ${tone}`}>
-      <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
       {m.inventory.statuses[status as keyof typeof m.inventory.statuses] ?? status}
     </span>
   );
@@ -155,41 +153,20 @@ export default async function InventoryPage({
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col gap-3.5">
-      <header className="org-head flex shrink-0 flex-wrap items-center gap-4">
-        <h1 className="text-[28px] font-bold leading-tight [@media(max-height:840px)]:text-[24px]">{m.inventory.title}</h1>
-        <Link href="/pos" className="btn-ghost ms-auto !min-h-11">
-          {m.inventory.sellFromPos}
-        </Link>
-      </header>
 
       {/* ── شريط واحد: الخزنة · قطع · قيمة المعدن · توزيع العيارات ── */}
       <section className="grid shrink-0 grid-cols-2 overflow-hidden rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] xl:grid-cols-[1.05fr_0.75fr_1.25fr_1.85fr] [&>*+*]:border-s [&>*+*]:border-line">
         <BandCell
           label={m.dashboard.stockTotal}
-          note={
-            <>
-              {m.inventory.statuses.IN_STOCK} <Count value={available.length} digits={digits} /> · {m.inventory.statuses.RESERVED}{" "}
-              <Count value={reserved.length} digits={digits} />
-            </>
-          }
         >
           <Weight mg={totalMg} digits={digits} />
         </BandCell>
         <BandCell
           label={m.inventory.piecesInShop}
-          note={
-            deadPieces.length > 0 ? (
-              <Link href={link({ side: "dead" })} className="font-semibold text-warn hover:underline">
-                {m.inventory.deadNeedsDecision} <Count value={deadPieces.length} digits={digits} /> {m.common.pieces}
-              </Link>
-            ) : (
-              m.common.allGood
-            )
-          }
         >
           <Count value={inStock.length} digits={digits} />
         </BandCell>
-        <BandCell label={m.inventory.metalValueBuy} note={m.inventory.valuedAtToday}>
+        <BandCell label={m.inventory.metalValueBuy}>
           <Money piasters={totalValue} digits={digits} />
         </BandCell>
         <div className="col-span-2 flex min-w-0 flex-col justify-center gap-1.5 px-6 py-3 xl:col-span-1">
@@ -323,7 +300,7 @@ export default async function InventoryPage({
                           <span className="min-w-0">
                             <span className="block max-w-44 truncate font-bold leading-snug" title={piece.name}>{piece.name}</span>
                             <span className="mt-0.5 block max-w-52 truncate text-[13.5px] text-ink3">
-                              <bdi>{piece.tag}</bdi> · {m.inventory.categories[piece.category as keyof typeof m.inventory.categories] ?? piece.category}
+                              <bdi>{piece.tag}</bdi>
                               {piece.stoneMg > 0 ? <> · {m.inventory.stoneShort}</> : null}
                             </span>
                           </span>
@@ -340,7 +317,7 @@ export default async function InventoryPage({
                         <span className={isDead ? "font-bold text-warn" : "text-ink2"}>
                           <Count value={ageDays} digits={digits} /> {m.inventory.day}
                         </span>
-                        {isDead ? <span className="ms-1.5 text-[13px] font-bold text-warn">· {m.dashboard.deadStock}</span> : null}
+                        
                       </td>
                       <td><StatusPill status={piece.status} /></td>
                       <td className="num-cell whitespace-nowrap font-bold">
@@ -366,10 +343,6 @@ export default async function InventoryPage({
               </span>
               <span className="text-ink2">
                 {m.common.metalValue} <span className="font-bold text-ink"><Money piasters={shownValue} digits={digits} /></span>
-              </span>
-              <span className="ms-auto text-[14px] text-ink3">
-                المعروض <Count value={shown.length} digits={digits} /> {m.common.pieces}
-                {status === "ALL" ? <> · في الخزنة <Count value={inStock.length} digits={digits} /></> : null}
               </span>
             </footer>
           ) : null}
@@ -409,7 +382,6 @@ export default async function InventoryPage({
                     <h2 className="truncate text-[21px] font-bold leading-snug" title={selected.name}>{selected.name}</h2>
                     <p className="mt-1 flex flex-wrap items-center gap-2 text-[14px] text-ink3">
                       <bdi className="font-semibold text-ink2">{selected.tag}</bdi>
-                      <span>{m.inventory.categories[selected.category as keyof typeof m.inventory.categories] ?? selected.category}</span>
                       <span>· {m.common.karat} <Count value={selected.karat} digits={digits} /></span>
                     </p>
                     <p className="mt-2"><StatusPill status={selected.status} /></p>
@@ -450,8 +422,7 @@ export default async function InventoryPage({
                   <LedgerRow label="تتباع النهاردة بـ" strong>
                     <Money piasters={selSellToday} digits={digits} />
                   </LedgerRow>
-                  <p className="pb-1 text-[13px] text-ink3">معدن بسعر بيع النهاردة + المصنعية، قبل الدمغة والضريبة.</p>
-                  <LedgerRow label={m.inventory.intakeDate}>
+                                    <LedgerRow label={m.inventory.intakeDate}>
                     {formatDate(selected.intakeAt, { digits })} · <Count value={selAge} digits={digits} /> {m.inventory.day}
                   </LedgerRow>
                   <LedgerRow label={m.inventory.hallmark}>
@@ -508,7 +479,7 @@ export default async function InventoryPage({
                   ) : null}
                 </div>
                 {deadPieces.length === 0 ? (
-                  <p className="mt-3 font-semibold text-primary-dark">{m.common.allGood} — مفيش راكدة.</p>
+                  <p className="mt-3 font-semibold text-primary-dark">مفيش راكدة.</p>
                 ) : (
                   <ul className="mt-2 divide-y divide-line">
                     {deadPieces.map(({ piece, assessment }) => (

@@ -307,13 +307,7 @@ export default async function ClosingPage({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <header className="org-head flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h1 className="text-[28px] font-bold leading-tight">{m.closing.title}</h1>
-        <span className="text-[15px] font-semibold text-ink3">
-          {formatDate(new Date(`${dayKey}T12:00:00Z`), { digits })}
-        </span>
-        {dayLocked ? <span className="ms-auto text-[15px] font-bold text-warn">{m.closing.dayLocked}</span> : null}
-      </header>
+      {dayLocked ? <p className="shrink-0 text-[15px] font-bold text-warn">{m.closing.dayLocked}</p> : null}
 
       <div className="max-h-[300px] shrink-0 overflow-y-auto empty:hidden">
         <ApprovalsPanel digits={digits} kind="INVOICE_REVERSAL" />

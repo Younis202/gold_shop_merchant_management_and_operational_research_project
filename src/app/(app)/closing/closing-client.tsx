@@ -192,13 +192,12 @@ export function ClosingClient({
             <div className="mt-auto grid shrink-0 gap-x-10 gap-y-6 border-t border-[#f0f0f0] pt-5 [margin-top:max(1.5rem,auto)] lg:grid-cols-2">
               {/* ٢ — المتوقع: بيبان بعد الكشف بس */}
               <section aria-label={m.closing.expectedCash} className="min-w-0">
-                <StepHead n={2} title={m.closing.expectedCash} state={reveal ? undefined : "هيبان بعد العد"} />
+                <StepHead n={2} title={m.closing.expectedCash} />
                 {reveal === null ? (
                   <div className="mt-2">
                     <DefRow label={m.closing.openingCounted}><span className="text-ink3">—</span></DefRow>
                     <DefRow label={m.closing.movements}><span className="text-ink3">—</span></DefRow>
                     <DefRow label={m.closing.expenses}><span className="text-ink3">—</span></DefRow>
-                    <p className="mt-3 text-[15px] leading-relaxed text-ink3">{m.closing.expectedFormula}</p>
                   </div>
                 ) : (
                   <div className="mt-2">
@@ -231,27 +230,19 @@ export function ClosingClient({
 
               {/* ٣ — الفرق والسبب */}
               <section aria-label={m.closing.variance} className="min-w-0">
-                <StepHead n={3} title={m.closing.variance} state={reveal ? undefined : "بعد المقارنة"} />
+                <StepHead n={3} title={m.closing.variance} />
                 {reveal === null ? (
-                  <div className="mt-2">
-                    <p className="text-[22px] font-bold leading-snug text-ink3">لسه مفيش فرق يتحسب</p>
-                    <p className="mt-2 text-[15px] leading-relaxed text-ink3">{m.closing.varianceFormula}</p>
-                    <p className="mt-2 text-[15px] leading-relaxed text-ink3">لو طلع فرق، هتختار سببه هنا قبل الاعتماد — والتقفيل بيقفل اليوم.</p>
-                  </div>
+                  <div className="mt-2"><p className="text-[22px] font-bold leading-snug text-ink3">—</p></div>
                 ) : (
                   <div className="mt-3">
                     <p
                       role="status"
                       className={`text-[19px] font-bold leading-snug ${varianceOk ? "text-primary-dark" : "text-warn"}`}
                     >
-                      {varianceOk
-                        ? m.closing.varianceOk
-                        : `${reveal.variancePiasters < 0 ? m.closing.varianceShort : m.closing.varianceOver} `}
-                      {!varianceOk ? <Money piasters={Math.abs(reveal.variancePiasters)} digits={digits} /> : null}
+                      <Money piasters={reveal.variancePiasters} digits={digits} sign={reveal.variancePiasters > 0 ? "+" : reveal.variancePiasters < 0 ? "−" : undefined} />
                     </p>
                     {!varianceOk ? (
                       <>
-                        <p className="mt-1.5 text-[15px] font-medium text-ink3">{m.closing.varianceExplain}</p>
                         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={m.common.notes}>
                           {m.closing.varianceReasons.map((reason) => {
                             const active = note === reason;
