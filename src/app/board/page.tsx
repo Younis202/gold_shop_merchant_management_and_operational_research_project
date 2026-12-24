@@ -21,8 +21,8 @@ export default async function BoardPage() {
   const stale = board !== null && cairoDay(board.createdAt) !== cairoDay(new Date());
 
   return (
-    <div className="h-dvh overflow-y-auto bg-[#f5f5f5] text-[#111]">
-      <div className="mx-auto flex min-h-full w-full max-w-[1560px] flex-col gap-5 px-6 py-7 sm:px-10 lg:px-14 lg:py-9">
+    <div className="flex h-dvh flex-col overflow-y-auto bg-[#f5f5f5] text-[#111]">
+      <div className="mx-auto flex min-h-full w-full max-w-[1560px] flex-1 flex-col gap-5 px-6 py-7 sm:px-10 lg:px-14 lg:py-9">
         <header className="flex flex-wrap items-baseline gap-x-5 gap-y-2 rounded-[18px] bg-white px-8 py-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
           <h1 className="text-[32px] font-bold leading-tight max-sm:text-[26px]">
             {settings.shopName}
@@ -34,11 +34,8 @@ export default async function BoardPage() {
           {isDemo ? <span className="text-[16px] font-bold text-warn">{m.demoBadge}</span> : null}
           {board ? (
             <span className="ms-auto flex flex-wrap items-center gap-x-4 gap-y-2">
-              <span className="text-[16px] font-semibold leading-snug text-ink3">
-                {m.common.lastUpdate}{" "}
-                <span className={`font-bold ${stale ? "text-warn" : "text-ink"}`}>
-                  {formatDateTime(board.createdAt, { digits })}
-                </span>
+              <span className={`text-[16px] font-bold leading-snug ${stale ? "text-warn" : "text-ink"}`}>
+                {formatDateTime(board.createdAt, { digits })}
               </span>
               <Link href="/" className="btn-ghost no-print !min-h-9 px-4 text-[15px]">
                 {m.common.back}
@@ -71,8 +68,7 @@ export default async function BoardPage() {
                   الفرق{" "}
                   <span className="font-bold text-ink">
                     <Num>{formatPricePerGram(hero.sellPiastersPerGram - hero.buyPiastersPerGram, { digits })}</Num>
-                  </span>{" "}
-                  {m.common.egp}
+                  </span>
                 </p>
               </div>
               <div className="min-w-0 lg:ps-12">
@@ -112,12 +108,10 @@ export default async function BoardPage() {
                   <p className="whitespace-nowrap text-[56px] font-bold leading-none max-sm:text-[42px]">
                     <span className="me-3 align-middle text-[22px] font-bold text-primary-dark">{m.common.sell}</span>
                     <Num>{formatPricePerGram(hero.sellPiastersPerGram * 8, { digits })}</Num>
-                    <span className="ms-2 text-[20px] font-semibold text-ink3">{m.common.egp}</span>
                   </p>
                   <p className="mt-2 whitespace-nowrap text-[20px] font-bold leading-none text-ink2">
                     {m.common.buy}{" "}
-                    <Num>{formatPricePerGram(hero.buyPiastersPerGram * 8, { digits })}</Num>{" "}
-                    <span className="text-[16px] font-semibold text-ink3">{m.common.egp}</span>
+                    <Num>{formatPricePerGram(hero.buyPiastersPerGram * 8, { digits })}</Num>
                   </p>
                 </div>
               </section>
@@ -159,7 +153,7 @@ export default async function BoardPage() {
           <section className="grid flex-1 place-items-center py-16">
             <div className="w-full max-w-[560px] rounded-[18px] bg-white px-8 py-14 text-center shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
               <p className="text-[40px] font-bold leading-tight text-warn">{m.common.stalePrice}</p>
-              <p className="mt-3 text-[19px] font-semibold leading-relaxed text-ink2">{m.board.notToday}</p>
+              <p className="mt-3 text-[19px] font-semibold leading-relaxed text-ink2">اسأل قبل ما تشتري</p>
               <Link href="/" className="btn-ghost no-print mt-8 px-6 text-[16px]">
                 {m.common.back}
               </Link>

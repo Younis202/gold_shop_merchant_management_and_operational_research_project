@@ -49,11 +49,9 @@ function WastageGauge({ bps, toleranceBps, digits, tall = false }: { bps: number
       </span>
       {tall ? (
         <span className="mt-1.5 flex justify-between text-[13px] text-ink3">
+          <span className={`font-bold ${over ? "text-warn" : "text-ink2"}`}><Num>{formatPercentBps(bps, { digits })}</Num></span>
           <span>
-            الفاقد <span className={`font-bold ${over ? "text-warn" : "text-ink2"}`}><Num>{formatPercentBps(bps, { digits })}</Num></span>
-          </span>
-          <span>
-            {m.workshops.tolerance.replace(" ٪", "")} <span className="font-bold text-ink2"><Num>{formatPercentBps(toleranceBps, { digits })}</Num></span>
+            المسموح <span className="font-bold text-ink2"><Num>{formatPercentBps(toleranceBps, { digits })}</Num></span>
           </span>
         </span>
       ) : null}
@@ -133,17 +131,17 @@ export default async function WorkshopsPage({
       {/* ── شريط واحد: لينا بره · علينا · مصنعية · فاقد ── */}
       <section className="grid shrink-0 grid-cols-2 overflow-hidden rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] xl:grid-cols-4 [&>*+*]:border-s [&>*+*]:border-line">
         <BandCell
-          label="لينا بره · مكافئ عيار ٢١"
+          label="لينا بره · مكافئ ٢١"
         >
           <span className="text-primary-dark"><Weight mg={totalOwedToUsMg} digits={digits} sign={totalOwedToUsMg > 0 ? "+" : undefined} /></span>
         </BandCell>
         <BandCell
-          label="علينا · مكافئ عيار ٢١"
+          label="علينا · مكافئ ٢١"
         >
           <Weight mg={totalOwedMg} digits={digits} />
         </BandCell>
-        <BandCell label="مصنعية علينا">
-          <Money piasters={moneyOwedPiasters} digits={digits} />
+        <BandCell label="مصنعية">
+          <Money piasters={moneyOwedPiasters} digits={digits} sign={moneyOwedPiasters > 0 ? "−" : undefined} />
         </BandCell>
         <BandCell
           label={m.workshops.wastage}
@@ -156,7 +154,7 @@ export default async function WorkshopsPage({
       </section>
 
       <div className="grid min-h-0 flex-1 gap-3.5 lg:grid-cols-[minmax(0,1fr)_364px]">
-        <div className="flex min-h-0 flex-col gap-3.5">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3.5">
           {/* ── الأرصدة: الصف بيختار الطرف ── */}
           <section className="module flex min-h-0 flex-[0.96] flex-col overflow-hidden !p-0">
             <div className="flex shrink-0 items-baseline gap-x-3 px-6 pb-1.5 pt-3.5">
@@ -171,7 +169,7 @@ export default async function WorkshopsPage({
                 <thead>
                   <tr className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-white">
                     <th>{m.common.name}</th>
-                    <th className="num-cell">رصيد الدهب ({m.common.gram})</th>
+                    <th className="num-cell">الدهب ({m.common.gram})</th>
                     <th className="num-cell">{m.workshops.moneyBalance} ({m.common.egp})</th>
                     <th>{m.workshops.wastage}</th>
                     <th>{m.common.lastUpdate}</th>
@@ -230,7 +228,7 @@ export default async function WorkshopsPage({
                           {b.lastMovementAt ? (
                             <>
                               <span className={days === 0 ? "font-bold text-primary-dark" : "font-semibold text-ink2"}>
-                                {days === 0 ? m.common.today : days === 1 ? "امبارح" : days === 2 ? "من يومين" : <>من <Count value={days ?? 0} digits={digits} /> أيام</>}
+                                {days === 0 ? m.common.today : days === 1 ? "امبارح" : days === 2 ? "من يومين" : <><Count value={days ?? 0} digits={digits} /> أيام</>}
                               </span>
                             </>
                           ) : (
@@ -255,7 +253,7 @@ export default async function WorkshopsPage({
             <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-6 pb-1.5 pt-3.5">
               <h2 className="text-[20px] font-bold leading-none">{m.workshops.history}</h2>
               <span className="truncate text-[15px] font-semibold text-ink2">
-                {showAll || !selected ? "كل الأطراف" : selected.name} · <Count value={shownMovements.length} digits={digits} />
+                <Count value={shownMovements.length} digits={digits} />
               </span>
               <div className="ms-auto flex shrink-0 gap-1 rounded-xl bg-[#f3f3f1] p-1" role="group" aria-label={m.workshops.history}>
                 <Link
@@ -293,7 +291,7 @@ export default async function WorkshopsPage({
                         <span className="block whitespace-nowrap font-semibold leading-snug">
                           {m.workshops.movementType[mv.type as keyof typeof m.workshops.movementType] ?? m.workshops.movement}
                           {mv.type !== "SETTLE_CASH" ? (
-                            <span className="text-[14px] font-semibold text-ink2"> · {m.common.karat} <Count value={mv.karat} digits={digits} /></span>
+                            <span className="text-[14px] font-semibold text-ink2"> · <Count value={mv.karat} digits={digits} /></span>
                           ) : null}
                         </span>
                       </td>
@@ -390,17 +388,13 @@ export default async function WorkshopsPage({
 
                 <div className="mt-4 grid grid-cols-2 gap-2.5">
                   <div className="rounded-[16px] bg-[#fafaf8] px-4 py-3">
-                    <p className="text-[13.5px] font-medium text-ink3">
-                      الدهب{selected.gramBalanceMg < 0 ? " · لينا بره" : selected.gramBalanceMg > 0 ? " · علينا" : ""}
-                    </p>
+                    <p className="text-[13.5px] font-medium text-ink3">الدهب</p>
                     <p className={`mt-1 whitespace-nowrap text-[23px] font-bold leading-none ${selected.gramBalanceMg < 0 ? "text-primary-dark" : ""}`}>
                       <Weight mg={selected.gramBalanceMg} digits={digits} sign={selected.gramBalanceMg < 0 ? "+" : selected.gramBalanceMg > 0 ? "−" : undefined} />
                     </p>
                   </div>
                   <div className="rounded-[16px] bg-[#fafaf8] px-4 py-3">
-                    <p className="text-[13.5px] font-medium text-ink3">
-                      {m.workshops.moneyBalance}{selected.moneyBalancePiasters > 0 ? " · علينا" : selected.moneyBalancePiasters < 0 ? " · لينا" : ""}
-                    </p>
+                    <p className="text-[13.5px] font-medium text-ink3">{m.workshops.moneyBalance}</p>
                     <p className={`mt-1 whitespace-nowrap text-[23px] font-bold leading-none ${selected.moneyBalancePiasters < 0 ? "text-primary-dark" : ""}`}>
                       <Money piasters={selected.moneyBalancePiasters} digits={digits} sign={selected.moneyBalancePiasters < 0 ? "+" : selected.moneyBalancePiasters > 0 ? "−" : undefined} />
                     </p>
@@ -409,11 +403,11 @@ export default async function WorkshopsPage({
 
                 {selected.byKarat.length > 0 ? (
                   <div className="mt-3.5">
-                    <h3 className="text-[15px] font-bold">الرصيد بالعيار <span className="font-semibold text-ink2">({m.common.gram})</span></h3>
+                    <h3 className="text-[15px] font-bold">بالعيار <span className="font-semibold text-ink2">({m.common.gram})</span></h3>
                     <ul className="mt-1 divide-y divide-dashed divide-line">
                       {selected.byKarat.map((r) => (
                         <li key={r.karat} className="flex items-baseline justify-between gap-4 py-1.5 text-[14.5px]">
-                          <span className="text-ink2">{m.common.karat} <Count value={r.karat} digits={digits} /></span>
+                          <span className="text-ink2"><Count value={r.karat} digits={digits} /></span>
                           <span className={`whitespace-nowrap font-bold ${r.netMg < 0 ? "text-primary-dark" : ""}`} title={r.netMg < 0 ? m.common.owedToUs : m.common.owedByUs}>
                             <Weight mg={r.netMg} digits={digits} unit={false} sign={r.netMg < 0 ? "+" : "−"} />
                           </span>
@@ -433,7 +427,7 @@ export default async function WorkshopsPage({
                   <div className="mt-2.5">
                     <WastageGauge bps={selW.bps} toleranceBps={selected.wastageToleranceBps} digits={digits} tall />
                   </div>
-                  {selExcessMg > 0 ? (<p className="mt-2.5 font-bold text-warn">الزيادة عن المسموح <Weight mg={selExcessMg} digits={digits} /></p>) : null}
+                  {selExcessMg > 0 ? (<p className="mt-2.5 font-bold text-warn">زيادة <Weight mg={selExcessMg} digits={digits} /></p>) : null}
                   <details className="group mt-2">
                     <summary className="flex cursor-pointer list-none items-center gap-1 text-[13.5px] font-medium text-ink3 [&::-webkit-details-marker]:hidden">
                       {m.common.formula}
@@ -461,7 +455,7 @@ export default async function WorkshopsPage({
 
             {side === "move" ? (
               <form action={counterpartyMovementAction} className="grid min-h-full grid-cols-2 content-start gap-3 px-6 py-5 [&>*]:min-w-0">
-                <Field label="الورشة أو المورد" className="col-span-2">
+                <Field label="الورشة/المورد" className="col-span-2">
                   <select name="counterpartyId" required className="field !min-h-11" defaultValue={selected?.id}>
                     {balances.map((b) => (
                       <option key={b.id} value={b.id}>{b.name}</option>
@@ -488,7 +482,7 @@ export default async function WorkshopsPage({
                 <Field label={m.workshops.expectedReturn}>
                   <input name="expectedGrams" inputMode="decimal" className="field !min-h-11" />
                 </Field>
-                <Field label={`${m.workshops.makingOwed} (${m.common.egp})`}>
+                <Field label={`مصنعية (${m.common.egp})`}>
                   <input name="makingEgp" inputMode="decimal" className="field !min-h-11" />
                 </Field>
                 <Field label={m.common.notes}>
@@ -512,7 +506,7 @@ export default async function WorkshopsPage({
                     ))}
                   </select>
                 </Field>
-                <Field label="الهالك المسموح (٪)">
+                <Field label="المسموح (٪)">
                   <input name="tolerancePct" inputMode="decimal" placeholder="١٫٥" className="field !min-h-11" />
                 </Field>
                 <Field label={m.common.phone} className="col-span-2">

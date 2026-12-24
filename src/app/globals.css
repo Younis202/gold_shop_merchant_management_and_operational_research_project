@@ -1549,3 +1549,34 @@ table.tbl th,.org-table th,.pos-table th{padding-block:10px!important}
   .topbar .filter{margin-inline-start:0}
   .radial-dock{left:50%}
 }
+
+/* ══ v37 — هندسة الشل: المحتوى ينزل للدوك، لا رمادي ميت تحته ══
+   شكوى v36: حارة سفلية ٧٦ والدوك قمته عند ٥٤ من تحت (١٠ + ٤٤)
+   = ٢٢ فراغ رمادي فوق الدوك، والمحتوى مرفوع ومضغوط لفوق،
+   وpadding علوي بـvh بياكل ارتفاع من غير ما يفك الضغط.
+   الإصلاح بميزانية واحدة: نسترد من فوق (vh أقل) ومن تحت
+   (حارة على قد الدوك بالظبط) ونصرف المسترد جوه: فجوات
+   وموديولات وKPI أرحب — فالمحتوى يمتد لتحت لحد الدوك
+   ويتنفس من جوه، من غير ما بدايته تنزل ولا محوره يتغير.
+   المحور ثابت: عنوان على حافة المحتوى، أسعار في مركزه،
+   دوك على نفس المركز (left:50%-44)، ناف مركزي-علوي
+   والسفلية تحت — كلها كما v36 بلا مساس. */
+@media(min-width:761px){
+  /* فوق: vh أخف — التوب بار يبدأ أقرب للسقف بهدوء */
+  .topbar{padding:clamp(14px,1.8vh,20px) var(--shell-pad) 8px}
+  /* تحت: حارة ٦٤ = قمة الدوك ٥٤ + ١٠ خلوص بس، لا ٧٦ */
+  main.sys-main{padding:12px var(--shell-pad) 64px!important;gap:22px!important}
+  /* المسترد يتصرف جوه: فجوات الصفحات والموديولات تتنفس */
+  .org-page,.pos-screen,.org-grid{gap:22px!important}
+  .module,.org-panel,.pos-panel{padding-block:28px!important}
+  .kpi-slab{min-height:132px}
+}
+/* شاشات قصيرة: نفس المنطق مضغوط — حارة ٦٢ (خلوص ٨ فوق
+   الدوك)، فوق أخف، وفجوة ١٦، بلا زيادة حشو موديول تقصّ */
+@media(max-height:840px) and (min-width:761px){
+  .topbar{padding:12px var(--shell-pad) 6px}
+  main.sys-main{padding:10px var(--shell-pad) 62px!important;gap:16px!important}
+  .org-page,.pos-screen,.org-grid{gap:16px!important}
+  .module,.org-panel,.pos-panel{padding-block:20px!important}
+  .kpi-slab{min-height:106px}
+}

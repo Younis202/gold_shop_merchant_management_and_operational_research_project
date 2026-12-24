@@ -179,7 +179,6 @@ export default async function DashboardPage() {
     settings.hedgeHighFineMg - position.netFineMg,
   );
 
-  const todayLabel = new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
   const stockPiecesMg = position.stockByKarat.reduce((s, r) => s + r.netMg, 0);
   const looseMg = position.looseByKarat.reduce((s, r) => s + r.netMg, 0);
   const totalStockMg = stockPiecesMg + looseMg;
@@ -209,16 +208,16 @@ export default async function DashboardPage() {
     });
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 [@media(max-height:840px)]:gap-2.5">
+    <div className="flex h-full min-h-0 w-full flex-1 flex-col gap-3 [@media(max-height:840px)]:gap-2.5">
       {/* شريط اليوم: تاريخ وفواتير حقيقية على البداية، وأكشن الكاشير على النهاية */}
 
       <div className="grid shrink-0 grid-cols-2 gap-3 xl:grid-cols-4 [@media(max-height:840px)]:gap-2.5">
-        <KpiSlab icon={<ArrowUpLeft size={24} strokeWidth={1.9} />}
+        <KpiSlab icon={<ArrowUpLeft size={24} strokeWidth={1.9} className="text-[#0a6b3f]" />}
           label={m.dashboard.gramsOut}
         >
           <Weight mg={gramsOutMg} digits={digits} />
         </KpiSlab>
-        <KpiSlab icon={<ArrowDownLeft size={24} strokeWidth={1.9} />}
+        <KpiSlab icon={<ArrowDownLeft size={24} strokeWidth={1.9} className="text-[#9a5a12]" />}
           label={m.dashboard.gramsIn}
         >
           <Weight mg={gramsInMg} digits={digits} />
@@ -250,8 +249,8 @@ export default async function DashboardPage() {
               <span className={`text-[34px] font-bold leading-none [@media(max-height:840px)]:text-[24px] ${inBand ? "text-[#0a6b3f]" : "text-[#b42318]"}`}>
                 <Weight mg={position.netFineMg} digits={digits} />
               </span>
-              <span className="text-[14.5px] text-[#8b9096]">
-                {m.common.fineGrams} · {m.common.karat} <Count value={24} digits={digits} />
+              <span className="rounded-[8px] bg-[#f3f3f1] px-2.5 py-1 text-[14px] font-bold text-[#555a61]">
+                صافي <Count value={24} digits={digits} />
               </span>
             </p>
 
@@ -274,10 +273,10 @@ export default async function DashboardPage() {
               </div>
               <div className="relative mt-1.5 h-5 text-[14.5px] text-[#8b9096]">
                 <span className="absolute whitespace-nowrap" style={{ insetInlineStart: `${rulerPct(settings.hedgeLowFineMg)}%`, transform: "translateX(50%)" }}>
-                  الأدنى <strong className="font-semibold text-[#555a61]"><Weight mg={settings.hedgeLowFineMg} digits={digits} unit={false} /></strong>
+                  <strong className="font-semibold text-[#555a61]"><Weight mg={settings.hedgeLowFineMg} digits={digits} unit={false} /></strong>
                 </span>
                 <span className="absolute whitespace-nowrap" style={{ insetInlineStart: `${rulerPct(settings.hedgeHighFineMg)}%`, transform: "translateX(50%)" }}>
-                  الأقصى <strong className="font-semibold text-[#555a61]"><Weight mg={settings.hedgeHighFineMg} digits={digits} unit={false} /></strong>
+                  <strong className="font-semibold text-[#555a61]"><Weight mg={settings.hedgeHighFineMg} digits={digits} unit={false} /></strong>
                 </span>
               </div>
             </div>
@@ -331,12 +330,9 @@ export default async function DashboardPage() {
                     style={{ width: `${Math.min(breakEvenPctRaw, 100)}%` }}
                   />
                 </div>
-                <dl className="mt-2.5 grid grid-cols-3 gap-2.5">
+                <dl className="mt-2.5 grid grid-cols-2 gap-2.5">
                   <DefCol label={`${m.dashboard.breakEvenNeeded} / ${m.dashboard.daysInShop}`}>
                     <Weight mg={breakEvenNeededMg} digits={digits} />
-                  </DefCol>
-                  <DefCol label={m.dashboard.breakEvenSold}>
-                    <Weight mg={gramsOutMg} digits={digits} />
                   </DefCol>
                   <DefCol
                     label={breakEvenRemainingMg > 0 ? m.dashboard.breakEvenRemaining : m.dashboard.breakEvenSurplus}
@@ -355,10 +351,10 @@ export default async function DashboardPage() {
         {/* ── العمود الثاني: محتاج تصرف ثم المخزون ── */}
         <div className="flex min-h-0 min-w-0 flex-col gap-3 [@media(max-height:840px)]:gap-2.5">
           <section className="module flex min-h-0 flex-1 flex-col !px-5 !py-3 [@media(max-height:840px)]:!px-4 [@media(max-height:840px)]:!py-2">
-            <ModuleHead title="يحتاج تصرف" sub={todayLabel} />
+            <ModuleHead title="يحتاج تصرف" />
             <div className="flex min-h-0 flex-1 flex-col">
               {actionRows.length === 0 ? (
-                <p className="rounded-[12px] bg-[#e7f2ea] px-4 py-3 text-[16px] font-semibold text-[#0a6b3f]">{m.common.allGood}</p>
+                <p aria-label={m.common.allGood} className="grid flex-1 place-items-center"><span aria-hidden className="grid h-14 w-14 place-items-center rounded-full bg-[#e7f2ea] text-[26px] font-bold text-[#0a6b3f]">✓</span></p>
               ) : (
                 <ul className="space-y-2 [@media(max-height:840px)]:space-y-1.5">
                   {actionRows.map((row) => (
@@ -429,8 +425,8 @@ export default async function DashboardPage() {
                     const shareBps = totalStockMg > 0 ? Math.round((r.netMg / totalStockMg) * 10_000) : 0;
                     return (
                       <li key={r.karat} className="flex items-center gap-3 rounded-[12px] bg-[#f7f7f5] px-4 py-2 [@media(max-height:840px)]:py-1.5">
-                        <span className="w-[76px] shrink-0 rounded-[8px] bg-white px-2.5 py-0.5 text-center text-[14.5px] font-bold text-[#111]">
-                          {m.common.karat} <Count value={r.karat} digits={digits} />
+                        <span className="w-[52px] shrink-0 rounded-[8px] bg-white px-2.5 py-0.5 text-center text-[14.5px] font-bold text-[#111]">
+                          <Count value={r.karat} digits={digits} />
                         </span>
                         <span className="w-[104px] shrink-0 text-end text-[18px] font-bold leading-none text-[#111]">
                           <Weight mg={r.netMg} digits={digits} />
@@ -438,35 +434,25 @@ export default async function DashboardPage() {
                         <span className="h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-[#e9e9e4]" aria-hidden>
                           <span className="block h-full rounded-full bg-[#111]" style={{ width: `${shareBps / 100}%` }} />
                         </span>
-                        <span className="w-[64px] shrink-0 text-end text-[14.5px] font-semibold text-[#8b9096]">
-                          <Num>{formatPercentBps(shareBps, { digits })}</Num>
-                        </span>
                       </li>
                     );
                   })}
                 </ul>
                 {looseMg > 0 ? (
                   <div className="mt-1.5 flex items-center gap-3 rounded-[12px] bg-[#f7f7f5] px-4 py-2 [@media(max-height:840px)]:py-1.5">
-                    <span className="w-[76px] shrink-0 rounded-[8px] bg-white px-2.5 py-0.5 text-center text-[14.5px] font-bold text-[#111]">كسر</span>
+                    <span className="w-[52px] shrink-0 rounded-[8px] bg-white px-2.5 py-0.5 text-center text-[14.5px] font-bold text-[#111]">كسر</span>
                     <span className="w-[104px] shrink-0 text-end text-[18px] font-bold leading-none text-[#111]">
                       <Weight mg={looseMg} digits={digits} />
                     </span>
                     <span className="h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-[#e9e9e4]" aria-hidden>
                       <span className="block h-full rounded-full bg-[#c9a94e]" style={{ width: `${totalStockMg > 0 ? (looseMg / totalStockMg) * 100 : 0}%` }} />
                     </span>
-                    <span className="w-[64px] shrink-0 text-end text-[14.5px] font-semibold text-[#8b9096]">
-                      <Num>{formatPercentBps(totalStockMg > 0 ? Math.round((looseMg / totalStockMg) * 10_000) : 0, { digits })}</Num>
-                    </span>
                   </div>
                 ) : null}
                 <div className="mt-2 flex items-center gap-3 px-4">
-                  <span className="w-[76px] shrink-0 text-center text-[14.5px] font-bold text-[#737373]">{m.common.total}</span>
+                  <span className="w-[52px] shrink-0 text-center text-[14.5px] font-bold text-[#737373]">{m.common.total}</span>
                   <span className="w-[104px] shrink-0 text-end text-[17px] font-bold leading-none text-[#111]">
                     <Weight mg={totalStockMg} digits={digits} />
-                  </span>
-                  <span className="min-w-8 flex-1" aria-hidden />
-                  <span className="w-[64px] shrink-0 text-end text-[14.5px] font-semibold text-[#8b9096]">
-                    <Num>{formatPercentBps(10_000, { digits })}</Num>
                   </span>
                 </div>
               </>

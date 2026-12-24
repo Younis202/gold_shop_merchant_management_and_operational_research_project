@@ -92,7 +92,7 @@ export default async function SettingsPage() {
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <div className="flex h-full min-h-0 flex-1 flex-col gap-4">
 
       <div className="max-h-[260px] shrink-0 overflow-y-auto empty:hidden" style={{ scrollSnapType: "none" }}>
         <ApprovalsPanel digits={digits} />
@@ -123,7 +123,6 @@ export default async function SettingsPage() {
                 </p>
                 <p className="mt-1 whitespace-nowrap text-[56px] font-bold leading-none">
                   <PricePerGram piasters={boardPrice(board, 21, "sell")} digits={digits} />
-                  <span className="ms-2 text-[18px] font-semibold text-ink3">{m.common.egp}</span>
                 </p>
               </div>
               <div className="min-w-0">
@@ -132,7 +131,6 @@ export default async function SettingsPage() {
                 </p>
                 <p className="mt-1 whitespace-nowrap text-[34px] font-bold leading-none text-ink2">
                   <PricePerGram piasters={boardPrice(board, 21, "buy")} digits={digits} />
-                  <span className="ms-2 text-[16px] font-semibold text-ink3">{m.common.egp}</span>
                 </p>
               </div>
             </div>
@@ -145,7 +143,7 @@ export default async function SettingsPage() {
                     <th className="pb-2 text-start font-semibold">{m.common.karat}</th>
                     <th className="pb-2 text-center font-semibold text-primary-dark">{m.common.sell}</th>
                     <th className="pb-2 text-center font-semibold">{m.common.buy}</th>
-                    <th className="whitespace-nowrap pb-2 text-end font-semibold">{m.settings.spread} ({m.common.egp})</th>
+                    <th className="whitespace-nowrap pb-2 text-end font-semibold">{m.settings.spread}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -204,30 +202,26 @@ export default async function SettingsPage() {
                 <span className="shrink-0 text-[16px] font-medium leading-snug text-ink2">{m.settings.shopName}</span>
                 <input name="shopName" className="field !min-h-11 min-w-0 flex-1 text-[17px] font-semibold" defaultValue={settings.shopName} />
               </div>
-              {/* عربي وأرقام عربية أساس ثابت، مش اختيار — مفيش قايمة وهمية */}
-              <RuleRow label={m.settings.digits}>
-                <span className="shrink-0 text-[16px] font-bold">{m.settings.digitsArabic}</span>
-              </RuleRow>
 
               <GroupTitle>{m.settings.taxGroup}</GroupTitle>
               <RuleRow label="الدمغة (ج.م/ج)">
                 <input name="damghaEgp" inputMode="decimal" className={numField} defaultValue={egp(settings.damghaPiastersPerGram)} />
               </RuleRow>
-              <RuleRow label="نسبة الضريبة ٪">
+              <RuleRow label="النسبة ٪">
                 <input name="vatPct" inputMode="decimal" className={numField} defaultValue={formatNumber(settings.vatRateBps / 100, { digits })} />
               </RuleRow>
-              <RuleRow label="وعاء عيار ٢١ (ج.م/ج)">
+              <RuleRow label="وعاء ٢١ (ج.م/ج)">
                 <input name="vatAvg21Egp" inputMode="decimal" className={numField} defaultValue={egp(settings.vatAvg21PiastersPerGram)} />
               </RuleRow>
-              <RuleRow label="وعاء عيار ١٨ (ج.م/ج)">
+              <RuleRow label="وعاء ١٨ (ج.م/ج)">
                 <input name="vatAvg18Egp" inputMode="decimal" className={numField} defaultValue={egp(settings.vatAvg18PiastersPerGram)} />
               </RuleRow>
 
               <GroupTitle>{m.settings.hedgeGroup}</GroupTitle>
-              <RuleRow label={m.settings.hedgeLow}>
+              <RuleRow label="الأدنى (ج صافي)">
                 <input name="hedgeLowGrams" inputMode="decimal" className={numField} defaultValue={formatWeightMg(settings.hedgeLowFineMg, { digits })} />
               </RuleRow>
-              <RuleRow label={m.settings.hedgeHigh}>
+              <RuleRow label="الأعلى (ج صافي)">
                 <input name="hedgeHighGrams" inputMode="decimal" className={numField} defaultValue={formatWeightMg(settings.hedgeHighFineMg, { digits })} />
               </RuleRow>
               <RuleRow label={m.settings.discountLimitSales}>
@@ -236,12 +230,12 @@ export default async function SettingsPage() {
               <RuleRow label={m.settings.discountLimitCashier}>
                 <input name="discountLimitCashierEgp" inputMode="decimal" className={numField} defaultValue={egp(settings.discountLimitCashierPiasters)} />
               </RuleRow>
-              <RuleRow label={m.settings.deadAfterDays}>
+              <RuleRow label="راكدة بعد (يوم)">
                 <input name="deadAfterDays" inputMode="numeric" className={numField} defaultValue={formatNumber(settings.deadAfterDays, { digits })} />
               </RuleRow>
 
               <GroupTitle>{m.settings.opsGroup}</GroupTitle>
-              <RuleRow label={m.settings.openingCash}>
+              <RuleRow label="كاش أول اليوم (ج.م)">
                 <input name="openingCashEgp" inputMode="decimal" className={numField} defaultValue={egp(settings.openingCashPiasters)} />
               </RuleRow>
               <RuleRow label={m.settings.monthlyFixedCost}>
@@ -263,13 +257,13 @@ export default async function SettingsPage() {
         </section>
 
           <section className={`${panel} shrink-0 overflow-hidden`} aria-label={m.settings.example}>
-            <PanelHead title={m.settings.example} sub="غويشة ١٠ ج عيار ٢١ · مصنعية ١٥٠ ج.م/ج" />
+            <PanelHead title={m.settings.example} sub="غويشة ١٠ ج · ٢١ · مصنعية ١٥٠/ج" />
             <div className="px-6 pb-4 pt-3">
               <div className="grid grid-cols-2 gap-x-6">
               {[
                 { label: m.common.metalValue, value: example.metalPiasters },
                 { label: m.common.making, value: example.makingPiasters },
-                { label: m.common.vat, value: example.vatPiasters },
+                { label: "الضريبة", value: example.vatPiasters },
                 { label: m.common.damgha, value: example.damghaPiasters },
               ].map((r) => (
                 <div key={r.label} className="border-b border-[#f0f0f0] py-2">
@@ -343,7 +337,7 @@ export default async function SettingsPage() {
                                   type="submit"
                                   className="min-h-9 rounded-[10px] border border-[#e2e2e2] bg-white px-3 text-[14.5px] font-bold text-warn transition-colors duration-150 hover:border-warn hover:bg-[#fdecea]"
                                 >
-                                  {m.settings.revoke}
+                                  الغي
                                 </button>
                               </form>
                             )}
@@ -362,16 +356,15 @@ export default async function SettingsPage() {
                 <p className={`mt-1 text-[15px] font-semibold leading-relaxed ${auditVerdict.ok ? "text-primary-dark" : "text-warn"}`}>
                   {auditVerdict.ok ? (
                     <>
-                      سليمة — <Count value={auditVerdict.verified} digits={digits} /> حدث اتعاد حساب بصمته وطابق
+                      سليمة · <Count value={auditVerdict.verified} digits={digits} /> حدث
                       {auditVerdict.legacy > 0 ? (
-                        <>، و<Count value={auditVerdict.legacy} digits={digits} /> قديم بالربط بس</>
+                        <> · <Count value={auditVerdict.legacy} digits={digits} /> قديم</>
                       ) : null}
-                      .
                     </>
                   ) : (
                     <>
-                      مكسورة عند الحدث رقم <Count value={(auditVerdict.firstBadIndex ?? 0) + 1} digits={digits} /> من{" "}
-                      <Count value={auditEvents.length} digits={digits} /> — فيه صف اتعدل أو اتحذف بعد ما اتكتب. ما تعتمدش على الدفتر قبل المراجعة.
+                      مكسورة عند <Count value={(auditVerdict.firstBadIndex ?? 0) + 1} digits={digits} /> من{" "}
+                      <Count value={auditEvents.length} digits={digits} /> — ما تعتمدش على الدفتر قبل المراجعة.
                     </>
                   )}
                 </p>

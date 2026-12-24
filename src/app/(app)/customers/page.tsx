@@ -190,15 +190,15 @@ export default async function CustomersPage({
       {Number.isFinite(repaidPiasters) && repaidPiasters > 0 ? (
         <section className="flex shrink-0 flex-wrap items-baseline gap-x-8 gap-y-1 rounded-[18px] bg-white px-6 py-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]" role="status">
           <span className="text-[16px]">
-            <span className="font-bold text-primary-dark">{m.customers.repayDone}</span>{" "}
+            <span className="font-bold text-primary-dark">سداد</span>{" "}
             <span className="font-bold"><Money piasters={repaidPiasters} digits={digits} /></span>
           </span>
           <span className="text-[16px] text-ink2">
-            {m.customers.repayRemaining}:{" "}
+            الباقي:{" "}
             {remainingPiasters > 0 ? (
               <span className="font-bold text-warn"><Money piasters={remainingPiasters} digits={digits} /></span>
             ) : (
-              <span className="font-bold text-primary-dark">{m.customers.repaySettled}</span>
+              <span className="font-bold text-primary-dark">خلّص</span>
             )}
           </span>
         </section>
@@ -210,28 +210,26 @@ export default async function CustomersPage({
 
       {/* ── شريط واحد: آجل · جاهزة · متأخرة · أمانات عندنا ── */}
       <section className="grid shrink-0 grid-cols-2 overflow-hidden rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] xl:grid-cols-4 [&>*+*]:border-s [&>*+*]:border-line">
-        <BandCell
-          label="آجل لينا"
-        >
-          <Money piasters={moneyOutside} digits={digits} />
+        <BandCell label="آجل">
+          <span className="text-primary-dark"><Money piasters={moneyOutside} digits={digits} sign={moneyOutside > 0 ? "+" : undefined} /></span>
         </BandCell>
-        <BandCell label="جاهزة للتسليم">
+        <BandCell label="جاهزة">
           <span className={readyCustody.length > 0 ? "text-primary-dark" : undefined}>
             <Count value={readyCustody.length} digits={digits} />
           </span>
         </BandCell>
-        <BandCell label="أمانات متأخرة">
+        <BandCell label="متأخرة">
           <span className={overdueCustody.length > 0 ? "text-warn" : undefined}>
             <Count value={overdueCustody.length} digits={digits} />
           </span>
         </BandCell>
-        <BandCell label="أمانات عندنا">
+        <BandCell label="أمانات">
           <Count value={openCustodyAll.length} digits={digits} />
         </BandCell>
       </section>
 
       <div className="grid min-h-0 flex-1 gap-3.5 lg:grid-cols-[minmax(0,1fr)_364px]">
-        <div className="flex min-h-0 flex-col gap-3.5">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3.5">
           {/* ── الأمانات ── */}
           <section className="module flex min-h-0 flex-[1.12] flex-col overflow-hidden !p-0">
             <div className="flex shrink-0 items-baseline gap-x-3 px-6 pb-1.5 pt-3.5">
@@ -273,7 +271,7 @@ export default async function CustomersPage({
                         </td>
                         <td className="whitespace-nowrap">
                           <span className="font-bold"><Weight mg={c.netMg} digits={digits} unit={false} /></span>
-                          <span className="text-[14px] font-semibold text-ink2"> · {m.common.karat} <Count value={c.karat} digits={digits} /></span>
+                          <span className="text-[14px] font-semibold text-ink2"> · <Count value={c.karat} digits={digits} /></span>
                         </td>
                         <td className="num-cell whitespace-nowrap">
                           {c.depositPiasters > 0 ? <Money piasters={c.depositPiasters} digits={digits} unit={false} fixed /> : <span className="text-ink3">—</span>}
@@ -282,13 +280,13 @@ export default async function CustomersPage({
                           {c.promisedAt && rel !== null ? (
                             <span title={formatDate(c.promisedAt, { digits })} className={overdue ? "font-bold text-warn" : rel <= 1 ? "font-bold" : "font-semibold text-ink2"}>
                                 {rel < 0 ? (
-                                  <>{m.customers.overdueBy} <Count value={-rel} digits={digits} /> {m.common.day}</>
+                                  <>−<Count value={-rel} digits={digits} /> {m.common.day}</>
                                 ) : rel === 0 ? (
                                   m.common.today
                                 ) : rel === 1 ? (
                                   "بكرة"
                                 ) : (
-                                  <>بعد <Count value={rel} digits={digits} /> {m.common.day}</>
+                                  <>+<Count value={rel} digits={digits} /> {m.common.day}</>
                                 )}
                             </span>
                           ) : (
@@ -407,8 +405,8 @@ export default async function CustomersPage({
                                 <Money piasters={balance} digits={digits} unit={false} fixed sign={balance > 0 ? "+" : "−"} />
                               </span>
                               {balance > 0 && age.days > 30 ? (
-                                <span className="block text-[13.5px] font-bold text-warn">
-                                  <Count value={age.days} digits={digits} /> {m.common.day}
+                                <span className="ms-1.5 text-[13.5px] font-bold text-warn">
+                                  · <Count value={age.days} digits={digits} /> {m.common.day}
                                 </span>
                               ) : null}
                             </>
@@ -464,7 +462,7 @@ export default async function CustomersPage({
 
           <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-y-auto scroll-pb-4 pb-3" style={{ scrollSnapType: "none" }}>
             {side === "customer" && selected ? (
-              <div className="px-6 py-5">
+              <div className="flex min-h-full flex-col px-6 py-5">
                 <div className="flex items-center gap-3.5">
                   <div className="min-w-0 flex-1">
                     <h2 className="truncate text-[21px] font-bold leading-snug" title={selected.name}>{selected.name}</h2>
@@ -486,9 +484,7 @@ export default async function CustomersPage({
                 </div>
 
                 <div className={`mt-5 rounded-[16px] px-5 py-4 ${selBalance > 0 ? (selAge.days > 30 ? "bg-[#fdf1ec]" : "bg-[#fafaf8]") : "bg-[#eef6f1]"}`}>
-                  <p className="text-[14px] font-medium text-ink3">
-                    {selBalance > 0 ? "آجل لينا" : selBalance < 0 ? "علينا للزبون" : m.common.balance}
-                  </p>
+                  <p className="text-[14px] font-medium text-ink3">{m.common.balance}</p>
                   <p className={`mt-0.5 text-[32px] font-bold leading-none ${selBalance > 0 && selAge.days > 30 ? "text-warn" : selBalance > 0 ? "text-primary-dark" : ""}`}>
                     <Money piasters={selBalance} digits={digits} sign={selBalance > 0 ? "+" : selBalance < 0 ? "−" : undefined} />
                   </p>
@@ -497,7 +493,7 @@ export default async function CustomersPage({
                       <Count value={selAge.days} digits={digits} /> {m.common.day}
                       {selAge.overMonthPiasters > 0 ? (
                         <span className="font-semibold text-warn">
-                          {" "}· {m.customers.creditOverMonth} <Money piasters={selAge.overMonthPiasters} digits={digits} />
+                          {" "}· فوق الشهر <Money piasters={selAge.overMonthPiasters} digits={digits} />
                         </span>
                       ) : null}
                     </p>
@@ -506,7 +502,7 @@ export default async function CustomersPage({
 
                 {selOpenInvoices.length > 0 ? (
                   <div className="mt-4">
-                    <h3 className="text-[15px] font-bold">{m.customers.openInvoices} · <Count value={selOpenInvoices.length} digits={digits} /></h3>
+                    <h3 className="text-[15px] font-bold">{m.customers.openInvoices}</h3>
                     <ul className="mt-1.5 divide-y divide-dashed divide-line">
                       {selOpenInvoices.map((inv, i) => (
                         <li key={inv.invoiceId} className="flex items-baseline justify-between gap-4 py-2 text-[14.5px]">
@@ -523,10 +519,9 @@ export default async function CustomersPage({
 
                 {selBalance > 0 && canRepay ? (
                   <form action={repayCreditAction.bind(null, selected.id)} className="mt-4 rounded-[16px] bg-[#fafaf8] px-5 py-4">
-                    <h3 className="text-[15px] font-bold">{m.customers.repayCredit}</h3>
-                    <div className="mt-3 grid grid-cols-2 gap-2.5 [&>*]:min-w-0">
+                    <div className="grid grid-cols-2 gap-2.5 [&>*]:min-w-0">
                       <div>
-                        <label className="lbl !mb-1.5" htmlFor="repay-amount">{m.customers.repayAmount} ({m.common.egp})</label>
+                        <label className="lbl !mb-1.5" htmlFor="repay-amount">المبلغ ({m.common.egp})</label>
                         <input
                           id="repay-amount"
                           name="amountEgp"
@@ -537,7 +532,7 @@ export default async function CustomersPage({
                         />
                       </div>
                       <div>
-                        <label className="lbl !mb-1.5" htmlFor="repay-method">{m.customers.repayMethod}</label>
+                        <label className="lbl !mb-1.5" htmlFor="repay-method">الدفع</label>
                         <select id="repay-method" name="method" className="field !min-h-11" defaultValue="CASH">
                           <option value="CASH">{m.pos.cash}</option>
                           <option value="INSTAPAY">{m.pos.instapay}</option>
@@ -545,7 +540,7 @@ export default async function CustomersPage({
                         </select>
                       </div>
                       <div className="col-span-2">
-                        <label className="lbl !mb-1.5" htmlFor="repay-note">{m.customers.repayNote}</label>
+                        <label className="lbl !mb-1.5" htmlFor="repay-note">ملاحظة</label>
                         <input id="repay-note" name="note" className="field !min-h-11" />
                       </div>
                     </div>
@@ -557,7 +552,7 @@ export default async function CustomersPage({
 
                 {selCustody.length > 0 ? (
                   <div className="mt-4">
-                    <h3 className="text-[15px] font-bold">{m.customers.custodyTitle} · <Count value={selCustody.length} digits={digits} /></h3>
+                    <h3 className="text-[15px] font-bold">{m.customers.custodyTitle}</h3>
                     <ul className="mt-1.5 divide-y divide-line">
                       {selCustody.map((c) => {
                         const overdue = c.status !== "READY" && c.promisedAt !== null && cairoDay(c.promisedAt) < cairoToday;
@@ -584,7 +579,7 @@ export default async function CustomersPage({
                 <div className="mt-4">
                   <h3 className="text-[15px] font-bold">آخر فواتيره</h3>
                   {selInvoices.length === 0 ? (
-                    <p className="mt-1.5 text-[14.5px] text-ink3">لسه ما اشتراش من عندنا.</p>
+                    <p className="mt-1.5 text-[14.5px] text-ink3">—</p>
                   ) : (
                     <ul className="mt-1.5 divide-y divide-dashed divide-line">
                       {selInvoices.map((inv) => (
@@ -601,9 +596,6 @@ export default async function CustomersPage({
                   )}
                 </div>
 
-                <Link href={link({ side: "intake" })} className="btn-ghost mt-4 !min-h-11 w-full">
-                  {m.customers.addCustody} من {selected.name}
-                </Link>
               </div>
             ) : null}
 
@@ -649,7 +641,7 @@ export default async function CustomersPage({
                   <label className="lbl !mb-1.5">{m.customers.promisedDate}</label>
                   <input name="promisedAt" inputMode="numeric" placeholder="يوم/شهر/سنة" aria-label={m.customers.promisedDate} className="field !min-h-11" />
                 </div>
-                <p className="col-span-2 text-[13.5px] text-ink3">{m.customers.custodyNote} — بتتسجل أمانة مش مخزون.</p>
+                <p className="col-span-2 text-[13.5px] text-ink3">{m.customers.custodyNote}</p>
                 <button type="submit" className="btn-primary col-span-2 mt-auto !min-h-12 w-full">
                   {m.customers.addCustody}
                 </button>

@@ -152,17 +152,17 @@ export default async function InventoryPage({
   const selAge = selected ? Math.max(0, Math.floor((now.getTime() - selected.intakeAt.getTime()) / 86_400_000)) : 0;
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col gap-3.5">
+    <div className="flex h-full min-h-0 w-full flex-1 flex-col gap-3.5">
 
       {/* ── شريط واحد: الخزنة · قطع · قيمة المعدن · توزيع العيارات ── */}
       <section className="grid shrink-0 grid-cols-2 overflow-hidden rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] xl:grid-cols-[1.05fr_0.75fr_1.25fr_1.85fr] [&>*+*]:border-s [&>*+*]:border-line">
         <BandCell
-          label={`${m.common.weight} ${m.dashboard.stockTotal}`}
+          label={m.dashboard.stockTotal}
         >
           <Weight mg={totalMg} digits={digits} />
         </BandCell>
         <BandCell
-          label={m.inventory.piecesInShop}
+          label={m.pos.availablePieces}
         >
           <Count value={inStock.length} digits={digits} />
         </BandCell>
@@ -172,8 +172,8 @@ export default async function InventoryPage({
         <div className="col-span-2 flex min-w-0 flex-col justify-center gap-1.5 px-6 py-3 xl:col-span-1">
           {position.stockByKarat.map((row) => (
             <div key={row.karat} className="flex items-center gap-3 text-[14.5px] leading-none">
-              <span className="w-[74px] shrink-0 font-semibold">
-                {m.common.karat} <Count value={row.karat} digits={digits} />
+              <span className="w-[44px] shrink-0 font-semibold">
+                <Count value={row.karat} digits={digits} />
               </span>
               <span aria-hidden className="h-[7px] min-w-8 flex-1 overflow-hidden rounded-full bg-[#ececea]">
                 <span
@@ -185,13 +185,13 @@ export default async function InventoryPage({
                 <Weight mg={row.netMg} digits={digits} />
               </span>
               <span className="w-[64px] shrink-0 whitespace-nowrap text-end font-semibold text-ink2">
-                <Count value={row.pieces} digits={digits} /> <span className="text-[13px] font-medium text-ink3">{m.common.pieces}</span>
+                <Count value={row.pieces} digits={digits} />
               </span>
             </div>
           ))}
           {looseMg !== 0 ? (
             <div className="flex items-center gap-3 text-[14.5px] leading-none">
-              <span className="w-[74px] shrink-0 font-semibold">{m.inventory.looseMetal}</span>
+              <span className="w-[44px] shrink-0 font-semibold">{m.inventory.looseMetal}</span>
               <span aria-hidden className="h-[7px] min-w-8 flex-1 overflow-hidden rounded-full bg-[#ececea]">
                 <span className="block h-full rounded-full bg-[#c9a94e]" style={{ width: `${totalMg > 0 ? Math.max(2, Math.min(100, (Math.abs(looseMg) / totalMg) * 100)) : 0}%` }} />
               </span>
@@ -203,19 +203,11 @@ export default async function InventoryPage({
         </div>
       </section>
 
-      <div className="grid min-h-0 flex-1 gap-3.5 lg:grid-cols-[minmax(0,1fr)_364px]">
+      <div className="grid min-h-0 flex-1 gap-3.5 lg:grid-cols-[minmax(0,1fr)_364px] [&>*]:min-h-0">
         {/* ── الرئيسي: القطع، الصف بيختار واللوحة تعرض ── */}
         <section className="module flex min-h-0 flex-col overflow-hidden !p-0">
           <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-6 pb-3 pt-4">
             <h2 className="text-[20px] font-bold leading-none">{m.pos.availablePieces}</h2>
-            <span className="text-[15px] font-semibold text-ink2">
-              <Count value={shown.length} digits={digits} />
-              {shown.length < pieces.length ? (
-                <>
-                  {" / "}<Count value={pieces.length} digits={digits} />
-                </>
-              ) : null}
-            </span>
             <div className="ms-auto flex shrink-0 gap-1 rounded-xl bg-[#f3f3f1] p-1" role="group" aria-label={m.common.status}>
               {(
                 [
@@ -249,7 +241,7 @@ export default async function InventoryPage({
               <option value="0">{m.common.karat} · {m.common.all}</option>
               {[24, 21, 18, 14].map((k) => (
                 <option key={k} value={k}>
-                  {m.common.karat} {formatNumber(k, { digits })}
+                  {formatNumber(k, { digits })}
                 </option>
               ))}
             </select>
@@ -262,8 +254,8 @@ export default async function InventoryPage({
               ))}
             </select>
             <select name="sort" defaultValue={sort} className="field !min-h-11 !w-auto shrink-0" aria-label="ترتيب">
-              <option value="age">الأقدم الأول</option>
-              <option value="weight">الأتقل الأول</option>
+              <option value="age">الأقدم</option>
+              <option value="weight">الأتقل</option>
               <option value="value">الأغلى معدنًا</option>
               <option value="making">أعلى مصنعية</option>
             </select>
@@ -339,12 +331,8 @@ export default async function InventoryPage({
           {shown.length > 0 ? (
             <footer className="flex shrink-0 flex-wrap items-baseline gap-x-8 gap-y-1 border-t border-line bg-[#fafaf8] px-6 py-3">
               <span className="font-bold">المعروض</span>
-              <span className="text-ink2">
-                {m.inventory.netShort} <span className="font-bold text-ink"><Weight mg={shownNetMg} digits={digits} /></span>
-              </span>
-              <span className="text-ink2">
-                {m.common.metalValue} <span className="font-bold text-ink"><Money piasters={shownValue} digits={digits} /></span>
-              </span>
+              <span className="font-bold text-ink"><Weight mg={shownNetMg} digits={digits} /></span>
+              <span className="ms-auto font-bold text-ink"><Money piasters={shownValue} digits={digits} /></span>
             </footer>
           ) : null}
         </section>
@@ -413,7 +401,7 @@ export default async function InventoryPage({
                       <Weight mg={fineMg(selected.netMg, selected.karat)} digits={digits} />
                     </LedgerRow>
                   ) : null}
-                  <LedgerRow label={`${m.pos.makingPerGram} (${m.common.egp})`}>
+                  <LedgerRow label={m.pos.makingPerGram}>
                     <Money piasters={selected.makingPiastersPerGram} digits={digits} fixed unit={false} />
                   </LedgerRow>
                   <LedgerRow label={`${m.common.total} ${m.common.making}`}>
@@ -429,7 +417,11 @@ export default async function InventoryPage({
                     {formatDate(selected.intakeAt, { digits })} · <Count value={selAge} digits={digits} /> {m.inventory.day}
                   </LedgerRow>
                   <LedgerRow label={m.inventory.hallmark}>
-                    {selected.hallmarkStatus === "HALLMARKED" ? m.inventory.hallmarked : m.inventory.notHallmarked}
+                    {selected.hallmarkStatus === "HALLMARKED" ? (
+                      <span aria-label={m.inventory.hallmarked} className="font-bold text-primary-dark"><span aria-hidden>✓</span></span>
+                    ) : (
+                      <span aria-label={m.inventory.notHallmarked} className="font-bold text-warn"><span aria-hidden>✕</span></span>
+                    )}
                   </LedgerRow>
                   <LedgerRow label="جت منين">
                     {selected.supplier?.name ?? SOURCE_LABEL[selected.source] ?? selected.source}
@@ -442,7 +434,7 @@ export default async function InventoryPage({
                       {m.dashboard.deadStock} · {m.dashboard.frozen} <Money piasters={selDead.frozenPiasters} digits={digits} />
                     </p>
                     <p className="mt-0.5 text-ink2">
-                      {m.dashboard.carryingCost} <Money piasters={selDead.opportunityCostPiastersPerMonth} digits={digits} /> {m.dashboard.perMonth} — قرارها: تتباع، تتسيّح، ولا ترجع للمورد؟
+                      {m.dashboard.carryingCost} <Money piasters={selDead.opportunityCostPiastersPerMonth} digits={digits} />
                     </p>
                   </div>
                 ) : null}
@@ -453,7 +445,7 @@ export default async function InventoryPage({
             {side === "dead" ? (
               <div className="px-6 py-5">
                 <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="text-[18px] font-bold">{m.inventory.deadNeedsDecision}</h2>
+                  <span aria-hidden />
                   {deadPieces.length > 0 ? (
                     <span className="whitespace-nowrap text-[14.5px] font-bold text-warn">
                       {m.dashboard.frozen} <Money piasters={deadFrozen} digits={digits} />
@@ -470,7 +462,7 @@ export default async function InventoryPage({
                           <span className="min-w-0 flex-1">
                             <span className="block truncate font-semibold leading-snug" title={piece.name}>{piece.name}</span>
                             <span className="mt-0.5 block max-w-52 truncate text-[14px] text-ink2">
-                              <bdi>{piece.tag}</bdi> · {m.common.karat} <Count value={piece.karat} digits={digits} /> ·{" "}
+                              <bdi>{piece.tag}</bdi> · <Count value={piece.karat} digits={digits} /> ·{" "}
                               <span className="font-bold text-warn"><Count value={assessment?.ageDays ?? 0} digits={digits} /> {m.inventory.day}</span>
                             </span>
                           </span>
@@ -528,7 +520,7 @@ export default async function InventoryPage({
                   <input name="stoneGrams" inputMode="decimal" className="field !min-h-11" />
                 </div>
                 <div>
-                  <label className="lbl !mb-1.5">{m.pos.makingPerGram} ({m.common.egp})</label>
+                  <label className="lbl !mb-1.5">{m.pos.makingPerGram}</label>
                   <input name="makingEgp" required inputMode="decimal" className="field !min-h-11" />
                 </div>
                 <div>
@@ -538,7 +530,6 @@ export default async function InventoryPage({
                     <option value="NOT_HALLMARKED">{m.inventory.notHallmarked}</option>
                   </select>
                 </div>
-                <p className="col-span-2 text-[13.5px] text-ink3">{m.inventory.weightsNote}</p>
                 <button type="submit" className="btn-primary col-span-2 !min-h-12 w-full">
                   {m.inventory.addPiece}
                 </button>

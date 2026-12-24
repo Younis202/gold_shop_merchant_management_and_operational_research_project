@@ -17,7 +17,7 @@ const DENOMS = [200, 100, 50, 20, 10, 5];
  * الخطوات بتسكرول جوه اللوحة، والزر الأساسي ثابت تحت دايمًا.
  */
 
-const panel = "flex min-h-0 flex-1 flex-col rounded-[18px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
+const panel = "flex h-full min-h-0 flex-1 flex-col rounded-[18px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]";
 
 function StepHead({ n, title, note }: { n: number; title: string; note?: string }) {
   return (
@@ -101,11 +101,9 @@ export function ClosingClient({
     <section className={panel} aria-label={m.closing.closeToday}>
       <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-6 pb-2 pt-5">
         <h2 className="text-[20px] font-bold leading-snug">{m.closing.closeToday}</h2>
-        <span className={`text-[15px] font-semibold ${locked ? "text-warn" : "text-ink2"}`}>
-          {locked ? m.closing.dayLocked : m.closing.blindCount}
-        </span>
+        {locked ? <span className="text-[15px] font-semibold text-warn">{m.closing.dayLocked}</span> : null}
         {alreadyClosed && !locked ? (
-          <span className="ms-auto text-[15px] font-semibold text-warn">{m.closing.dayUnlocked}</span>
+          <span className="ms-auto text-[15px] font-semibold text-warn">مفتوح</span>
         ) : null}
       </header>
 
@@ -118,8 +116,8 @@ export function ClosingClient({
             }`}
           >
             {alreadyClosed.variancePiasters === 0
-              ? m.closing.varianceOk
-              : `${alreadyClosed.variancePiasters < 0 ? m.closing.varianceShort : m.closing.varianceOver} `}
+              ? "مظبوط على القرش"
+              : `${alreadyClosed.variancePiasters < 0 ? "ناقص" : "زايد"} `}
             {alreadyClosed.variancePiasters !== 0 ? (
               <Money piasters={Math.abs(alreadyClosed.variancePiasters)} digits={digits} />
             ) : null}
@@ -144,7 +142,7 @@ export function ClosingClient({
           <div className="scroll-afford flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-5" style={{ scrollSnapType: "none" }}>
             {/* ١ — عدّ الدرج: فئات مضغوطة، ومفيش متوقع في الصفحة */}
             <section aria-label={m.closing.countCash} className="flex min-h-0 flex-1 flex-col">
-              <StepHead n={1} title={m.closing.countCash} note="عدد الورق لكل فئة" />
+              <StepHead n={1} title={m.closing.countCash} note={`(${m.common.egp})`} />
               <div className="mt-3 grid min-h-[228px] flex-1 auto-rows-fr grid-cols-3 gap-3 max-sm:grid-cols-2">
                 {DENOMS.map((d) => {
                   const n = Number(normalizeDigits(counts[d] ?? "")) || 0;
@@ -157,8 +155,7 @@ export function ClosingClient({
                     >
                       <div className="flex items-baseline justify-between gap-2">
                         <label htmlFor={`closing-denom-${d}`} className="whitespace-nowrap text-[19px] font-bold leading-none">
-                          <Num>{formatNumber(d, { digits })}</Num>{" "}
-                          <span className="text-[14px] font-semibold text-ink2">{m.common.egp}</span>
+                          <Num>{formatNumber(d, { digits })}</Num>
                         </label>
                         <span className="whitespace-nowrap text-[15px] font-bold text-primary-dark">
                           {n > 0 ? <Money piasters={d * n * 100} digits={digits} unit={false} /> : null}
@@ -186,7 +183,7 @@ export function ClosingClient({
             <div className="mt-6 grid shrink-0 gap-x-10 gap-y-6 lg:grid-cols-2">
               {/* ٢ — المتوقع: بيبان بعد الكشف بس */}
               <section aria-label={m.closing.expectedCash} className="min-w-0">
-                <StepHead n={2} title={m.closing.expectedCash} note={reveal === null ? "بعد العدّ" : undefined} />
+                <StepHead n={2} title={m.closing.expectedCash} />
                 {reveal === null ? null : (
                   <div className="mt-2">
                     <DefRow
@@ -209,7 +206,7 @@ export function ClosingClient({
                     <DefRow label={m.closing.expenses} danger={reveal.expensesPiasters > 0}>
                       <Money piasters={-reveal.expensesPiasters} digits={digits} />
                     </DefRow>
-                    <DefRow label="المتوقع في الدرج" strong>
+                    <DefRow label="المتوقع" strong>
                       <Money piasters={reveal.expectedPiasters} digits={digits} />
                     </DefRow>
                   </div>
@@ -218,7 +215,7 @@ export function ClosingClient({
 
               {/* ٣ — الفرق والسبب */}
               <section aria-label={m.closing.variance} className="min-w-0">
-                <StepHead n={3} title={m.closing.variance} note={reveal === null ? "بعد العدّ" : undefined} />
+                <StepHead n={3} title={m.closing.variance} />
                 {reveal === null ? null : (
                   <div className="mt-3">
                     <p
@@ -226,10 +223,10 @@ export function ClosingClient({
                       className={`text-[19px] font-bold leading-snug ${varianceOk ? "text-primary-dark" : "text-warn"}`}
                     >
                       {varianceOk ? (
-                        m.closing.varianceOk
+                        "مظبوط على القرش"
                       ) : (
                         <>
-                          {reveal.variancePiasters < 0 ? m.closing.varianceShort : m.closing.varianceOver}{" "}
+                          {reveal.variancePiasters < 0 ? "ناقص" : "زايد"}{" "}
                           <Money piasters={Math.abs(reveal.variancePiasters)} digits={digits} />
                         </>
                       )}
@@ -286,7 +283,7 @@ export function ClosingClient({
                 disabled={!hasCount || busy}
                 onClick={compare}
               >
-                {hasCount ? m.closing.revealCompare : "اكتب عدد الورق الأول"}
+                {m.closing.revealCompare}
               </button>
             ) : (
               <button
@@ -313,7 +310,7 @@ export function ClosingSideTabs({
   const [active, setActive] = useState(tabs[0]?.id);
   const current = tabs.find((t) => t.id === active) ?? tabs[0];
   return (
-    <section className="flex min-h-0 flex-1 flex-col rounded-[18px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+    <section className="flex h-full min-h-0 flex-1 flex-col rounded-[18px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
       <div className="flex flex-wrap items-center gap-1.5 px-4 pb-2 pt-4" role="tablist">
         {tabs.map((t) => {
           const selected = t.id === current?.id;

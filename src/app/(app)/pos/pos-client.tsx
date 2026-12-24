@@ -8,7 +8,6 @@ import { formatMoneyPiasters, formatNumber, formatWeightMg, parseGramsToMg, pars
 import { createInvoiceAction, logQuoteAction, type InvoicePayload } from "@/lib/infra/actions";
 import { enqueueInvoice } from "@/lib/offline";
 import { Count, Money, Num, Weight } from "@/components/num";
-import { ExceptionRow } from "@/components/ui";
 import { StatusPill, TicketSurface, TicketTear, selectTile } from "@/components/designed";
 import { PrintSheetButton, ThermalReceipt, type ReceiptData } from "@/components/print";
 import { maskNationalId, nationalIdLast4, scrapDocError, type ScrapSellerDoc } from "@/lib/domain/scrap-doc";
@@ -321,14 +320,12 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
 
   if (done) {
     return (
-      <div className="mx-auto min-w-0 max-w-[560px]">
-      <TicketSurface tone="white" notch="var(--color-canvas)" className="mx-auto min-w-0 max-w-[560px] px-6 py-8 text-center sm:px-10">
+      <div className="mx-auto flex h-full min-h-0 w-full max-w-[560px] flex-1 flex-col">
+      <TicketSurface tone="white" notch="var(--color-canvas)" className="mx-auto mt-auto w-full min-w-0 max-w-[560px] px-6 py-8 text-center sm:px-10">
         <h2 className="break-words text-[22px] font-bold leading-snug">
           {done.queued ? m.pos.queuedOffline : m.pos.invoiceDone}
         </h2>
-        {done.queued ? (
-          <ExceptionRow className="mt-4 text-start [overflow-wrap:anywhere]" label={<span className="font-semibold">{m.pos.provisional}</span>} />
-        ) : (
+        {done.queued ? null : (
           <div className="mt-4 flex justify-center">
             <StatusPill tone="ink">
               {m.pos.invoiceNo} <Num>{formatNumber(done.number, { digits })}</Num>
@@ -373,7 +370,7 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
           </button>
         </div>
       </TicketSurface>
-      <div className="mt-6">
+      <div className="mb-auto pt-6">
         <ThermalReceipt data={done.receipt} sheetId="pos-thermal-receipt" />
       </div>
       </div>
@@ -381,7 +378,7 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
   }
 
   const TABS: { id: string; label: string; cats: string[] | null; glyph: string }[] = [
-    { id: "ALL", label: m.pos.allPieces, cats: null, glyph: "OTHER" },
+    { id: "ALL", label: m.common.all, cats: null, glyph: "OTHER" },
     { id: "BANGLES", label: m.pos.tabBangles, cats: ["BANGLE", "BRACELET"], glyph: "BANGLE" },
     { id: "CHAINS", label: m.pos.tabChains, cats: ["CHAIN", "EARRING", "SET", "RING"], glyph: "CHAIN" },
     { id: "BARS", label: m.pos.tabBarsCoins, cats: ["BAR", "COIN"], glyph: "BAR" },
@@ -398,11 +395,11 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
   const discountPiasters = discountEgp ? parseMoneyToPiasters(discountEgp) || 0 : 0;
 
   return (
-    <div className="pos-screen">
+    <div className="pos-screen flex h-full min-h-0 w-full flex-1 flex-col">
 
-      <div className="pos-grid">
+      <div className="pos-grid min-h-0 flex-1">
         {/* القطع: جدول واحد، سطر لكل قطعة، scroll جوه الجدول */}
-        <section className="pos-panel" aria-label={m.pos.availablePieces}>
+        <section className="pos-panel min-h-0 min-w-0" aria-label={m.pos.availablePieces}>
           <div className="pos-panel-head">
             <h2>{m.pos.availablePieces}</h2>
             <div className="pos-search !bg-[#f3f3f1] focus-within:!border-[#0a6b3f] focus-within:!bg-white">
@@ -460,18 +457,11 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
         </section>
 
         {/* الفاتورة: سطور + تفصيل حساب + شريط دفع ثابت */}
-        <section className="pos-panel" aria-label={m.pos.invoice}>
+        <section className="pos-panel min-h-0 min-w-0" aria-label={m.pos.invoice}>
           <div className="pos-panel-head !py-3">
             <h2>{m.pos.invoice}</h2>
-            {selected.length > 0 || scrap.length > 0 ? (
-              <span className="rounded-full bg-[#f3f3f1] px-3 py-1 text-[13.5px] font-semibold text-ink2">
-                {selected.length > 0 ? <><Count value={selected.length} digits={digits} /> {m.common.pieces}</> : null}
-                {selected.length > 0 && scrap.length > 0 ? " · " : null}
-                {scrap.length > 0 ? <>{m.pos.oldGold} <Count value={scrap.length} digits={digits} /></> : null}
-              </span>
-            ) : null}
             <span className="ms-auto flex shrink-0 items-center gap-2">
-              <label htmlFor="pos-customer" className="text-[14.5px] font-semibold text-ink2">{m.common.customer}</label>
+              <label htmlFor="pos-customer" className="sr-only">{m.common.customer}</label>
               <select id="pos-customer" className="field !min-h-[40px] !w-36 !border-transparent !bg-[#f3f3f1]" value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
                 <option value="">{m.common.walkIn}</option>
                 {customers.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
@@ -481,7 +471,7 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
           <div className="pos-scroll flex flex-col [mask-image:none] [-webkit-mask-image:none]">
             {selected.length === 0 && scrap.length === 0 ? (
               <div className="pos-empty-state w-full">
-                <p className="pos-empty-title !text-ink2">{m.pos.emptyTicket}</p>
+                <p aria-label={m.pos.emptyTicket} className="pos-empty-title !text-ink3"><span aria-hidden>—</span></p>
               </div>
             ) : null}
             {selected.length > 0 ? (
@@ -489,7 +479,7 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
                 <tbody>
                   {selected.map((p, i) => (
                     <tr key={p.id} style={{ cursor: "default" }}>
-                      <td><span className="pos-piece-name"><span>{p.name}<span className="block text-[14px] font-medium text-ink2"><bdi>{p.tag}</bdi> · {m.common.karat} <Count value={p.karat} digits={digits} /> · <Weight mg={p.netMg} digits={digits} /></span></span></span></td>
+                      <td><span className="pos-piece-name"><span>{p.name}<span className="block text-[14px] font-medium text-ink2"><bdi>{p.tag}</bdi> · <Count value={p.karat} digits={digits} /> · <Weight mg={p.netMg} digits={digits} /></span></span></span></td>
                                             <td className="num-cell font-bold"><Money piasters={ex?.saleLines[i]?.totalPiasters ?? 0} digits={digits} unit={false} fixed /></td>
                       <td><button type="button" aria-label={m.common.remove} className="icon-btn" onClick={() => setSelectedIds((ids) => ids.filter((id) => id !== p.id))}><Trash2 size={18} /></button></td>
                     </tr>
@@ -544,7 +534,7 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
                       {seller.idSighted ? "✓ " : ""}{m.pos.idSighted}
                     </button></div>
                 </div>
-                <p className="mt-2 text-ink2">{m.pos.sellerIdNote}{nationalIdLast4(seller.nationalId) ? <> · {m.pos.sellerIdMasked} <bdi>{maskNationalId(nationalIdLast4(seller.nationalId) ?? "")}</bdi></> : null}</p>
+                <p className="mt-2 text-ink2">{nationalIdLast4(seller.nationalId) ? <>{m.pos.sellerIdMasked} <bdi>{maskNationalId(nationalIdLast4(seller.nationalId) ?? "")}</bdi></> : m.pos.sellerIdNote}</p>
               </div>
             ) : null}
 
@@ -621,9 +611,7 @@ export function PosClient({ pieces, customers, boardLines, tax, digits, shopName
             </div>
             ) : null}
             {tenderSum > 0 ? (
-              <p className="font-semibold">{m.pos.paid} <Money piasters={tenderSum} digits={digits} /> · <span className={remaining > 0 ? "text-warn" : remaining < 0 ? "text-primary-dark" : ""}>{remaining >= 0 ? m.pos.remaining : m.pos.change} <Money piasters={Math.abs(remaining)} digits={digits} /></span></p>
-            ) : hasLines ? (
-              <p className="flex items-center gap-1.5 text-[14px] font-medium text-ink2 [@media(max-height:840px)]:hidden">{m.pos.emptyCashNote}</p>
+              <p className="font-semibold"><span className={remaining > 0 ? "text-warn" : remaining < 0 ? "text-primary-dark" : ""}>{remaining >= 0 ? m.pos.remaining : m.pos.change} <Money piasters={Math.abs(remaining)} digits={digits} /></span></p>
             ) : null}
             <button type="button" disabled={busy || !ex || !hasLines} onClick={() => void submit()} className="btn-primary pos-pay !min-h-[48px] [@media(max-height:840px)]:!min-h-[44px]">
               {m.pos.payAndPrint}
