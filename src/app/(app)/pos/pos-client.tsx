@@ -564,7 +564,7 @@ export function PosClient({ today, pieces, customers, boardLines, tax, boardVers
                   )}
                 </section>
 
-                {openQuoteList.length > 0 ? (
+                {!quoteOpen && openQuoteList.length > 0 ? (
                   <section aria-label="عروض مفتوحة" className="shrink-0 rounded-[14px] bg-[#f7f7f5] p-3.5">
                     <h3 className="text-[16px] font-bold">
                       عروض مفتوحة <span className="text-ink3"><Count value={openQuoteList.length} digits={digits} /></span>
@@ -604,14 +604,14 @@ export function PosClient({ today, pieces, customers, boardLines, tax, boardVers
                   </section>
                 ) : null}
 
-                <p className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 text-[14.5px] font-semibold text-ink2">
+                {quoteOpen ? null : (<p className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 text-[14.5px] font-semibold text-ink2">
                   {[["F2", "بحث / كود"], ["Enter", "ضيف بالكود"], ["F9", "اعتماد الفاتورة"]].map(([k, label]) => (
                     <span key={k} className="flex items-center gap-2">
                       <kbd className="rounded-[7px] bg-[#14171b] px-2 py-0.5 font-sans text-[13px] font-bold text-white" dir="ltr">{k}</kbd>
                       {label}
                     </span>
                   ))}
-                </p>
+                </p>)}
               </div>
             ) : null}
             {selected.length > 0 ? (

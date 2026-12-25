@@ -79,6 +79,7 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
   const [dock, setDock] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [paletteQuery, setPaletteQuery] = useState("");
   const [karat, setKarat] = useState(21);
@@ -218,7 +219,7 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
           {!online || queued > 0 ? <span className="filter font-bold text-warn">{!online ? m.system.offlineNow : <><Num>{formatNumber(queued, { digits })}</Num> {m.common.queued}</>}</span> : null}
           </div>
           <span className="topbar-end flex items-center gap-2">
-            <button type="button" onClick={() => setPalette(true)} aria-label={m.common.search} className="topbar-icon-btn">
+            <button type="button" onClick={() => { setDock(false); setPalette(true); }} aria-label={m.common.search} className="topbar-icon-btn">
               <Search size={22} strokeWidth={2} aria-hidden />
             </button>
           </span>
@@ -285,7 +286,7 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
               {closing ? <small>{m.system.shiftClosedBy} {closing.byName}</small> : null}</span></Link>
             <div className="dock-row"><span className="dock-main"><strong>{m.system.scale} · {m.system.printer}</strong><small>{m.system.notConnected}</small></span>
 </div>
-            <div className="dock-actions"><VoiceButton />
+            <div className="dock-actions"><button type="button" className="sys-voice no-print" onClick={() => { setDock(false); setVoiceOpen(true); }}>{m.voice.talk}</button>
               <button type="button" className="dock-keys" onClick={() => { setDock(false); setHelp(true); }}
                 aria-label={m.system.shortcuts} title={m.system.shortcuts}>
                 <Kbd>Ctrl K</Kbd><Kbd>?</Kbd>
@@ -299,6 +300,7 @@ export function Shell({ userName, role, shopName, digits, board, closing = null,
         </button>
       </div>
 
+      <VoiceButton open={voiceOpen} setOpen={setVoiceOpen} />
       {/* ── ورقة الاختصارات ── */}
       {help ? (
         <div

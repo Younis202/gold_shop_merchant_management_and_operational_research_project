@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import { messages } from "@/lib/i18n";
 import { voiceAnswerAction, type VoiceAnswer } from "@/lib/infra/actions";
 
@@ -14,9 +15,8 @@ const EXAMPLES = m.voice.examples;
 // else the same commands work by tapping an example or typing. Answers are
 // computed server-side from the real ledger; irreversible actions are never
 // executed by voice alone.
-export function VoiceButton() {
+export function VoiceButton({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => void }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
   const [listening, setListening] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [answer, setAnswer] = useState<VoiceAnswer | null>(null);
@@ -98,18 +98,10 @@ export function VoiceButton() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label={m.voice.title}
-        className="sys-voice no-print"
-      >
-        {m.voice.talk}
-      </button>
 
-      {open ? (
+      {open ? createPortal(
         <div className="no-print fixed inset-0 z-[60] grid place-items-end bg-black/35 p-3 sm:place-items-center" role="dialog" aria-label={m.voice.title}>
-          <div className="card w-full max-w-[560px] p-6">
+          <div className="card max-h-[92vh] w-full max-w-[560px] overflow-y-auto p-6">
             <div className="mb-1 flex items-center justify-between">
               <h2 className="text-[18px] font-semibold">{m.voice.title}</h2>
               <button type="button" aria-label={m.common.close} onClick={() => setOpen(false)} className="text-ink3 hover:text-ink">
@@ -186,8 +178,7 @@ export function VoiceButton() {
               </div>
             ) : null}
           </div>
-        </div>
-      ) : null}
+        </div>, document.body) : null}
     </>
   );
 }
