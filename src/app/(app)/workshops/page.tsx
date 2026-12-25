@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/infra/auth";
 import { db, TENANT_ID } from "@/lib/infra/db";
 import { addCounterpartyAction, counterpartyMovementAction } from "@/lib/infra/actions";
 import { counterpartyBalances, getSettings } from "@/lib/infra/queries";
+import { isKarat, signedEquiv21Mg } from "@/lib/domain/gold";
 import { messages } from "@/lib/i18n";
 import { formatDate, formatNumber, formatPercentBps, type DigitStyle } from "@/lib/format";
 import { Count, Money, Num, Weight } from "@/components/num";
@@ -18,9 +19,18 @@ export const dynamic = "force-dynamic";
 
 function BandCell({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col justify-center gap-1 px-6 py-3.5">
+    <div className="flex min-w-0 flex-col justify-center gap-1 px-6 py-2.5">
       <span className="text-[14px] font-medium leading-none text-ink3">{label}</span>
-      <span className="whitespace-nowrap text-[28px] font-bold leading-tight [@media(max-height:840px)]:text-[24px]">{children}</span>
+      <span className="whitespace-nowrap text-[26px] font-bold leading-tight [@media(max-height:840px)]:text-[24px]">{children}</span>
+    </div>
+  );
+}
+
+function LedgerRow({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 border-b border-dashed border-line py-[5px] last:border-b-0">
+      <span className="shrink-0 text-[14.5px] text-ink3">{label}</span>
+      <span className="whitespace-nowrap text-end font-semibold">{children}</span>
     </div>
   );
 }
@@ -66,7 +76,7 @@ export default async function WorkshopsPage({
 }) {
   await requireUser(["OWNER"]);
   const sp = await searchParams;
-  const [settings, balances, movements, wastageRows] = await Promise.all([
+  const [settings, balances, movements, wastageRows, allMovements] = await Promise.all([
     getSettings(),
     counterpartyBalances(),
     db.counterpartyMovement.findMany({
@@ -79,6 +89,23 @@ export default async function WorkshopsPage({
       by: ["counterpartyId"],
       where: { tenantId: TENANT_ID, type: "RETURN" },
       _sum: { gramsMg: true, wastageMg: true },
+    }),
+    /* كل الحركات خفيفة: منها الرصيد الجاري بعد كل حركة وكشف الطرف
+       المختار وآخر حركة لكل طرف — جدول الحركات كشف حساب مش سطور يتيمة */
+    db.counterpartyMovement.findMany({
+      where: { tenantId: TENANT_ID },
+      select: {
+        id: true,
+        counterpartyId: true,
+        type: true,
+        karat: true,
+        gramsMg: true,
+        makingPiasters: true,
+        wastageMg: true,
+        note: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: "asc" },
     }),
   ]);
   const digits = (settings.digitStyle as DigitStyle) ?? "arab";
@@ -113,6 +140,43 @@ export default async function WorkshopsPage({
   const selW = selected ? wastageOf(selected.id) : null;
   const selExcessMg = selected && selW ? Math.max(0, selW.wastageMg - Math.round((selW.expectedMg * selected.wastageToleranceBps) / 10_000)) : 0;
   const shownMovements = showAll || !selected ? movements : movements.filter((mv) => mv.counterpartyId === selected.id);
+  const equivOf = (mv: { karat: number; gramsMg: number }) => (isKarat(mv.karat) ? signedEquiv21Mg(mv.gramsMg, mv.karat) : mv.gramsMg);
+  /* الرصيد بعد كل حركة بمكافئ ٢١ (نفس وحدة التسوية)، تراكمي من أول حركة */
+  const runningAfter = new Map<string, { equivMg: number; moneyPiasters: number }>();
+  {
+    const cum = new Map<string, { equivMg: number; moneyPiasters: number }>();
+    for (const mv of allMovements) {
+      const c = cum.get(mv.counterpartyId) ?? { equivMg: 0, moneyPiasters: 0 };
+      c.equivMg += equivOf(mv);
+      c.moneyPiasters += mv.makingPiasters;
+      cum.set(mv.counterpartyId, c);
+      runningAfter.set(mv.id, { ...c });
+    }
+  }
+  const lastMovementOf = (id: string) => [...allMovements].reverse().find((mv) => mv.counterpartyId === id) ?? null;
+  const selMovements = selected ? allMovements.filter((mv) => mv.counterpartyId === selected.id) : [];
+  const selIssuedMg = -selMovements.reduce((s, mv) => s + Math.min(0, equivOf(mv)), 0);
+  const selReceivedMg = selMovements.reduce((s, mv) => s + Math.max(0, equivOf(mv)), 0);
+  const selMakingCharged = selMovements.reduce((s, mv) => s + Math.max(0, mv.makingPiasters), 0);
+  const selMakingPaid = -selMovements.reduce((s, mv) => s + Math.min(0, mv.makingPiasters), 0);
+  const selLastMovement = selMovements[selMovements.length - 1] ?? null;
+  /* رصيد أول المدة المعروضة: قبل أقدم حركة باينة في جدول المختار */
+  const oldestShown = !showAll && shownMovements.length > 0 ? shownMovements[shownMovements.length - 1] : null;
+  const openingBalance = oldestShown
+    ? (() => {
+        const after = runningAfter.get(oldestShown.id) ?? { equivMg: 0, moneyPiasters: 0 };
+        return {
+          equivMg: after.equivMg - equivOf(oldestShown),
+          moneyPiasters: after.moneyPiasters - oldestShown.makingPiasters,
+        };
+      })()
+    : null;
+  const shownTotals = {
+    issuedMg: -shownMovements.reduce((s, mv) => s + Math.min(0, equivOf(mv)), 0),
+    receivedMg: shownMovements.reduce((s, mv) => s + Math.max(0, equivOf(mv)), 0),
+    wastageMg: shownMovements.reduce((s, mv) => s + mv.wastageMg, 0),
+    makingPiasters: shownMovements.reduce((s, mv) => s + mv.makingPiasters, 0),
+  };
   const link = (patch: Record<string, string>) => {
     const params = new URLSearchParams({
       side,
@@ -156,8 +220,8 @@ export default async function WorkshopsPage({
       <div className="grid min-h-0 flex-1 gap-3.5 lg:grid-cols-[minmax(0,1fr)_364px]">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3.5">
           {/* ── الأرصدة: الصف بيختار الطرف ── */}
-          <section className="module flex min-h-0 flex-[0.96] flex-col overflow-hidden !p-0">
-            <div className="flex shrink-0 items-baseline gap-x-3 px-6 pb-1.5 pt-3.5">
+          <section className="module flex min-h-0 flex-[1.06] flex-col overflow-hidden !p-0">
+            <div className="flex shrink-0 items-baseline gap-x-3 px-6 pb-1 pt-3">
               <h2 className="text-[20px] font-bold leading-none">{m.common.balance}</h2>
               <span className="text-[15px] font-semibold text-ink2"><Count value={balances.length} digits={digits} /></span>
               <Link href={link({ side: "move" })} className="btn-primary ms-auto !min-h-10 !px-4 text-[15px]">
@@ -165,7 +229,7 @@ export default async function WorkshopsPage({
               </Link>
             </div>
             <div className="tbl-scroll min-h-0 flex-1 overflow-auto scroll-pb-3 pb-2" style={{ scrollSnapType: "none" }}>
-              <table className="tbl min-w-[720px] [&_tbody_tr:last-child_td]:!border-b-0 [&_td]:!px-3 [&_td]:!py-2 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-4 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-4">
+              <table className="tbl min-w-[720px] [&_tbody_tr:last-child_td]:!border-b-0 [&_td]:!px-3 [&_td]:!py-1.5 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-4 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-4">
                 <thead>
                   <tr className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-white">
                     <th>{m.common.name}</th>
@@ -182,11 +246,18 @@ export default async function WorkshopsPage({
                     const over = w.wastageMg > 0 && w.bps > b.wastageToleranceBps;
                     const days = daysSince(b.lastMovementAt);
                     const isSel = selected?.id === b.id;
+                    const lastMv = lastMovementOf(b.id);
                     return (
                       <tr key={b.id} className={isSel ? "!bg-[#eef6f1]" : undefined}>
                         <td className="min-w-0">
                           <Link href={link({ cp: b.id, side: "detail", all: "0" })} className="block" aria-current={isSel || undefined}>
-                            <span className="block max-w-52 truncate text-[16.5px] font-bold leading-snug" title={b.name}>{b.name}</span>
+                            <span className="block max-w-64 truncate text-[16.5px] font-bold leading-snug" title={b.name}>{b.name}</span>
+                            {lastMv ? (
+                              <span className="mt-0.5 block max-w-72 truncate text-[13.5px] text-ink2" title={lastMv.note ?? undefined}>
+                                {m.workshops.movementType[lastMv.type as keyof typeof m.workshops.movementType] ?? m.workshops.movement}
+                                {lastMv.note ? <> · {lastMv.note}</> : null}
+                              </span>
+                            ) : null}
                           </Link>
                         </td>
                         <td className="num-cell">
@@ -249,8 +320,8 @@ export default async function WorkshopsPage({
           </section>
 
           {/* ── الحركات: بتاعة المختار، أو الكل ── */}
-          <section className="module flex min-h-0 flex-[1.04] flex-col overflow-hidden !p-0">
-            <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-6 pb-1.5 pt-3.5">
+          <section className="module flex min-h-0 flex-[0.94] flex-col overflow-hidden !p-0">
+            <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-6 pb-1 pt-3">
               <h2 className="text-[20px] font-bold leading-none">{m.workshops.history}</h2>
               <span className="truncate text-[15px] font-semibold text-ink2">
                 <Count value={shownMovements.length} digits={digits} />
@@ -273,67 +344,188 @@ export default async function WorkshopsPage({
               </div>
             </div>
             <div className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 overflow-auto scroll-pb-3 pb-2" style={{ scrollSnapType: "none" }}>
-              <table className="tbl min-w-[680px] [&_tbody_tr:last-child_td]:!border-b-0 [&_td]:!px-3 [&_td]:!py-2 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-5 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-5">
+              <table className="tbl min-w-[980px] [&_tbody_tr:last-child_td]:!border-b-0 [&_td]:!px-3 [&_td]:!py-1.5 [&_td:first-child]:!ps-6 [&_td:last-child]:!pe-5 [&_th]:!px-3 [&_th]:!py-2 [&_th:first-child]:!ps-6 [&_th:last-child]:!pe-5">
                 <thead>
                   <tr className="[&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-white">
                     <th>{m.common.date}</th>
                     <th>{m.workshops.movement}</th>
+                    <th>{m.common.notes}</th>
                     <th className="num-cell">{m.workshops.grams} ({m.common.gram})</th>
                     <th className="num-cell">{m.common.making} ({m.common.egp})</th>
                     <th className="num-cell">{m.workshops.wastage} ({m.common.gram})</th>
+                    <th className="num-cell">رصيد الدهب ({m.common.gram})</th>
+                    <th className="num-cell">رصيد المصنعية ({m.common.egp})</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {shownMovements.map((mv) => (
-                    <tr key={mv.id}>
-                      <td className="whitespace-nowrap text-ink2">{formatDate(mv.createdAt, { digits })}</td>
-                      <td className="min-w-0">
-                        <span className="block whitespace-nowrap font-semibold leading-snug">
-                          {m.workshops.movementType[mv.type as keyof typeof m.workshops.movementType] ?? m.workshops.movement}
-                          {mv.type !== "SETTLE_CASH" ? (
-                            <span className="text-[14px] font-semibold text-ink2"> · <Count value={mv.karat} digits={digits} /></span>
-                          ) : null}
-                        </span>
+                  {!showAll && selected && shownMovements.length > 0 ? (
+                    <tr className="!bg-[#fafaf8] [&_td]:!py-1.5">
+                      <td colSpan={6} className="font-bold">
+                        رصيد آخر المدة
+                        <span className="ms-2 text-[13.5px] font-semibold text-ink2">مكافئ {formatNumber(21, { digits })}</span>
                       </td>
-                      <td className="num-cell whitespace-nowrap text-[16.5px] font-bold">
-                        {mv.gramsMg !== 0 ? (
-                          <>
-                            <span className="num-digits">{mv.gramsMg >= 0 ? "+" : "−"}</span>
-                            <Weight mg={Math.abs(mv.gramsMg)} digits={digits} unit={false} />
-                          </>
-                        ) : (
-                          <span className="text-ink3">—</span>
-                        )}
+                      <td className="num-cell whitespace-nowrap font-bold">
+                        <Weight
+                          mg={selected.equiv21BalanceMg}
+                          digits={digits}
+                          unit={false}
+                          sign={selected.equiv21BalanceMg < 0 ? "+" : selected.equiv21BalanceMg > 0 ? "−" : undefined}
+                        />
                       </td>
-                      <td className="num-cell whitespace-nowrap">
-                        {mv.makingPiasters !== 0 ? (
-                          <>
-                            <span className="num-digits">{mv.makingPiasters >= 0 ? "+" : "−"}</span>
-                            <Money piasters={Math.abs(mv.makingPiasters)} digits={digits} unit={false} fixed />
-                          </>
-                        ) : (
-                          <span className="text-ink3">—</span>
-                        )}
-                      </td>
-                      <td className="num-cell whitespace-nowrap">
-                        {mv.wastageMg > 0 ? (
-                          <>
-                            <span className="font-bold text-warn"><Weight mg={mv.wastageMg} digits={digits} unit={false} /></span>
-                          </>
-                        ) : (
-                          <span className="text-ink3">—</span>
-                        )}
+                      <td className="num-cell whitespace-nowrap font-bold">
+                        <Money
+                          piasters={selected.moneyBalancePiasters}
+                          digits={digits}
+                          unit={false}
+                          fixed
+                          sign={selected.moneyBalancePiasters > 0 ? "−" : selected.moneyBalancePiasters < 0 ? "+" : undefined}
+                        />
                       </td>
                     </tr>
-                  ))}
+                  ) : null}
+                  {shownMovements.map((mv) => {
+                    const run = runningAfter.get(mv.id);
+                    return (
+                      <tr key={mv.id}>
+                        <td className="whitespace-nowrap text-ink2">
+                          {formatDate(mv.createdAt, { digits })}
+                          <span className="ms-1.5 text-[13px] text-ink3">{mv.actor.name}</span>
+                        </td>
+                        <td className="min-w-0">
+                          <span className="block whitespace-nowrap font-semibold leading-snug">
+                            {m.workshops.movementType[mv.type as keyof typeof m.workshops.movementType] ?? m.workshops.movement}
+                            {mv.type !== "SETTLE_CASH" ? (
+                              <span className="text-[14px] font-semibold text-ink2"> · <Count value={mv.karat} digits={digits} /></span>
+                            ) : null}
+                          </span>
+                          {showAll ? (
+                            <span className="mt-0.5 block max-w-48 truncate text-[13.5px] text-ink2" title={mv.counterparty.name}>
+                              {mv.counterparty.name}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="min-w-0">
+                          {mv.note ? (
+                            <span className="block max-w-60 truncate text-[14px] text-ink2" title={mv.note}>{mv.note}</span>
+                          ) : (
+                            <span className="text-ink3">—</span>
+                          )}
+                        </td>
+                        <td className="num-cell whitespace-nowrap text-[16.5px] font-bold">
+                          {mv.gramsMg !== 0 ? (
+                            <>
+                              <span className="num-digits">{mv.gramsMg >= 0 ? "+" : "−"}</span>
+                              <Weight mg={Math.abs(mv.gramsMg)} digits={digits} unit={false} />
+                            </>
+                          ) : (
+                            <span className="text-ink3">—</span>
+                          )}
+                        </td>
+                        <td className="num-cell whitespace-nowrap">
+                          {mv.makingPiasters !== 0 ? (
+                            <>
+                              <span className="num-digits">{mv.makingPiasters >= 0 ? "+" : "−"}</span>
+                              <Money piasters={Math.abs(mv.makingPiasters)} digits={digits} unit={false} fixed />
+                            </>
+                          ) : (
+                            <span className="text-ink3">—</span>
+                          )}
+                        </td>
+                        <td className="num-cell whitespace-nowrap">
+                          {mv.wastageMg > 0 ? (
+                            <span className="font-bold text-warn"><Weight mg={mv.wastageMg} digits={digits} unit={false} /></span>
+                          ) : (
+                            <span className="text-ink3">—</span>
+                          )}
+                        </td>
+                        <td className="num-cell whitespace-nowrap font-semibold text-ink2">
+                          {run ? (
+                            <Weight
+                              mg={run.equivMg}
+                              digits={digits}
+                              unit={false}
+                              sign={run.equivMg < 0 ? "+" : run.equivMg > 0 ? "−" : undefined}
+                            />
+                          ) : (
+                            <span className="text-ink3">—</span>
+                          )}
+                        </td>
+                        <td className="num-cell whitespace-nowrap font-semibold text-ink2">
+                          {run ? (
+                            <Money
+                              piasters={run.moneyPiasters}
+                              digits={digits}
+                              unit={false}
+                              fixed
+                              sign={run.moneyPiasters > 0 ? "−" : run.moneyPiasters < 0 ? "+" : undefined}
+                            />
+                          ) : (
+                            <span className="text-ink3">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {!showAll && openingBalance && shownMovements.length > 0 ? (
+                    <tr className="!bg-[#fafaf8] [&_td]:!py-1.5">
+                      <td colSpan={6} className="font-bold">
+                        رصيد أول المدة
+                        <span className="ms-2 text-[13.5px] font-semibold text-ink2">مكافئ {formatNumber(21, { digits })}</span>
+                      </td>
+                      <td className="num-cell whitespace-nowrap font-bold">
+                        <Weight
+                          mg={openingBalance.equivMg}
+                          digits={digits}
+                          unit={false}
+                          sign={openingBalance.equivMg < 0 ? "+" : openingBalance.equivMg > 0 ? "−" : undefined}
+                        />
+                      </td>
+                      <td className="num-cell whitespace-nowrap font-bold">
+                        <Money
+                          piasters={openingBalance.moneyPiasters}
+                          digits={digits}
+                          unit={false}
+                          fixed
+                          sign={openingBalance.moneyPiasters > 0 ? "−" : openingBalance.moneyPiasters < 0 ? "+" : undefined}
+                        />
+                      </td>
+                    </tr>
+                  ) : null}
                   {shownMovements.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="!py-10 text-center text-ink3">{m.common.empty}</td>
+                      <td colSpan={8} className="!py-10 text-center text-ink3">{m.common.empty}</td>
                     </tr>
                   ) : null}
                 </tbody>
               </table>
             </div>
+            {shownMovements.length > 0 ? (
+              <footer className="flex shrink-0 flex-wrap items-baseline gap-x-7 gap-y-1 border-t border-line bg-[#fafaf8] px-6 py-2 text-[14.5px]">
+                <span className="font-bold">إجمالي المعروض</span>
+                <span className="text-ink2">
+                  صرف <span className="font-bold text-ink"><Weight mg={shownTotals.issuedMg} digits={digits} /></span>
+                </span>
+                <span className="text-ink2">
+                  استلام <span className="font-bold text-ink"><Weight mg={shownTotals.receivedMg} digits={digits} /></span>
+                </span>
+                {shownTotals.wastageMg > 0 ? (
+                  <span className="text-ink2">
+                    {m.workshops.wastage}{" "}
+                    <span className="font-bold text-warn"><Weight mg={shownTotals.wastageMg} digits={digits} /></span>
+                  </span>
+                ) : null}
+                <span className="ms-auto text-ink2">
+                  {m.common.making}{" "}
+                  <span className="font-bold text-ink">
+                    <Money
+                      piasters={shownTotals.makingPiasters}
+                      digits={digits}
+                      sign={shownTotals.makingPiasters > 0 ? "−" : shownTotals.makingPiasters < 0 ? "+" : undefined}
+                    />
+                  </span>
+                </span>
+              </footer>
+            ) : null}
           </section>
         </div>
 
@@ -413,6 +605,17 @@ export default async function WorkshopsPage({
                           </span>
                         </li>
                       ))}
+                      <li className="flex items-baseline justify-between gap-4 py-1.5 text-[14.5px]">
+                        <span className="text-ink2">صافي <Count value={24} digits={digits} /></span>
+                        <span className={`whitespace-nowrap font-bold ${selected.fineBalanceMg < 0 ? "text-primary-dark" : ""}`}>
+                          <Weight
+                            mg={selected.fineBalanceMg}
+                            digits={digits}
+                            unit={false}
+                            sign={selected.fineBalanceMg < 0 ? "+" : selected.fineBalanceMg > 0 ? "−" : undefined}
+                          />
+                        </span>
+                      </li>
                     </ul>
                   </div>
                 ) : null}
@@ -437,6 +640,36 @@ export default async function WorkshopsPage({
                       <p>{m.workshops.wastagePctFormula}</p>
                     </div>
                   </details>
+                </div>
+
+                {/* كشف مختصر من أول تعامل: صرف واستلام ومصنعية اتحسبت واتدفعت */}
+                <div className="mt-3.5">
+                  <h3 className="text-[15px] font-bold">
+                    كشف مختصر
+                    <span className="ms-2 text-[13.5px] font-semibold text-ink2">
+                      <Count value={selMovements.length} digits={digits} /> حركة · مكافئ {formatNumber(21, { digits })}
+                    </span>
+                  </h3>
+                  <div className="mt-1">
+                    <LedgerRow label="صرفنا له">
+                      <Weight mg={selIssuedMg} digits={digits} />
+                    </LedgerRow>
+                    <LedgerRow label="استلمنا منه">
+                      <Weight mg={selReceivedMg} digits={digits} />
+                    </LedgerRow>
+                    <LedgerRow label="مصنعية اتحسبت">
+                      <Money piasters={selMakingCharged} digits={digits} />
+                    </LedgerRow>
+                    <LedgerRow label="دفعنا مصنعية">
+                      <Money piasters={selMakingPaid} digits={digits} />
+                    </LedgerRow>
+                    {selLastMovement ? (
+                      <LedgerRow label="آخر حركة">
+                        {m.workshops.movementType[selLastMovement.type as keyof typeof m.workshops.movementType] ?? m.workshops.movement}
+                        <span className="ms-2 text-[13.5px] font-medium text-ink2">{formatDate(selLastMovement.createdAt, { digits })}</span>
+                      </LedgerRow>
+                    ) : null}
+                  </div>
                 </div>
 
                 <div className="mt-auto grid grid-cols-2 gap-2.5 pt-3.5">

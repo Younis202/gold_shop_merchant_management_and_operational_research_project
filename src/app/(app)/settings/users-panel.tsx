@@ -110,7 +110,7 @@ export function UsersPanel({
 
   return (
     <section
-      className="flex min-h-0 flex-[1.55] flex-col overflow-hidden rounded-[18px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+      className="flex shrink-0 flex-col overflow-hidden rounded-[18px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
       aria-label={m.settings.users}
     >
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-[#f0f0f0] px-6 pb-3.5 pt-5">
@@ -123,12 +123,12 @@ export function UsersPanel({
       {notice ? <Banner tone="green">{notice}</Banner> : null}
       {error ? <Banner tone="warn">{error}</Banner> : null}
 
-      <ul className="tbl-scroll tbl-scroll--fade min-h-0 flex-1 divide-y divide-[#f0f0f0] overflow-y-auto px-6 pb-2" style={{ scrollSnapType: "none" }}>
+      <ul className="tbl-scroll tbl-scroll--fade max-h-[min(460px,52dvh)] divide-y divide-[#f0f0f0] overflow-y-auto px-6 pb-2" style={{ scrollSnapType: "none" }}>
         {users.map((u) => {
           const isSelf = u.id === currentUserId;
           const isLastOwner = u.role === "OWNER" && u.active && activeOwners <= 1;
           return (
-            <li key={u.id} className={`py-2 ${u.active ? "" : "opacity-55"}`}>
+            <li key={u.id} className={`py-1.5 ${u.active ? "" : "opacity-55"}`}>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[17px] font-bold leading-snug">
@@ -163,8 +163,9 @@ export function UsersPanel({
               {isLastOwner ? (
                 <p className="mt-0.5 text-[13.5px] font-semibold leading-snug text-ink3">{m.settings.lastOwnerNote}</p>
               ) : null}
-              <details className="group">
-                <summary className="flex min-h-9 cursor-pointer list-none items-center text-[14.5px] font-bold text-ink2 transition-colors duration-150 hover:text-ink [&::-webkit-details-marker]:hidden">
+              <div className="grid grid-cols-2 gap-x-6">
+              <details className="group min-w-0">
+                <summary className="flex min-h-8 cursor-pointer list-none items-center text-[14.5px] font-bold text-ink2 transition-colors duration-150 hover:text-ink [&::-webkit-details-marker]:hidden">
                   {m.settings.editUser}
                   <span aria-hidden className="ms-2 text-ink3 transition-transform duration-150 group-open:rotate-180">
                     ▾
@@ -201,8 +202,8 @@ export function UsersPanel({
                   </button>
                 </form>
               </details>
-              <details className="group">
-                <summary className="flex min-h-9 cursor-pointer list-none items-center text-[14.5px] font-bold text-ink2 transition-colors duration-150 hover:text-ink [&::-webkit-details-marker]:hidden">
+              <details className="group min-w-0">
+                <summary className="flex min-h-8 cursor-pointer list-none items-center text-[14.5px] font-bold text-ink2 transition-colors duration-150 hover:text-ink [&::-webkit-details-marker]:hidden">
                   {m.settings.changePin}
                   <span aria-hidden className="ms-2 text-ink3 transition-transform duration-150 group-open:rotate-180">
                     ▾
@@ -224,6 +225,7 @@ export function UsersPanel({
                   </button>
                 </form>
               </details>
+              </div>
             </li>
           );
         })}

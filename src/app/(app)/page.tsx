@@ -4,7 +4,7 @@ import { db, TENANT_ID } from "@/lib/infra/db";
 import {
   boardPrice,
   cairoDayKey,
-  drawerExpectedPiasters,
+  drawerBreakdown,
   getSettings,
   goldPosition,
   latestBoard,
@@ -49,18 +49,39 @@ function FormulaPopover({ groups }: { groups: { title: string; lines: string[] }
   );
 }
 
-/** لوح KPI: وحدة واحدة — عنوان وأيقونة في سطر، قيمة مثبتة تحت، ملحوظة حقيقية. */
-function KpiSlab({ label, icon, children }: { label: string; icon: React.ReactNode; children: React.ReactNode }) {
+/** لوح KPI: عنوان وأيقونة فوق، قيمة كبيرة، وسطر حقيقي يفسّرها وشريط بمقياسها —
+ *  اللوح مليان من أوله لآخره، مفيش نص فاضي تحت الرقم. */
+function KpiSlab({
+  label,
+  icon,
+  sub,
+  barPct,
+  barClassName = "bg-[#111]",
+  children,
+}: {
+  label: string;
+  icon: React.ReactNode;
+  sub: React.ReactNode;
+  barPct: number;
+  barClassName?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="kpi-slab relative min-w-0 rounded-[8px] bg-white p-4 shadow-none [@media(max-height:840px)]:p-3.5">
-      <h2 className="text-[15px] font-medium text-[#737373]">{label}</h2>
-      <span aria-hidden className="absolute end-5 top-1/2 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-[8px] bg-[#f7f7f5] text-[#111]">{icon}</span>
-      <p className="mt-4 pe-[68px] text-[28px] font-bold leading-none text-[#111] [@media(max-height:840px)]:mt-3 [@media(max-height:840px)]:text-[24px]">{children}</p>
+    <section className="kpi-slab flex min-w-0 flex-col rounded-[8px] bg-white p-3.5 shadow-none [@media(max-height:840px)]:p-3">
+      <div className="flex items-center gap-3">
+        <h2 className="min-w-0 flex-1 truncate text-[16px] font-semibold text-[#555a61]">{label}</h2>
+        <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-[8px] bg-[#f7f7f5] text-[#111]">{icon}</span>
+      </div>
+      <p className="mt-1.5 whitespace-nowrap text-[34px] font-bold leading-none text-[#111] [@media(max-height:960px)]:text-[29px]">{children}</p>
+      <p className="mb-3 mt-2.5 flex flex-wrap items-baseline gap-x-2 text-[14.5px] font-medium leading-snug text-[#737373] [@media(max-height:960px)]:mb-2 [@media(max-height:960px)]:mt-1.5">{sub}</p>
+      <span aria-hidden className="mt-auto block h-1.5 overflow-hidden rounded-full bg-[#eeeeea]">
+        <span className={`block h-full rounded-full ${barClassName}`} style={{ width: `${Math.max(0, Math.min(100, barPct))}%` }} />
+      </span>
     </section>
   );
 }
 
-function ModuleHead({ title, sub, end }: { title: string; sub?: string; end?: React.ReactNode }) {
+function ModuleHead({ title, sub, end }: { title: string; sub?: React.ReactNode; end?: React.ReactNode }) {
   return (
     <div className="mb-2.5 flex shrink-0 [@media(max-height:840px)]:mb-1.5 flex-wrap items-center gap-x-4 gap-y-2">
       <h2 className="text-[19px] font-bold text-[#111]">{title}</h2>
@@ -98,7 +119,8 @@ export default async function DashboardPage() {
   const forecast = forecastDailyGrams(orData.dayGrams, 0.2, shiftDayKey(cairoDayKey(), -1));
   const quotes30 = quoteStats(orData.quotes);
   const digits = (settings.digitStyle as DigitStyle) ?? "arab";
-  const drawer = await drawerExpectedPiasters();
+  const drawerInfo = await drawerBreakdown();
+  const drawer = drawerInfo.expectedPiasters;
   const prev = board ? await previousBoard(board.version) : null;
 
   const gramsOutMg = invoices.flatMap((i) => i.lines).filter((l) => l.direction === "OUT").reduce((s, l) => s + l.netMg, 0);
@@ -111,6 +133,14 @@ export default async function DashboardPage() {
     .flatMap((i) => i.lines)
     .filter((l) => l.direction === "OUT")
     .reduce((s, l) => s + l.damghaPiasters + l.vatPiasters, 0);
+
+  // سطور الـKPI الحقيقية: كل رقم كبير تحته تركيبه، مش فراغ.
+  const outLines = invoices.flatMap((i) => i.lines).filter((l) => l.direction === "OUT");
+  const inLines = invoices.flatMap((i) => i.lines).filter((l) => l.direction === "IN");
+  const makingGross = outLines.reduce((s, l) => s + l.makingPiasters, 0);
+  const discountToday = invoices.reduce((s, i) => s + i.discountPiasters, 0);
+  const netGramsMg = gramsOutMg - gramsInMg;
+  const drawerNetPiasters = drawerInfo.movementsPiasters - drawerInfo.expensesPiasters;
 
   const profit = decomposeProfit({
     makingChargedPiasters: invoices.flatMap((i) => i.lines).filter((l) => l.direction === "OUT").reduce((s, l) => s + l.makingPiasters, 0),
@@ -160,8 +190,9 @@ export default async function DashboardPage() {
         : null,
     }))
     .filter((d) => d.assessment?.isDead);
-  // Totals cover every dead piece; only the oldest few are listed.
-  const dead = deadAll.slice(0, 4);
+  // Totals cover every dead piece; only the oldest few are listed —
+  // three rows keep the action module inside its fixed shell height.
+  const dead = deadAll.slice(0, 3);
   const deadFrozenPiasters = deadAll.reduce((s, d) => s + d.assessment!.frozenPiasters, 0);
   const deadCarryingPiasters = deadAll.reduce((s, d) => s + d.assessment!.opportunityCostPiastersPerMonth, 0);
 
@@ -189,6 +220,13 @@ export default async function DashboardPage() {
   const stockPiecesMg = position.stockByKarat.reduce((s, r) => s + r.netMg, 0);
   const looseMg = position.looseByKarat.reduce((s, r) => s + r.netMg, 0);
   const totalStockMg = stockPiecesMg + looseMg;
+  // قيمة المخزون بسعر شراء النهاردة — الوزن لوحده ما بيقولش الفلوس المحبوسة فين.
+  const stockValuePiasters = (netMg: number, karat: 24 | 21 | 18 | 14) =>
+    Math.round((netMg * boardPrice(board, karat, "buy")) / 1000);
+  const looseValuePiasters = position.looseByKarat.reduce((s, r) => s + stockValuePiasters(r.netMg, r.karat), 0);
+  const totalStockValuePiasters =
+    position.stockByKarat.reduce((s, r) => s + stockValuePiasters(r.netMg, r.karat), 0) + looseValuePiasters;
+  const totalStockPieces = position.stockByKarat.reduce((s, r) => s + r.pieces, 0);
 
   // مسطرة المركز: مقياس واحد حقيقي — الحد الأدنى والأقصى علامتين عليه،
   // والمركز مؤشر بيتحرك عليه؛ لو بره الحدود المقياس بيوسع عشان المسافة تبان.
@@ -229,22 +267,85 @@ export default async function DashboardPage() {
       {/* شريط اليوم: تاريخ وفواتير حقيقية على البداية، وأكشن الكاشير على النهاية */}
 
       <div className="grid shrink-0 grid-cols-2 gap-3 xl:grid-cols-4 [@media(max-height:840px)]:gap-2.5">
-        <KpiSlab icon={<ArrowUpLeft size={24} strokeWidth={1.9} className="text-[#0a6b3f]" />}
+        <KpiSlab
+          icon={<ArrowUpLeft size={22} strokeWidth={1.9} className="text-[#0a6b3f]" />}
           label={m.dashboard.gramsOut}
+          barPct={breakEvenNeededMg > 0 ? (gramsOutMg / breakEvenNeededMg) * 100 : 0}
+          barClassName={breakEvenRemainingMg > 0 ? "bg-[#111]" : "bg-[#0a6b3f]"}
+          sub={
+            <>
+              <span>
+                <Count value={invoices.length} digits={digits} /> فاتورة · <Count value={outLines.length} digits={digits} /> سطر
+              </span>
+              {breakEvenNeededMg > 0 ? (
+                <span className="ms-auto font-bold text-[#555a61]">
+                  <Num>{formatPercentBps(breakEvenPctRaw * 100, { digits })}</Num> من التعادل
+                </span>
+              ) : null}
+            </>
+          }
         >
           <Weight mg={gramsOutMg} digits={digits} />
         </KpiSlab>
-        <KpiSlab icon={<ArrowDownLeft size={24} strokeWidth={1.9} className="text-[#9a5a12]" />}
+        <KpiSlab
+          icon={<ArrowDownLeft size={22} strokeWidth={1.9} className="text-[#9a5a12]" />}
           label={m.dashboard.gramsIn}
+          barPct={gramsOutMg > 0 ? (gramsInMg / gramsOutMg) * 100 : gramsInMg > 0 ? 100 : 0}
+          barClassName="bg-[#c9a94e]"
+          sub={
+            <>
+              <span>
+                <Count value={inLines.length} digits={digits} /> سطر كسر واستبدال
+              </span>
+              <span className="ms-auto font-bold text-[#555a61]">
+                صافي {netGramsMg >= 0 ? "خارج" : "داخل"} <Weight mg={Math.abs(netGramsMg)} digits={digits} />
+              </span>
+            </>
+          }
         >
           <Weight mg={gramsInMg} digits={digits} />
         </KpiSlab>
-        <KpiSlab icon={<Hammer size={24} strokeWidth={1.9} />}
+        <KpiSlab
+          icon={<Hammer size={22} strokeWidth={1.9} />}
           label={m.dashboard.makingNet}
+          barPct={makingGross > 0 ? (makingToday / makingGross) * 100 : 0}
+          sub={
+            <>
+              {discountToday > 0 ? (
+                <span>
+                  قبل الخصم <Money piasters={makingGross} digits={digits} unit={false} /> · خصم{" "}
+                  <Money piasters={discountToday} digits={digits} unit={false} />
+                </span>
+              ) : (
+                <span>
+                  دمغة وضريبة <Money piasters={damghaVatToday} digits={digits} unit={false} />
+                </span>
+              )}
+              {gramsOutMg > 0 ? (
+                <span className="ms-auto font-bold text-[#555a61]">
+                  <Money piasters={Math.round((makingToday / gramsOutMg) * 1000)} digits={digits} unit={false} />/ج
+                </span>
+              ) : null}
+            </>
+          }
         >
           <Money piasters={makingToday} digits={digits} />
         </KpiSlab>
-        <KpiSlab icon={<Wallet size={24} strokeWidth={1.9} />} label={m.dashboard.drawerCash}>
+        <KpiSlab
+          icon={<Wallet size={22} strokeWidth={1.9} />}
+          label={m.dashboard.drawerCash}
+          barPct={drawer > 0 ? (drawerInfo.openingPiasters / drawer) * 100 : 0}
+          sub={
+            <>
+              <span>
+                أول اليوم <Money piasters={drawerInfo.openingPiasters} digits={digits} unit={false} />
+              </span>
+              <span className={`ms-auto font-bold ${drawerNetPiasters >= 0 ? "text-[#0a6b3f]" : "text-[#b42318]"}`}>
+                حركة <Money piasters={drawerNetPiasters} digits={digits} unit={false} sign={drawerNetPiasters >= 0 ? "+" : "−"} />
+              </span>
+            </>
+          }
+        >
           <Money piasters={drawer} digits={digits} />
         </KpiSlab>
       </div>
@@ -420,18 +521,18 @@ export default async function DashboardPage() {
 
         {/* ── العمود الثاني: محتاج تصرف ثم المخزون ── */}
         <div className="flex min-h-0 min-w-0 flex-col gap-3 [@media(max-height:840px)]:gap-2.5">
-          <section className="module flex min-h-0 flex-1 flex-col !px-5 !py-3 [@media(max-height:840px)]:!px-4 [@media(max-height:840px)]:!py-2">
+          <section className="module flex min-h-0 flex-1 flex-col overflow-hidden !px-5 !py-3 [@media(max-height:840px)]:!px-4 [@media(max-height:840px)]:!py-2">
             <ModuleHead title="يحتاج تصرف" />
-            <div className="flex min-h-0 flex-1 flex-col">
+            <div className="scroll-afford flex min-h-0 flex-1 flex-col overflow-y-auto">
               {actionRows.length === 0 ? (
                 <p aria-label={m.common.allGood} className="grid flex-1 place-items-center"><span aria-hidden className="grid h-14 w-14 place-items-center rounded-full bg-[#e7f2ea] text-[26px] font-bold text-[#0a6b3f]">✓</span></p>
               ) : (
-                <ul className="space-y-2 [@media(max-height:840px)]:space-y-1.5">
+                <ul className="space-y-1.5 [@media(max-height:840px)]:space-y-1">
                   {actionRows.map((row) => (
                     <li key={row.label}>
                       <Link
                         href={row.href}
-                        className="flex items-center gap-3 rounded-[12px] bg-[#f7f7f5] px-4 py-1.5 transition-colors hover:bg-[#f0f4f0] [@media(max-height:840px)]:py-1"
+                        className="flex items-center gap-3 rounded-[12px] bg-[#f7f7f5] px-4 py-1 transition-colors hover:bg-[#f0f4f0]"
                       >
                         <span className="min-w-0 flex-1 truncate text-[16px] font-semibold text-[#111]">{row.label}</span>
                         <span className="whitespace-nowrap text-[18px] font-bold text-[#111]">{row.value}</span>
@@ -442,7 +543,7 @@ export default async function DashboardPage() {
               )}
 
               {deadAll.length > 0 ? (
-                <div className="pt-3 [@media(max-height:840px)]:pt-1.5">
+                <div className="pt-2.5 [@media(max-height:840px)]:pt-1.5">
                   <h3 className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <span className="text-[16px] font-bold text-[#111]">
                       {m.dashboard.deadStock} · <Count value={deadAll.length} digits={digits} /> {m.common.pieces}
@@ -480,49 +581,117 @@ export default async function DashboardPage() {
           <section className="module shrink-0 !px-5 !py-3.5 [@media(max-height:840px)]:!px-4 [@media(max-height:840px)]:!py-2.5">
             <ModuleHead
               title={m.dashboard.stockByKarat}
+              sub={
+                position.reservedMg > 0 || position.custodyFineMg > 0 ? (
+                  <>
+                    {position.reservedMg > 0 ? (
+                      <>
+                        {m.dashboard.reserved} <Weight mg={position.reservedMg} digits={digits} />
+                      </>
+                    ) : null}
+                    {position.reservedMg > 0 && position.custodyFineMg > 0 ? " · " : null}
+                    {position.custodyFineMg > 0 ? (
+                      <>
+                        {m.dashboard.custody} <Weight mg={position.custodyFineMg} digits={digits} /> صافي{" "}
+                        <Count value={24} digits={digits} />
+                      </>
+                    ) : null}
+                  </>
+                ) : undefined
+              }
               end={
                 <Link href="/inventory" aria-label={m.dashboard.openInventory} className="btn-ghost !min-h-9 !px-3.5 text-[16px]">
                   <span aria-hidden>←</span>
                 </Link>
               }
             />
-            {position.stockByKarat.length === 0 ? (
+            {position.stockByKarat.length === 0 && looseMg === 0 ? (
               <p className="rounded-[12px] bg-[#f7f7f5] px-4 py-3 text-[15px] text-[#737373]">{m.common.empty}</p>
             ) : (
               <>
+                {/* كل عيار: وزن وقطع ونصيب من الكل وقيمته بسعر شراء النهاردة */}
                 <ul className="space-y-1.5">
                   {position.stockByKarat.map((r) => {
                     const shareBps = totalStockMg > 0 ? Math.round((r.netMg / totalStockMg) * 10_000) : 0;
                     return (
-                      <li key={r.karat} className="flex items-center gap-3 rounded-[12px] bg-[#f7f7f5] px-4 py-2 [@media(max-height:840px)]:py-1.5">
-                        <span className="w-[52px] shrink-0 rounded-[8px] bg-white px-2.5 py-0.5 text-center text-[14.5px] font-bold text-[#111]">
-                          <Count value={r.karat} digits={digits} />
+                      <li
+                        key={r.karat}
+                        className="grid grid-cols-[128px_118px_minmax(0,1fr)_132px] items-center gap-3 rounded-[12px] bg-[#f7f7f5] px-4 py-2 max-sm:grid-cols-[104px_104px_minmax(0,1fr)] [@media(max-height:840px)]:py-1.5"
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <span className="w-fit shrink-0 rounded-[8px] bg-white px-2.5 py-0.5 text-center text-[15px] font-bold text-[#111]">
+                            <Count value={r.karat} digits={digits} />
+                          </span>
+                          <span className="whitespace-nowrap text-[13.5px] font-medium text-[#737373]">
+                            <Count value={r.pieces} digits={digits} /> {m.common.pieces}
+                          </span>
                         </span>
-                        <span className="w-[104px] shrink-0 text-end text-[18px] font-bold leading-none text-[#111]">
+                        <span className="whitespace-nowrap text-end text-[20px] font-bold leading-none text-[#111]">
                           <Weight mg={r.netMg} digits={digits} />
                         </span>
-                        <span className="h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-[#e9e9e4]" aria-hidden>
-                          <span className="block h-full rounded-full bg-[#111]" style={{ width: `${shareBps / 100}%` }} />
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <span className="h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-[#e9e9e4]" aria-hidden>
+                            <span className="block h-full rounded-full bg-[#111]" style={{ width: `${shareBps / 100}%` }} />
+                          </span>
+                          <span className="w-[58px] shrink-0 whitespace-nowrap text-[14px] font-semibold text-[#737373]">
+                            <Num>{formatPercentBps(shareBps, { digits })}</Num>
+                          </span>
+                        </span>
+                        <span className="whitespace-nowrap text-end text-[16px] font-bold leading-none text-[#555a61] max-sm:hidden">
+                          <Money piasters={stockValuePiasters(r.netMg, r.karat)} digits={digits} unit={false} />
                         </span>
                       </li>
                     );
                   })}
+                  {looseMg > 0 ? (
+                    <li className="grid grid-cols-[128px_118px_minmax(0,1fr)_132px] items-center gap-3 rounded-[12px] bg-[#f7f7f5] px-4 py-2 max-sm:grid-cols-[104px_104px_minmax(0,1fr)] [@media(max-height:840px)]:py-1.5">
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <span className="w-fit shrink-0 rounded-[8px] bg-white px-2.5 py-0.5 text-center text-[15px] font-bold text-[#111]">كسر</span>
+                        <span className="whitespace-nowrap text-[13.5px] font-medium text-[#737373]">
+                          {position.looseByKarat
+                            .slice()
+                            .sort((a, b) => b.karat - a.karat)
+                            .map((r, i) => (
+                              <span key={r.karat}>
+                                {i > 0 ? " · " : ""}
+                                <Count value={r.karat} digits={digits} />
+                              </span>
+                            ))}
+                        </span>
+                      </span>
+                      <span className="whitespace-nowrap text-end text-[20px] font-bold leading-none text-[#111]">
+                        <Weight mg={looseMg} digits={digits} />
+                      </span>
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <span className="h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-[#e9e9e4]" aria-hidden>
+                          <span
+                            className="block h-full rounded-full bg-[#c9a94e]"
+                            style={{ width: `${totalStockMg > 0 ? (looseMg / totalStockMg) * 100 : 0}%` }}
+                          />
+                        </span>
+                        <span className="w-[58px] shrink-0 whitespace-nowrap text-[14px] font-semibold text-[#737373]">
+                          <Num>{formatPercentBps(totalStockMg > 0 ? Math.round((looseMg / totalStockMg) * 10_000) : 0, { digits })}</Num>
+                        </span>
+                      </span>
+                      <span className="whitespace-nowrap text-end text-[16px] font-bold leading-none text-[#555a61] max-sm:hidden">
+                        <Money piasters={looseValuePiasters} digits={digits} unit={false} />
+                      </span>
+                    </li>
+                  ) : null}
                 </ul>
-                {looseMg > 0 ? (
-                  <div className="mt-1.5 flex items-center gap-3 rounded-[12px] bg-[#f7f7f5] px-4 py-2 [@media(max-height:840px)]:py-1.5">
-                    <span className="w-[52px] shrink-0 rounded-[8px] bg-white px-2.5 py-0.5 text-center text-[14.5px] font-bold text-[#111]">كسر</span>
-                    <span className="w-[104px] shrink-0 text-end text-[18px] font-bold leading-none text-[#111]">
-                      <Weight mg={looseMg} digits={digits} />
+                <div className="mt-2.5 grid grid-cols-[128px_118px_minmax(0,1fr)_132px] items-baseline gap-3 border-t-2 border-[#111] px-4 pt-2.5 max-sm:grid-cols-[64px_104px_minmax(0,1fr)]">
+                  <span className="flex items-baseline gap-2.5 text-[15px] font-bold text-[#111]">
+                    {m.common.total}
+                    <span className="whitespace-nowrap text-[13.5px] font-medium text-[#737373]">
+                      <Count value={totalStockPieces} digits={digits} /> {m.common.pieces}
                     </span>
-                    <span className="h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-[#e9e9e4]" aria-hidden>
-                      <span className="block h-full rounded-full bg-[#c9a94e]" style={{ width: `${totalStockMg > 0 ? (looseMg / totalStockMg) * 100 : 0}%` }} />
-                    </span>
-                  </div>
-                ) : null}
-                <div className="mt-2 flex items-center gap-3 px-4">
-                  <span className="w-[52px] shrink-0 text-center text-[14.5px] font-bold text-[#737373]">{m.common.total}</span>
-                  <span className="w-[104px] shrink-0 text-end text-[17px] font-bold leading-none text-[#111]">
+                  </span>
+                  <span className="whitespace-nowrap text-end text-[19px] font-bold leading-none text-[#111]">
                     <Weight mg={totalStockMg} digits={digits} />
+                  </span>
+                  <span className="whitespace-nowrap text-[14px] font-semibold text-[#737373]">بسعر الشراء</span>
+                  <span className="whitespace-nowrap text-end text-[17px] font-bold leading-none text-[#111] max-sm:hidden">
+                    <Money piasters={totalStockValuePiasters} digits={digits} />
                   </span>
                 </div>
               </>

@@ -46,7 +46,7 @@ function RuleRow({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function GroupTitle({ children }: { children: ReactNode }) {
-  return <h3 className="mb-1 mt-5 text-[16px] font-bold leading-snug first:mt-0">{children}</h3>;
+  return <h3 className="mb-1 mt-4 text-[16px] font-bold leading-snug first:mt-0">{children}</h3>;
 }
 
 /** كلمة جهاز واحدة بدل الـ userAgent الخام. */
@@ -116,8 +116,8 @@ export default async function SettingsPage() {
 
       <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto pb-1 xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)_minmax(0,1fr)] xl:overflow-visible">
         {/* ── سعر اليوم + نشر + مثال حي ─────────────────────────────── */}
-        <div className="flex min-h-0 min-w-0 flex-col max-xl:min-h-[640px]">
-          <section className={`${panel} flex min-h-0 flex-1 flex-col overflow-hidden`} aria-label={m.priceStrip.title}>
+        <div className="scroll-afford flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto max-xl:min-h-[640px]">
+          <section className={`${panel} shrink-0 overflow-hidden`} aria-label={m.priceStrip.title}>
             <PanelHead
               title={m.priceStrip.title}
               sub={`عيار ٢١ · للجرام (${m.common.egp})`}
@@ -132,12 +132,12 @@ export default async function SettingsPage() {
                 )
               }
             />
-            <div className="flex shrink-0 flex-wrap items-end gap-x-10 gap-y-4 px-6 py-5">
+            <div className="flex shrink-0 flex-wrap items-end gap-x-10 gap-y-4 px-6 py-4">
               <div className="min-w-0">
                 <p className="text-[16px] font-bold leading-snug text-primary-dark">
                   {m.common.sell}
                 </p>
-                <p className="mt-1 whitespace-nowrap text-[56px] font-bold leading-none">
+                <p className="mt-1 whitespace-nowrap text-[48px] font-bold leading-none">
                   <PricePerGram piasters={boardPrice(board, 21, "sell")} digits={digits} />
                 </p>
               </div>
@@ -151,7 +151,7 @@ export default async function SettingsPage() {
               </div>
             </div>
 
-            <form action={publishBoardAction} className="scroll-afford flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-[#f0f0f0] px-6 py-4">
+            <form action={publishBoardAction} className="border-t border-[#f0f0f0] px-6 py-4">
               <table className="w-full border-collapse text-[16px]">
               <colgroup><col className="w-[38px]" /><col /><col /><col className="w-[82px]" /></colgroup>
                 <thead>
@@ -168,10 +168,10 @@ export default async function SettingsPage() {
                     const spread = board ? boardPrice(board, karat, "sell") - boardPrice(board, karat, "buy") : 0;
                     return (
                       <tr key={karat} className="border-t border-[#f0f0f0]">
-                        <td className={`py-2 pe-2 ${hero ? "text-[19px] font-bold" : "font-semibold text-ink2"}`}>
+                        <td className={`py-1.5 pe-2 ${hero ? "text-[19px] font-bold" : "font-semibold text-ink2"}`}>
                           <Count value={karat} digits={digits} />
                         </td>
-                        <td className="px-1.5 py-2">
+                        <td className="px-1.5 py-1.5">
                           <input
                             name={`sell${karat}`}
                             required
@@ -181,7 +181,7 @@ export default async function SettingsPage() {
                             aria-label={`${m.settings.sellPrice} ${karat}`}
                           />
                         </td>
-                        <td className="px-1.5 py-2">
+                        <td className="px-1.5 py-1.5">
                           <input
                             name={`buy${karat}`}
                             required
@@ -191,7 +191,7 @@ export default async function SettingsPage() {
                             aria-label={`${m.settings.buyPrice} ${karat}`}
                           />
                         </td>
-                        <td className="whitespace-nowrap py-2 ps-2 text-end font-semibold text-ink2">
+                        <td className="whitespace-nowrap py-1.5 ps-2 text-end font-semibold text-ink2">
                           {board ? <Money piasters={spread} digits={digits} unit={false} /> : "—"}
                         </td>
                       </tr>
@@ -199,21 +199,57 @@ export default async function SettingsPage() {
                   })}
                 </tbody>
               </table>
-              <div aria-hidden className="min-h-4 flex-1" />
-              <button type="submit" className="btn-primary w-full shrink-0">
+              <button type="submit" className="btn-primary mt-4 w-full shrink-0">
                 {m.settings.newBoard}
               </button>
             </form>
           </section>
 
+          <section className={`${panel} shrink-0 overflow-hidden`} aria-label={m.settings.example}>
+            <PanelHead title={m.settings.example} sub="غويشة ١٠ ج · ٢١ · مصنعية ١٥٠/ج" />
+            <div className="px-6 pb-3 pt-2">
+              <div className="grid grid-cols-2 gap-x-6">
+              {[
+                { label: m.common.metalValue, value: example.metalPiasters },
+                { label: m.common.making, value: example.makingPiasters },
+                { label: "الضريبة", value: example.vatPiasters },
+                { label: m.common.damgha, value: example.damghaPiasters },
+              ].map((r) => (
+                <div key={r.label} className="border-b border-[#f0f0f0] py-1.5">
+                  <span className="block text-[15px] font-medium text-ink3">{r.label}</span>
+                  <span className="mt-0.5 block whitespace-nowrap text-[18px] font-bold">
+                    <Money piasters={r.value} digits={digits} unit={false} />
+                  </span>
+                </div>
+              ))}
+              </div>
+              <div className="flex items-baseline justify-between gap-4 py-2">
+                <span className="text-[17px] font-bold">{m.common.total}</span>
+                <span className="whitespace-nowrap text-[22px] font-bold">
+                  <Money piasters={example.totalPiasters} digits={digits} />
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <TaxPanel
+            damghaEgp={egp(currentRule?.damghaPiastersPerGram ?? settings.damghaPiastersPerGram)}
+            vatPct={formatNumber((currentRule?.vatRateBps ?? settings.vatRateBps) / 100, { digits })}
+            vatAvg21Egp={egp(currentRule?.vatAvg21PiastersPerGram ?? settings.vatAvg21PiastersPerGram)}
+            vatAvg18Egp={egp(currentRule?.vatAvg18PiastersPerGram ?? settings.vatAvg18PiastersPerGram)}
+            vatAvg14Egp={egp(currentRule?.vatAvg14PiastersPerGram ?? 8047)}
+            etaStatus={settings.etaStatus}
+            taxRegistrationNumber={settings.taxRegistrationNumber ?? ""}
+          />
         </div>
 
-        {/* ── قواعد المحل + مثال حي ─────────────────────────────────── */}
+        {/* ── قواعد المحل — عمود كامل لوحده ─────────────────────────────────── */}
         <div className="flex min-h-0 min-w-0 flex-col gap-4 max-xl:min-h-[880px]">
         <section className={`${panel} flex min-h-0 flex-1 flex-col overflow-hidden`} aria-label={m.settings.params}>
           <PanelHead title={m.settings.params} />
           <form action={updateSettingsAction} className="flex min-h-0 flex-1 flex-col">
-            <div className="scroll-afford min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-4">
+            <div className="scroll-afford min-h-0 flex-1 overflow-y-auto px-6 pb-5 pt-4">
+              <div className="flex min-h-full flex-col justify-between">
               <div className="flex items-center gap-4 border-b border-[#f0f0f0] py-1.5">
                 <span className="shrink-0 text-[16px] font-medium leading-snug text-ink2">{m.settings.shopName}</span>
                 <input name="shopName" className="field !min-h-11 min-w-0 flex-1 text-[17px] font-semibold" defaultValue={settings.shopName} />
@@ -273,6 +309,7 @@ export default async function SettingsPage() {
               <RuleRow label={m.settings.costOfCapital}>
                 <input name="costOfCapitalPct" inputMode="decimal" className={numField} defaultValue={formatNumber(settings.costOfCapitalBpsPerMonth / 100, { digits })} />
               </RuleRow>
+              </div>
             </div>
             <footer className="flex shrink-0 items-center border-t border-[#f0f0f0] px-6 py-4">
               <button type="submit" className="btn-primary ms-auto min-w-[200px] px-8">
@@ -282,42 +319,6 @@ export default async function SettingsPage() {
           </form>
         </section>
 
-          <section className={`${panel} shrink-0 overflow-hidden`} aria-label={m.settings.example}>
-            <PanelHead title={m.settings.example} sub="غويشة ١٠ ج · ٢١ · مصنعية ١٥٠/ج" />
-            <div className="px-6 pb-4 pt-3">
-              <div className="grid grid-cols-2 gap-x-6">
-              {[
-                { label: m.common.metalValue, value: example.metalPiasters },
-                { label: m.common.making, value: example.makingPiasters },
-                { label: "الضريبة", value: example.vatPiasters },
-                { label: m.common.damgha, value: example.damghaPiasters },
-              ].map((r) => (
-                <div key={r.label} className="border-b border-[#f0f0f0] py-2">
-                  <span className="block text-[15px] font-medium text-ink3">{r.label}</span>
-                  <span className="mt-0.5 block whitespace-nowrap text-[18px] font-bold">
-                    <Money piasters={r.value} digits={digits} unit={false} />
-                  </span>
-                </div>
-              ))}
-              </div>
-              <div className="flex items-baseline justify-between gap-4 py-2.5">
-                <span className="text-[17px] font-bold">{m.common.total}</span>
-                <span className="whitespace-nowrap text-[22px] font-bold">
-                  <Money piasters={example.totalPiasters} digits={digits} />
-                </span>
-              </div>
-            </div>
-          </section>
-
-          <TaxPanel
-            damghaEgp={egp(currentRule?.damghaPiastersPerGram ?? settings.damghaPiastersPerGram)}
-            vatPct={formatNumber((currentRule?.vatRateBps ?? settings.vatRateBps) / 100, { digits })}
-            vatAvg21Egp={egp(currentRule?.vatAvg21PiastersPerGram ?? settings.vatAvg21PiastersPerGram)}
-            vatAvg18Egp={egp(currentRule?.vatAvg18PiastersPerGram ?? settings.vatAvg18PiastersPerGram)}
-            vatAvg14Egp={egp(currentRule?.vatAvg14PiastersPerGram ?? 8047)}
-            etaStatus={settings.etaStatus}
-            taxRegistrationNumber={settings.taxRegistrationNumber ?? ""}
-          />
         </div>
 
         {/* ── الناس والجلسات والنسخ ─────────────────────────────────── */}

@@ -2,13 +2,15 @@ import { db, TENANT_ID } from "@/lib/infra/db";
 import { loginAction } from "@/lib/infra/actions";
 import { messages } from "@/lib/i18n";
 import { getSettings, latestBoard, boardPrice } from "@/lib/infra/queries";
-import { formatNumber, formatPricePerGram, type DigitStyle } from "@/lib/format";
-import { Num } from "@/components/num";
+import { formatDateTime, formatNumber, formatPricePerGram, type DigitStyle } from "@/lib/format";
+import { Count, Num } from "@/components/num";
+import { PinPad } from "./pin-pad";
 
 const m = messages("ar");
 export const dynamic = "force-dynamic";
 
-/* الدخول — هادي ومصمم: مين؟ الرقم السري؟ ادخل. بلا زخرفة.
+/* الدخول — لوحتين بنفس الطول لآخر الشاشة، مفيش جزيرة في نص فراغ:
+   أسعار النهاردة كاملة (كل العيارات والجنيه) جنب مين داخل ورقمه.
    (div مش main عشان قاعدة main العامة ما تفرضش حشو الصفحات الداخلية.) */
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
@@ -23,50 +25,98 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const digits = (settings.digitStyle as DigitStyle) ?? "arab";
   const cairoDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(d);
   const boardStale = board !== null && cairoDay(board.createdAt) !== cairoDay(new Date());
+  const lines = board ? [...board.lines].sort((a, b) => b.karat - a.karat) : [];
+  const coinSell = boardPrice(board, 21, "sell") * 8;
+  const coinBuy = boardPrice(board, 21, "buy") * 8;
+
   return (
     <div className="h-dvh overflow-y-auto bg-[#f5f5f5] text-[#111]">
-      <div className="mx-auto grid min-h-full w-full max-w-[1080px] items-center gap-6 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_520px] lg:gap-14">
-        <section className="px-2 max-lg:text-center">
-          <h1 className="text-[64px] font-bold leading-[1.15] max-sm:text-[42px]">
-            {m.appName}
-            <span className="text-primary">.</span>
-          </h1>
-          <p className="mt-3 max-w-[420px] text-[20px] leading-relaxed text-ink2 max-lg:mx-auto">{m.appTagline}</p>
+      <div className="mx-auto grid min-h-full w-full max-w-[1560px] gap-5 px-5 py-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_520px] lg:py-8">
+        {/* أسعار النهاردة — كل العيارات والجنيه، سطور ممتدة لآخر اللوحة */}
+        <section className="flex min-h-0 flex-col rounded-[18px] bg-white px-8 py-7 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:px-10">
+          <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
+            <h1 className="text-[56px] font-bold leading-[1.15] max-sm:text-[42px]">
+              {m.appName}
+              <span className="text-primary">.</span>
+            </h1>
+            <p className="text-[20px] font-bold text-ink2">{settings.shopName}</p>
+            <p className="text-[17px] leading-relaxed text-ink3">{m.appTagline}</p>
+            {isDemo ? <p className="ms-auto text-[15px] font-bold text-warn">{m.demoBadge}</p> : null}
+          </div>
+
           {board ? (
-            <div className="mt-10 max-w-[420px] rounded-[18px] bg-white px-6 py-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] max-lg:mx-auto">
-              <p className="text-[16px] font-bold text-ink2">
-                {m.common.karat} <Num>{formatNumber(21, { digits })}</Num> · للجرام ({m.common.egp})
-                {boardStale ? <span className="ms-2 font-bold text-warn">· {m.common.stalePrice}</span> : null}
-              </p>
-              <p className="mt-2 flex flex-wrap items-baseline gap-x-8 gap-y-1 max-lg:justify-center">
-                <span className="text-[17px] font-bold text-primary-dark">
-                  {m.common.sell}{" "}
-                  <span className="text-[34px] font-bold leading-none text-ink">
-                    <Num>{formatPricePerGram(boardPrice(board, 21, "sell"), { digits })}</Num>
-                  </span>
+            <>
+              <div className="mt-6 flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t border-[#f0f0f0] pt-5">
+                <h2 className="text-[19px] font-bold">{m.board.title}</h2>
+                <span className="text-[15px] font-semibold text-ink3">للجرام ({m.common.egp})</span>
+                <span className={`ms-auto text-[15px] font-bold ${boardStale ? "text-warn" : "text-ink2"}`}>
+                  {formatDateTime(board.createdAt, { digits })}
+                  {boardStale ? <> · {m.common.stalePrice}</> : null}
                 </span>
-                <span className="text-[17px] font-bold text-ink2">
-                  {m.common.buy}{" "}
-                  <span className="text-[26px] font-bold leading-none">
-                    <Num>{formatPricePerGram(boardPrice(board, 21, "buy"), { digits })}</Num>
-                  </span>
-                </span>
-              </p>
-            </div>
-          ) : null}
-          {isDemo ? <p className="mt-6 text-[15px] font-bold text-warn">{m.demoBadge}</p> : null}
+              </div>
+              <table className="mt-2 w-full flex-1 border-collapse">
+                <colgroup><col className="w-[150px]" /><col /><col /></colgroup>
+                <thead>
+                  <tr className="text-[15px] font-semibold text-ink3">
+                    <th className="py-2 text-start font-semibold">{m.common.karat}</th>
+                    <th className="py-2 text-end font-semibold text-primary-dark">{m.common.sell}</th>
+                    <th className="py-2 text-end font-semibold">{m.common.buy}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.map((l) => {
+                    const hero = l.karat === 21;
+                    return (
+                      <tr key={l.karat} className="border-t border-[#f0f0f0]">
+                        <td className={`py-3 ${hero ? "text-[26px] font-bold" : "text-[21px] font-bold text-ink2"}`}>
+                          <Count value={l.karat} digits={digits} />
+                        </td>
+                        <td className={`whitespace-nowrap py-3 text-end font-bold leading-none ${hero ? "text-[52px]" : "text-[38px]"}`}>
+                          <Num>{formatPricePerGram(l.sellPiastersPerGram, { digits })}</Num>
+                        </td>
+                        <td className={`whitespace-nowrap py-3 text-end font-bold leading-none text-ink2 ${hero ? "text-[40px]" : "text-[32px]"}`}>
+                          <Num>{formatPricePerGram(l.buyPiastersPerGram, { digits })}</Num>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  <tr className="border-t-2 border-[#111]">
+                    <td className="py-4 text-[21px] font-bold">
+                      {m.priceStrip.coin}
+                      <span className="ms-2 text-[15px] font-semibold text-ink3">
+                        <Num>{formatNumber(8, { digits })}</Num> {m.common.gram}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap py-4 text-end text-[38px] font-bold leading-none">
+                      <Num>{formatPricePerGram(coinSell, { digits })}</Num>
+                    </td>
+                    <td className="whitespace-nowrap py-4 text-end text-[32px] font-bold leading-none text-ink2">
+                      <Num>{formatPricePerGram(coinBuy, { digits })}</Num>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </>
+          ) : (
+            <p className="grid flex-1 place-items-center text-[24px] font-bold text-warn">{m.common.stalePrice}</p>
+          )}
         </section>
 
+        {/* مين داخل — الناس سطور ممتدة، والرقم والدخول ثابتين تحت */}
         <form
           action={loginAction}
-          className="w-full rounded-[18px] bg-white p-7 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-9"
+          className="flex min-h-0 w-full flex-col rounded-[18px] bg-white p-7 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-9"
         >
           <h2 className="text-[21px] font-bold leading-snug">{m.login.who}</h2>
-          <div className="scroll-afford mt-4 grid max-h-[320px] gap-2.5 overflow-y-auto pb-1" role="radiogroup" aria-label={m.login.who}>
+          <div
+            className="scroll-afford mt-4 grid max-h-[min(420px,44dvh)] gap-2.5 overflow-y-auto pb-1"
+            role="radiogroup"
+            aria-label={m.login.who}
+          >
             {users.map((u, i) => (
               <label
                 key={u.id}
-                className="flex min-h-[68px] cursor-pointer items-center gap-3.5 rounded-[12px] bg-[#f7f7f5] px-5 transition-colors duration-150 hover:border-[#c9c9c9] has-checked:border-[#111] has-checked:bg-[#111] has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-[rgba(10,107,63,0.4)] has-focus-visible:outline-offset-2"
+                className="flex min-h-[84px] cursor-pointer items-center gap-3.5 rounded-[12px] bg-[#f7f7f5] px-5 transition-colors duration-150 hover:border-[#c9c9c9] has-checked:border-[#111] has-checked:bg-[#111] has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-[rgba(10,107,63,0.4)] has-focus-visible:outline-offset-2"
               >
                 <input
                   type="radio"
@@ -85,22 +135,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             ))}
           </div>
 
-          <label htmlFor="pin" className="mt-8 block text-[21px] font-bold leading-snug">
-            {m.login.pin}
-          </label>
-          <input
-            id="pin"
-            name="pin"
-            type="password"
-            inputMode="numeric"
-            autoComplete="current-password"
-            required
-            aria-invalid={error ? true : undefined}
-            className={`field mt-3 !min-h-[64px] text-center text-[34px] font-bold tracking-[0.45em] [text-indent:0.45em] placeholder:text-ink3/50 ${
-              error ? "!border-warn bg-[#fdecea]" : ""
-            }`}
-            placeholder="••••"
-          />
+          <PinPad error={Boolean(error)} label={m.login.pin} />
 
           {error ? (
             <p role="alert" className="mt-4 rounded-[12px] bg-[#fdecea] px-5 py-3.5 text-[16px] font-bold text-warn">
@@ -108,9 +143,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             </p>
           ) : null}
 
-          <button type="submit" className="btn-primary mt-7 !min-h-[60px] w-full text-[20px]">
-            {m.login.enter}
-          </button>
+          <div className="mt-auto pt-7">
+            <button type="submit" className="btn-primary !min-h-[60px] w-full text-[20px]">
+              {m.login.enter}
+            </button>
+          </div>
 
           {isDemo ? (
             <p className="mt-5 text-center text-[15px] font-medium leading-relaxed text-ink3">{m.login.demoHint}</p>

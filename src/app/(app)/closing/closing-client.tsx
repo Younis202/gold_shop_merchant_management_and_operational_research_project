@@ -83,6 +83,7 @@ export function ClosingClient({
     const n = Number(normalizeDigits(counts[d] ?? "")) || 0;
     return sum + d * n * 100;
   }, 0);
+  const totalNotes = DENOMS.reduce((sum, d) => sum + (Number(normalizeDigits(counts[d] ?? "")) || 0), 0);
   const hasCount = countedPiasters > 0;
   const needsNote = reveal !== null && reveal.variancePiasters !== 0 && note.trim() === "";
   const varianceOk = reveal !== null && reveal.variancePiasters === 0;
@@ -140,99 +141,156 @@ export function ClosingClient({
       ) : (
         <form action={closeDayAction} className="flex min-h-0 flex-1 flex-col">
           <div className="scroll-afford flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-5" style={{ scrollSnapType: "none" }}>
-            {/* ١ — عدّ الدرج: فئات مضغوطة، ومفيش متوقع في الصفحة */}
-            <section aria-label={m.closing.countCash} className="flex min-h-0 flex-1 flex-col">
-              <StepHead n={1} title={m.closing.countCash} note={`(${m.common.egp})`} />
-              <div className="mt-3 grid min-h-[228px] flex-1 auto-rows-fr grid-cols-3 gap-3 max-sm:grid-cols-2">
-                {DENOMS.map((d) => {
-                  const n = Number(normalizeDigits(counts[d] ?? "")) || 0;
-                  return (
-                    <div
-                      key={d}
-                      className={`flex flex-col justify-center gap-3 rounded-[12px] px-4 py-3.5 transition-colors duration-150 ${
-                        n > 0 ? "bg-[#eef6f1]" : "bg-[#f7f7f5]"
-                      }`}
-                    >
-                      <div className="flex items-baseline justify-between gap-2">
-                        <label htmlFor={`closing-denom-${d}`} className="whitespace-nowrap text-[19px] font-bold leading-none">
+            <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)]">
+              {/* ١ — عدّ الدرج: صف لكل فئة، العدد × الفئة = المجموع الفرعي. مفيش متوقع في الصفحة */}
+              <section aria-label={m.closing.countCash} className="flex min-h-0 flex-col">
+                <StepHead n={1} title={m.closing.countCash} note={`(${m.common.egp})`} />
+                <div className="mt-3 flex min-h-0 flex-1 flex-col gap-2">
+                  {DENOMS.map((d) => {
+                    const n = Number(normalizeDigits(counts[d] ?? "")) || 0;
+                    const subtotal = d * n * 100;
+                    return (
+                      <div
+                        key={d}
+                        className={`flex min-h-[64px] flex-1 items-center gap-3 rounded-[12px] px-4 py-2 transition-colors duration-150 ${
+                          n > 0 ? "bg-[#eef6f1]" : "bg-[#f7f7f5]"
+                        }`}
+                      >
+                        <label htmlFor={`closing-denom-${d}`} className="w-[72px] shrink-0 whitespace-nowrap text-[24px] font-bold leading-none">
                           <Num>{formatNumber(d, { digits })}</Num>
                         </label>
-                        <span className="whitespace-nowrap text-[15px] font-bold text-primary-dark">
-                          {n > 0 ? <Money piasters={d * n * 100} digits={digits} unit={false} /> : null}
+                        <span aria-hidden className="text-[18px] font-bold text-ink3">×</span>
+                        <input
+                          id={`closing-denom-${d}`}
+                          name={`denom${d}`}
+                          inputMode="numeric"
+                          aria-label={`${formatNumber(d, { digits })} ${m.common.egp}`}
+                          className="h-12 w-[132px] shrink-0 rounded-[10px] border border-transparent bg-white px-2 pt-0 text-center text-[26px] font-bold outline-none transition-colors duration-150 placeholder:text-ink3/60 focus:border-primary focus:bg-white"
+                          placeholder="٠"
+                          value={counts[d] ?? ""}
+                          onChange={(e) => {
+                            setCounts((c) => ({ ...c, [d]: e.target.value }));
+                            setReveal(null);
+                          }}
+                        />
+                        <span aria-hidden className="text-[18px] font-bold text-ink3">=</span>
+                        <span className="ms-auto text-end">
+                          {n > 0 ? (
+                            <>
+                              <span className="block whitespace-nowrap text-[20px] font-bold leading-tight text-primary-dark">
+                                <Money piasters={subtotal} digits={digits} unit={false} />
+                              </span>
+                              <span className="block text-[14px] font-semibold text-ink3">
+                                <Num>{formatNumber(Math.round((subtotal / countedPiasters) * 100), { digits })}</Num>٪
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-[20px] font-bold text-ink3">—</span>
+                          )}
                         </span>
                       </div>
-                      <input
-                        id={`closing-denom-${d}`}
-                        name={`denom${d}`}
-                        inputMode="numeric"
-                        aria-label={`${formatNumber(d, { digits })} ${m.common.egp}`}
-                        className="h-12 w-full min-w-0 rounded-[10px] border border-transparent bg-white px-2 pt-0 text-center text-[26px] font-bold outline-none transition-colors duration-150 placeholder:text-ink3/60 focus:border-primary focus:bg-white"
-                        placeholder="٠"
-                        value={counts[d] ?? ""}
-                        onChange={(e) => {
-                          setCounts((c) => ({ ...c, [d]: e.target.value }));
-                          setReveal(null);
-                        }}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            <div className="mt-6 grid shrink-0 gap-x-10 gap-y-6 lg:grid-cols-2">
-              {/* ٢ — المتوقع: بيبان بعد الكشف بس */}
-              <section aria-label={m.closing.expectedCash} className="min-w-0">
-                <StepHead n={2} title={m.closing.expectedCash} />
-                {reveal === null ? null : (
-                  <div className="mt-2">
-                    <DefRow
-                      label={
-                        reveal.openingSource === "PREVIOUS_COUNTED"
-                          ? m.closing.openingCounted
-                          : m.closing.openingSettings
-                      }
-                      note={
-                        reveal.openingSource === "PREVIOUS_COUNTED" && reveal.openingDayKey
-                          ? formatDate(new Date(`${reveal.openingDayKey}T12:00:00Z`), { digits })
-                          : undefined
-                      }
-                    >
-                      <Money piasters={reveal.openingPiasters} digits={digits} />
-                    </DefRow>
-                    <DefRow label={m.closing.movements} danger={reveal.movementsPiasters < 0}>
-                      <Money piasters={reveal.movementsPiasters} digits={digits} />
-                    </DefRow>
-                    <DefRow label={m.closing.expenses} danger={reveal.expensesPiasters > 0}>
-                      <Money piasters={-reveal.expensesPiasters} digits={digits} />
-                    </DefRow>
-                    <DefRow label="المتوقع" strong>
-                      <Money piasters={reveal.expectedPiasters} digits={digits} />
-                    </DefRow>
-                  </div>
-                )}
+                    );
+                  })}
+                </div>
               </section>
 
-              {/* ٣ — الفرق والسبب */}
-              <section aria-label={m.closing.variance} className="min-w-0">
-                <StepHead n={3} title={m.closing.variance} />
-                {reveal === null ? null : (
-                  <div className="mt-3">
-                    <p
-                      role="status"
-                      className={`text-[19px] font-bold leading-snug ${varianceOk ? "text-primary-dark" : "text-warn"}`}
-                    >
-                      {varianceOk ? (
-                        "مظبوط على القرش"
-                      ) : (
-                        <>
-                          {reveal.variancePiasters < 0 ? "ناقص" : "زايد"}{" "}
-                          <Money piasters={Math.abs(reveal.variancePiasters)} digits={digits} />
-                        </>
-                      )}
-                    </p>
-                    {!varianceOk ? (
-                      <>
+              {/* المعدود وتوزيعه، وبعده المتوقع والفرق بعد الكشف */}
+              <div className="flex min-h-0 min-w-0 flex-col gap-5">
+                <div className="shrink-0 rounded-[14px] bg-[#14171b] px-5 py-4 text-white">
+                  <p className="flex items-baseline justify-between gap-3">
+                    <span className="text-[15px] font-semibold text-white/60">{m.closing.countedCash}</span>
+                    <span className="text-[14.5px] font-semibold text-white/60">
+                      <Count value={totalNotes} digits={digits} /> ورقة
+                    </span>
+                  </p>
+                  <p className="mt-1 whitespace-nowrap text-[36px] font-bold leading-tight [&_.text-ink2]:!text-white/60">
+                    <Money piasters={countedPiasters} digits={digits} />
+                  </p>
+                </div>
+
+                {reveal === null ? (
+                  <section aria-label="توزيع الفئات" className="flex min-h-0 flex-1 flex-col">
+                    <h3 className="shrink-0 text-[16px] font-bold">توزيع الفئات</h3>
+                    <ul className="mt-2 flex min-h-0 flex-1 flex-col justify-between gap-1">
+                      {DENOMS.map((d) => {
+                        const n = Number(normalizeDigits(counts[d] ?? "")) || 0;
+                        const share = countedPiasters > 0 ? (d * n * 100) / countedPiasters : 0;
+                        return (
+                          <li key={d} className="flex items-center gap-3 py-1">
+                            <span className="w-[52px] shrink-0 text-[16px] font-bold">
+                              <Num>{formatNumber(d, { digits })}</Num>
+                            </span>
+                            <span className="h-[10px] min-w-0 flex-1 overflow-hidden rounded-full bg-[#f0f0ed]">
+                              <span
+                                className="block h-full rounded-full bg-[#0a6b3f] transition-[width] duration-200"
+                                style={{ width: `${Math.round(share * 100)}%` }}
+                              />
+                            </span>
+                            <span className="w-[64px] shrink-0 text-end text-[15px] font-semibold text-ink2">
+                              {n > 0 ? <><Num>{formatNumber(Math.round(share * 100), { digits })}</Num>٪</> : "—"}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ) : null}
+
+                {/* ٢ — المتوقع: بيبان بعد الكشف بس */}
+                <section aria-label={m.closing.expectedCash} className="shrink-0">
+                  <StepHead n={2} title={m.closing.expectedCash} />
+                  {reveal === null ? (
+                    <p className="mt-1.5 text-[15px] font-medium text-ink3">بيبان بعد المقارنة</p>
+                  ) : (
+                    <div className="mt-1">
+                      <DefRow
+                        label={
+                          reveal.openingSource === "PREVIOUS_COUNTED"
+                            ? m.closing.openingCounted
+                            : m.closing.openingSettings
+                        }
+                        note={
+                          reveal.openingSource === "PREVIOUS_COUNTED" && reveal.openingDayKey
+                            ? formatDate(new Date(`${reveal.openingDayKey}T12:00:00Z`), { digits })
+                            : undefined
+                        }
+                      >
+                        <Money piasters={reveal.openingPiasters} digits={digits} />
+                      </DefRow>
+                      <DefRow label={m.closing.movements} danger={reveal.movementsPiasters < 0}>
+                        <Money piasters={reveal.movementsPiasters} digits={digits} />
+                      </DefRow>
+                      <DefRow label={m.closing.expenses} danger={reveal.expensesPiasters > 0}>
+                        <Money piasters={-reveal.expensesPiasters} digits={digits} />
+                      </DefRow>
+                      <DefRow label="المتوقع" strong>
+                        <Money piasters={reveal.expectedPiasters} digits={digits} />
+                      </DefRow>
+                    </div>
+                  )}
+                </section>
+
+                {/* ٣ — الفرق والسبب */}
+                <section aria-label={m.closing.variance} className="shrink-0">
+                  <StepHead n={3} title={m.closing.variance} />
+                  {reveal === null ? (
+                    <p className="mt-1.5 text-[15px] font-medium text-ink3">—</p>
+                  ) : (
+                    <div className="mt-2">
+                      <p
+                        role="status"
+                        className={`text-[20px] font-bold leading-snug ${varianceOk ? "text-primary-dark" : "text-warn"}`}
+                      >
+                        {varianceOk ? (
+                          "مظبوط على القرش"
+                        ) : (
+                          <>
+                            {reveal.variancePiasters < 0 ? "ناقص" : "زايد"}{" "}
+                            <Money piasters={Math.abs(reveal.variancePiasters)} digits={digits} />
+                          </>
+                        )}
+                      </p>
+                      {!varianceOk ? (
                         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={m.common.notes}>
                           {m.closing.varianceReasons.map((reason) => {
                             const active = note === reason;
@@ -251,31 +309,25 @@ export function ClosingClient({
                             );
                           })}
                         </div>
-                      </>
-                    ) : null}
-                    <input
-                      id="closing-note"
-                      name="note"
-                      aria-label={m.common.notes}
-                      className="field mt-4 !border-transparent"
-                      placeholder={varianceOk ? m.closing.expenseNote : "سبب الفرق"}
-                      value={note}
-                      onChange={(e) => setNote(e.target.value)}
-                    />
-                  </div>
-                )}
-              </section>
+                      ) : null}
+                      <input
+                        id="closing-note"
+                        name="note"
+                        aria-label={m.common.notes}
+                        className="field mt-3 !border-transparent"
+                        placeholder={varianceOk ? m.closing.expenseNote : "سبب الفرق"}
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
+                      />
+                    </div>
+                  )}
+                </section>
+              </div>
             </div>
           </div>
 
           {/* الزر الأساسي ثابت: مقارنة قبل الكشف، اعتماد بعده */}
           <footer className="flex flex-wrap items-center gap-x-5 gap-y-3 px-6 py-4">
-            <span className="text-[15px] font-semibold text-ink2">
-              {m.closing.countedCash}{" "}
-              <span className="text-[20px] font-bold text-ink">
-                <Money piasters={countedPiasters} digits={digits} />
-              </span>
-            </span>
             {reveal === null ? (
               <button
                 type="button"

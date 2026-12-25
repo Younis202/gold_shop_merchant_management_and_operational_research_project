@@ -32,7 +32,23 @@ export interface PosOpenQuote {
   gramsMg: number;
   makingPiastersPerGram: number;
 }
+export interface PosToday {
+  count: number;
+  outMg: number;
+  inMg: number;
+  netPiasters: number;
+  recent: {
+    number: number;
+    type: string;
+    customerName: string | null;
+    outMg: number;
+    inMg: number;
+    netDuePiasters: number;
+    timeLabel: string;
+  }[];
+}
 export interface PosProps {
+  today: PosToday;
   pieces: PosPiece[];
   openQuotes: PosOpenQuote[];
   customers: { id: string; name: string; phone: string | null }[];
@@ -59,7 +75,7 @@ const TENDERS: { method: TenderMethod; label: string }[] = [
   { method: "CREDIT", label: m.pos.credit },
 ];
 
-export function PosClient({ pieces, customers, boardLines, tax, boardVersion, digits, shopName, openQuotes }: PosProps) {
+export function PosClient({ today, pieces, customers, boardLines, tax, boardVersion, digits, shopName, openQuotes }: PosProps) {
   const [query, setQuery] = useState("");
   const [catFilter, setCatFilter] = useState("ALL");
   const [karatFilter, setKaratFilter] = useState(0);
@@ -324,6 +340,14 @@ export function PosClient({ pieces, customers, boardLines, tax, boardVersion, di
     }
   }
 
+  async function decideQuote(id: string, outcome: "BOUGHT" | "LEFT", reason: string | null) {
+    const res = await decideQuoteAction(id, outcome, reason);
+    if (res.ok) {
+      setOpenQuoteList((list) => list.filter((x) => x.id !== id));
+      setDecidingQuoteId(null);
+    } else setError(res.error ?? "الحسم فشل");
+  }
+
   function reset() {
     setSelectedIds([]);
     setScrap([]);
@@ -490,8 +514,104 @@ export function PosClient({ pieces, customers, boardLines, tax, boardVersion, di
           </div>
           <div className="pos-scroll flex flex-col [mask-image:none] [-webkit-mask-image:none]">
             {selected.length === 0 && scrap.length === 0 ? (
-              <div className="pos-empty-state w-full">
-                <p aria-label={m.pos.emptyTicket} className="pos-empty-title !text-ink3"><span aria-hidden>—</span></p>
+              /* فاتورة فاضية = حركة النهاردة: ملخص، آخر فواتير، عروض لسه مفتوحة، اختصارات الكاونتر */
+              <div aria-label={m.pos.emptyTicket} className="flex min-h-0 w-full flex-1 flex-col gap-3 px-5 py-3.5">
+                <div className="grid shrink-0 grid-cols-3 gap-2.5">
+                  {[
+                    { label: "فواتير النهاردة", value: <Count value={today.count} digits={digits} /> },
+                    { label: m.common.out, value: <Weight mg={today.outMg} digits={digits} /> },
+                    { label: m.common.in, value: <Weight mg={today.inMg} digits={digits} /> },
+                  ].map((t) => (
+                    <div key={t.label} className="rounded-[14px] bg-[#f7f7f5] px-4 py-2.5">
+                      <p className="text-[14px] font-semibold text-ink3">{t.label}</p>
+                      <p className="mt-0.5 whitespace-nowrap text-[23px] font-bold leading-tight">{t.value}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex shrink-0 items-baseline justify-between gap-4 rounded-[14px] bg-[#14171b] px-4 py-2.5 text-white">
+                  <span className="text-[15px] font-semibold text-white/60">صافي النهاردة</span>
+                  <span className="whitespace-nowrap text-[24px] font-bold leading-none [&_.text-ink2]:!text-white/60">
+                    <Money piasters={today.netPiasters} digits={digits} />
+                  </span>
+                </div>
+
+                <section aria-label="آخر فواتير" className="flex min-h-0 flex-1 flex-col">
+                  <h3 className="shrink-0 text-[16px] font-bold">آخر فواتير</h3>
+                  {today.recent.length === 0 ? (
+                    <p className="py-4 text-[15px] font-medium text-ink2">لسه مفيش فواتير النهاردة</p>
+                  ) : (
+                    <ul className="mt-1 flex min-h-0 flex-1 flex-col justify-between">
+                      {today.recent.slice(0, 4).map((inv) => (
+                        <li key={inv.number} className="flex items-baseline gap-3 py-1.5">
+                          <span className="min-w-0 flex-1">
+                            <span className="font-bold"><Num>{formatNumber(inv.number, { digits })}</Num></span>
+                            <span className="ms-2 text-[14.5px] font-semibold text-ink2">
+                              {inv.type === "SALE" ? m.pos.sale : inv.type === "EXCHANGE" ? m.pos.exchange : inv.type === "SCRAP_BUY" ? m.pos.scrapBuy : inv.type}
+                              {" · "}{inv.customerName ?? m.common.walkIn}
+                            </span>
+                            <span className="block text-[14px] font-medium text-ink3">
+                              <Num>{inv.timeLabel}</Num>
+                              {inv.outMg > 0 ? <> · {m.common.out} <Weight mg={inv.outMg} digits={digits} /></> : null}
+                              {inv.inMg > 0 ? <> · {m.common.in} <Weight mg={inv.inMg} digits={digits} /></> : null}
+                            </span>
+                          </span>
+                          <span className={`whitespace-nowrap text-[17px] font-bold ${inv.netDuePiasters < 0 ? "text-primary-dark" : ""}`}>
+                            <Money piasters={inv.netDuePiasters} digits={digits} unit={false} fixed />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+
+                {openQuoteList.length > 0 ? (
+                  <section aria-label="عروض مفتوحة" className="shrink-0 rounded-[14px] bg-[#f7f7f5] p-3.5">
+                    <h3 className="text-[16px] font-bold">
+                      عروض مفتوحة <span className="text-ink3"><Count value={openQuoteList.length} digits={digits} /></span>
+                    </h3>
+                    <ul className="mt-2 grid gap-2">
+                      {openQuoteList.slice(0, 3).map((q) => (
+                        <li key={q.id} className="flex flex-wrap items-center gap-2 rounded-[12px] bg-white px-3.5 py-2.5">
+                          <span className="text-[15px] font-bold">
+                            عيار <Count value={q.karat} digits={digits} />
+                            {q.gramsMg > 0 ? <> · <Weight mg={q.gramsMg} digits={digits} /></> : null}
+                            {q.makingPiastersPerGram > 0 ? <> · مصنعية <Money piasters={q.makingPiastersPerGram} digits={digits} unit={false} />/ج</> : null}
+                          </span>
+                          {decidingQuoteId === q.id ? (
+                            <span className="ms-auto flex flex-wrap items-center gap-1.5">
+                              {["السعر", "المصنعية", "بيفكر", "مش لاقي طلبه"].map((r) => (
+                                <button key={r} type="button" onClick={() => void decideQuote(q.id, "LEFT", r)}
+                                  className="min-h-9 rounded-[10px] bg-[#f3f3f1] px-3 text-[14.5px] font-bold text-ink2 transition-colors duration-150 hover:bg-[#fdecea] hover:text-warn">
+                                  {r}
+                                </button>
+                              ))}
+                            </span>
+                          ) : (
+                            <span className="ms-auto flex items-center gap-1.5">
+                              <button type="button" onClick={() => void decideQuote(q.id, "BOUGHT", null)}
+                                className="min-h-9 rounded-[10px] bg-[#0a6b3f] px-4 text-[14.5px] font-bold text-white transition-opacity duration-150 hover:opacity-90">
+                                اشترى
+                              </button>
+                              <button type="button" onClick={() => setDecidingQuoteId(q.id)}
+                                className="min-h-9 rounded-[10px] bg-[#f3f3f1] px-4 text-[14.5px] font-bold text-ink2 transition-colors duration-150 hover:bg-[#fdecea] hover:text-warn">
+                                مشي
+                              </button>
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ) : null}
+
+                <p className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 text-[14.5px] font-semibold text-ink2">
+                  {[["F2", "بحث / كود"], ["Enter", "ضيف بالكود"], ["F9", "اعتماد الفاتورة"]].map(([k, label]) => (
+                    <span key={k} className="flex items-center gap-2">
+                      <kbd className="rounded-[7px] bg-[#14171b] px-2 py-0.5 font-sans text-[13px] font-bold text-white" dir="ltr">{k}</kbd>
+                      {label}
+                    </span>
+                  ))}
+                </p>
               </div>
             ) : null}
             {selected.length > 0 ? (
@@ -637,13 +757,7 @@ export function PosClient({ pieces, customers, boardLines, tax, boardVersion, di
                               key={r}
                               type="button"
                               className="min-h-9 rounded-[10px] bg-[#f3f3f1] px-3 text-[14.5px] font-bold text-ink2 transition-colors duration-150 hover:bg-[#fdecea] hover:text-warn"
-                              onClick={async () => {
-                                const res = await decideQuoteAction(q.id, "LEFT", r);
-                                if (res.ok) {
-                                  setOpenQuoteList((list) => list.filter((x) => x.id !== q.id));
-                                  setDecidingQuoteId(null);
-                                } else setError(res.error ?? "الحسم فشل");
-                              }}
+                              onClick={() => void decideQuote(q.id, "LEFT", r)}
                             >
                               {r}
                             </button>
@@ -654,11 +768,7 @@ export function PosClient({ pieces, customers, boardLines, tax, boardVersion, di
                           <button
                             type="button"
                             className="min-h-9 rounded-[10px] bg-[#0a6b3f] px-4 text-[14.5px] font-bold text-white transition-opacity duration-150 hover:opacity-90"
-                            onClick={async () => {
-                              const res = await decideQuoteAction(q.id, "BOUGHT", null);
-                              if (res.ok) setOpenQuoteList((list) => list.filter((x) => x.id !== q.id));
-                              else setError(res.error ?? "الحسم فشل");
-                            }}
+                            onClick={() => void decideQuote(q.id, "BOUGHT", null)}
                           >
                             اشترى
                           </button>

@@ -52,7 +52,7 @@ export function TaxPanel(props: TaxPanelProps) {
   return (
     <section className={`${panel} shrink-0 overflow-hidden`} aria-label="إصدار دمغة وضريبة جديد">
       <details className="group">
-        <summary className="flex min-h-[52px] cursor-pointer list-none items-center px-6 text-[16px] font-bold [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-[46px] cursor-pointer list-none items-center px-6 text-[16px] font-bold [&::-webkit-details-marker]:hidden">
           إصدار دمغة وضريبة جديد
           <span aria-hidden className="ms-auto text-ink3 transition-transform duration-150 group-open:rotate-180">▾</span>
         </summary>
@@ -74,7 +74,7 @@ export function TaxPanel(props: TaxPanelProps) {
         </form>
       </details>
       <details className="group border-t border-[#f0f0f0]">
-        <summary className="flex min-h-[52px] cursor-pointer list-none items-center px-6 text-[16px] font-bold [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-[46px] cursor-pointer list-none items-center px-6 text-[16px] font-bold [&::-webkit-details-marker]:hidden">
           الفاتورة الإلكترونية ETA
           <span className="ms-3 text-[14px] font-bold text-warn">
             {props.etaStatus === "UNCONFIRMED" ? "غير مؤكدة" : props.etaStatus === "REGISTERED" ? "مسجل" : "غير ملزم"}

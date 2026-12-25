@@ -18,11 +18,12 @@ export const dynamic = "force-dynamic";
    القطعة المختارة على جنب (والراكدة/الجرد/الإضافة تبويبات في نفس اللوحة)
    بدل ثلاث كروت متراكمة وصفوف مكدّسة بثلاثة أسطر. */
 
-function BandCell({ label, children }: { label: ReactNode; children: ReactNode }) {
+function BandCell({ label, sub, children }: { label: ReactNode; sub?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col justify-center gap-1 px-6 py-3.5">
+    <div className="flex min-w-0 flex-col justify-center gap-1 px-6 py-3">
       <span className="text-[14px] font-medium leading-none text-ink3">{label}</span>
-      <span className="whitespace-nowrap text-[28px] font-bold leading-tight [@media(max-height:840px)]:text-[24px]">{children}</span>
+      <span className="whitespace-nowrap text-[27px] font-bold leading-tight [@media(max-height:840px)]:text-[24px]">{children}</span>
+      {sub ? <span className="truncate whitespace-nowrap text-[13.5px] font-medium leading-none text-ink2">{sub}</span> : null}
     </div>
   );
 }
@@ -86,6 +87,22 @@ export default async function InventoryPage({
   const metalBuy = (netMg: number, karat: number) =>
     isKarat(karat) ? Math.round((netMg * boardPrice(board, karat, "buy")) / 1000) : 0;
   const totalValue = inStock.reduce((s, p) => s + metalBuy(p.netMg, p.karat), 0) + position.looseByKarat.reduce((s, r) => s + metalBuy(r.netMg, r.karat), 0);
+  /* سطر تاني حقيقي تحت كل رقم في الشريط بدل فراغ على اليمين */
+  const fineTotalMg =
+    position.stockByKarat.reduce((s, r) => s + r.fineMg, 0) + position.looseByKarat.reduce((s, r) => s + r.fineMg, 0);
+  const makingInStock = inStock.reduce((s, p) => s + Math.round((p.netMg * p.makingPiastersPerGram) / 1000), 0);
+  const sellTotal =
+    inStock.reduce(
+      (s, p) =>
+        s +
+        (isKarat(p.karat) ? Math.round((p.netMg * boardPrice(board, p.karat, "sell")) / 1000) : 0) +
+        Math.round((p.netMg * p.makingPiastersPerGram) / 1000),
+      0,
+    ) +
+    position.looseByKarat.reduce(
+      (s, r) => s + (isKarat(r.karat) ? Math.round((r.netMg * boardPrice(board, r.karat, "sell")) / 1000) : 0),
+      0,
+    );
 
   const assess = (p: (typeof pieces)[number]) =>
     p.status === "IN_STOCK" && isKarat(p.karat)
@@ -158,47 +175,73 @@ export default async function InventoryPage({
       <section className="grid shrink-0 grid-cols-2 overflow-hidden rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] xl:grid-cols-[1.05fr_0.75fr_1.25fr_1.85fr] [&>*+*]:border-s [&>*+*]:border-line">
         <BandCell
           label={m.dashboard.stockTotal}
+          sub={
+            <>
+              صافي <Count value={24} digits={digits} /> · <Weight mg={fineTotalMg} digits={digits} />
+              {looseMg !== 0 ? (
+                <> · كسر <Weight mg={looseMg} digits={digits} /></>
+              ) : null}
+            </>
+          }
         >
           <Weight mg={totalMg} digits={digits} />
         </BandCell>
         <BandCell
           label={m.pos.availablePieces}
+          sub={
+            <>
+              متاحة <Count value={available.length} digits={digits} />
+              {reserved.length > 0 ? (
+                <> · محجوزة <Count value={reserved.length} digits={digits} /></>
+              ) : null}
+            </>
+          }
         >
           <Count value={inStock.length} digits={digits} />
         </BandCell>
-        <BandCell label={m.inventory.metalValueBuy}>
+        <BandCell
+          label={m.inventory.metalValueBuy}
+          sub={
+            <>
+              مصنعية فيها <Money piasters={makingInStock} digits={digits} /> · تتباع بـ{" "}
+              <Money piasters={sellTotal} digits={digits} />
+            </>
+          }
+        >
           <Money piasters={totalValue} digits={digits} />
         </BandCell>
-        <div className="col-span-2 flex min-w-0 flex-col justify-center gap-1.5 px-6 py-3 xl:col-span-1">
-          {position.stockByKarat.map((row) => (
-            <div key={row.karat} className="flex items-center gap-3 text-[14.5px] leading-none">
-              <span className="w-[44px] shrink-0 font-semibold">
-                <Count value={row.karat} digits={digits} />
-              </span>
-              <span aria-hidden className="h-[7px] min-w-8 flex-1 overflow-hidden rounded-full bg-[#ececea]">
-                <span
-                  className="block h-full rounded-full bg-primary"
-                  style={{ width: `${totalMg > 0 ? Math.max(2, Math.min(100, (row.netMg / totalMg) * 100)) : 0}%` }}
-                />
-              </span>
-              <span className="w-[96px] shrink-0 whitespace-nowrap text-end font-bold">
-                <Weight mg={row.netMg} digits={digits} />
-              </span>
-              <span className="w-[64px] shrink-0 whitespace-nowrap text-end font-semibold text-ink2">
-                <Count value={row.pieces} digits={digits} />
-              </span>
-            </div>
-          ))}
-          {looseMg !== 0 ? (
-            <div className="flex items-center gap-3 text-[14.5px] leading-none">
-              <span className="w-[44px] shrink-0 font-semibold">{m.inventory.looseMetal}</span>
-              <span aria-hidden className="h-[7px] min-w-8 flex-1 overflow-hidden rounded-full bg-[#ececea]">
-                <span className="block h-full rounded-full bg-[#c9a94e]" style={{ width: `${totalMg > 0 ? Math.max(2, Math.min(100, (Math.abs(looseMg) / totalMg) * 100)) : 0}%` }} />
-              </span>
-              <span className="w-[96px] shrink-0 whitespace-nowrap text-end font-bold"><Weight mg={looseMg} digits={digits} /></span>
-              <span className="w-[64px] shrink-0" />
-            </div>
-          ) : null}
+        <div className="col-span-2 flex min-w-0 flex-col justify-center px-6 py-3 xl:col-span-1">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">
+            {position.stockByKarat.map((row) => (
+              <div key={row.karat} className="flex items-center gap-2.5 text-[14.5px] leading-none">
+                <span className="w-[30px] shrink-0 font-semibold">
+                  <Count value={row.karat} digits={digits} />
+                </span>
+                <span aria-hidden className="h-[7px] min-w-6 flex-1 overflow-hidden rounded-full bg-[#ececea]">
+                  <span
+                    className="block h-full rounded-full bg-primary"
+                    style={{ width: `${totalMg > 0 ? Math.max(2, Math.min(100, (row.netMg / totalMg) * 100)) : 0}%` }}
+                  />
+                </span>
+                <span className="shrink-0 whitespace-nowrap text-end font-bold">
+                  <Weight mg={row.netMg} digits={digits} />
+                </span>
+                <span className="w-[34px] shrink-0 whitespace-nowrap text-end font-semibold text-ink2">
+                  <Count value={row.pieces} digits={digits} />
+                </span>
+              </div>
+            ))}
+            {looseMg !== 0 ? (
+              <div className="flex items-center gap-2.5 text-[14.5px] leading-none">
+                <span className="w-[30px] shrink-0 font-semibold">{m.inventory.looseMetal}</span>
+                <span aria-hidden className="h-[7px] min-w-6 flex-1 overflow-hidden rounded-full bg-[#ececea]">
+                  <span className="block h-full rounded-full bg-[#c9a94e]" style={{ width: `${totalMg > 0 ? Math.max(2, Math.min(100, (Math.abs(looseMg) / totalMg) * 100)) : 0}%` }} />
+                </span>
+                <span className="shrink-0 whitespace-nowrap text-end font-bold"><Weight mg={looseMg} digits={digits} /></span>
+                <span className="w-[34px] shrink-0" />
+              </div>
+            ) : null}
+          </div>
           {position.stockByKarat.length === 0 && looseMg === 0 ? <p className="text-[15px] text-ink3">{m.common.empty}</p> : null}
         </div>
       </section>
