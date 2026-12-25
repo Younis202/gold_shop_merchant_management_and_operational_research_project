@@ -39,7 +39,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               {m.appName}
               <span className="text-primary">.</span>
             </h1>
-            <p className="text-[20px] font-bold text-ink2">{settings.shopName}</p>
+            {settings.shopName !== m.appName ? <p className="text-[20px] font-bold text-ink2">{settings.shopName}</p> : null}
             <p className="text-[17px] leading-relaxed text-ink3">{m.appTagline}</p>
             {isDemo ? <p className="ms-auto text-[15px] font-bold text-warn">{m.demoBadge}</p> : null}
           </div>

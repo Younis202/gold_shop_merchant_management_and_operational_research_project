@@ -103,7 +103,7 @@ export type BackupValidation =
 export function validateBackup(value: unknown, expectedTenantId?: string): BackupValidation {
   if (typeof value !== "object" || value === null) return { ok: false, error: "الملف مش نسخة احتياطية صالحة" };
   const b = value as Partial<BackupFile>;
-  if (b.format !== BACKUP_FORMAT) return { ok: false, error: "الملف ده مش نسخة «الميزان» الاحتياطية" };
+  if (b.format !== BACKUP_FORMAT) return { ok: false, error: "الملف ده مش نسخة احتياطية من السيستم" };
   if (![1, 2, 3, BACKUP_VERSION].includes(b.version as number))
     return { ok: false, error: `إصدار النسخة (${String(b.version)}) مش مدعوم في النظام ده` };
   if (typeof b.tenantId !== "string" || !b.tenantId) return { ok: false, error: "النسخة من غير هوية محل" };

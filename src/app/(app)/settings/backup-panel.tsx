@@ -151,7 +151,7 @@ export function BackupPanel({ schedule }: { schedule: BackupScheduleProps }) {
       >
         <label className="block text-[15px] font-bold text-ink2">
           مسار النسخ — قرص تاني أو فلاشة
-          <input name="backupDir" defaultValue={schedule.dir} placeholder="D:\\almizan-backup" className="field !min-h-11 mt-1.5 w-full text-[15px]" dir="ltr" />
+          <input name="backupDir" defaultValue={schedule.dir} placeholder="D:\\alharamain-backup" className="field !min-h-11 mt-1.5 w-full text-[15px]" dir="ltr" />
         </label>
         <div className="grid grid-cols-2 gap-2.5">
           <label className="block text-[15px] font-bold text-ink2">

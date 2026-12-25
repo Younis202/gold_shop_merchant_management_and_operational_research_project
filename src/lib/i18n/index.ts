@@ -4,7 +4,7 @@ import { ar, DEFAULT_LOCALE, type Locale, type Messages } from "./ar";
 // back to Arabic so a half-translated locale can never break the till.
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : string };
 const en: DeepPartial<Messages> = {
-  appName: "Al-Mizan",
+  appName: "Al-Haramain",
   nav: { dashboard: "Owner board", pos: "Till", inventory: "Stock & count" },
 };
 

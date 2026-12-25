@@ -2,8 +2,8 @@
 // Arabic is the primary, complete catalogue; other locales are scaffolds that
 // fall back to Arabic. No hardcoded UI strings in components.
 export const ar = {
-  appName: "الميزان",
-  appTagline: "جرامات الأول، والفلوس ترجمتها",
+  appName: "الحرمين",
+  appTagline: "مجوهرات ودهب",
   demoBadge: "بيانات تجريبية",
   nav: {
     dashboard: "المحل",
@@ -82,7 +82,7 @@ export const ar = {
     day: "يوم",
   },
   login: {
-    title: "الميزان",
+    title: "الحرمين",
     subtitle: "الرقم السري",
     pin: "الرقم السري",
     enter: "ادخل",
@@ -560,7 +560,7 @@ export const ar = {
     shiftOpen: "الوردية شغالة — التقفيل لسه",
     shiftClosed: "اتقفل النهاردة",
     shiftClosedBy: "قفّله",
-    scale: "الميزان",
+    scale: "ميزان الوزن",
     printer: "الطابعة",
     notConnected: "مش متوصلة",
     hardwareNote: "الأجهزة بتتوصل من الإعدادات لما تجهز — دلوقتي الوزن والطباعة يدوي",
