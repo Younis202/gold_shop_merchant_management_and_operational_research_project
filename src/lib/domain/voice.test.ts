@@ -64,3 +64,19 @@ describe("كسور مصرية ونوايا إضافية", () => {
     expect(parseVoiceCommand("تقدر تعمل ايه؟").intent.type).toBe("HELP");
   });
 });
+
+describe("سيناريوهات شغل حقيقية", () => {
+  it("استبدال بالفرق", () => {
+    expect(parseVoiceCommand("استبدال قديم اتناشر جرام ونص عيار واحد وعشرين والجديدة خمستاشر جرام مصنعية مية وخمسين").intent)
+      .toMatchObject({ type: "EXCHANGE_PREP", oldGramsMg: 12_000, newGramsMg: 15_000, makingPiastersPerGram: 15_000 });
+  });
+  it("سؤال سعر وورشة وتقفيل ومركز وآجل", () => {
+    expect(parseVoiceCommand("سجل سؤال سعر شبكة عشرين جرام مصنعية ميتين مشي عشان المصنعية").intent)
+      .toMatchObject({ type: "QUOTE_LOG", gramsMg: 20_000, reason: "المصنعية" });
+    expect(parseVoiceCommand("ورشة الحاج سيد رجعت تمنتاشر جرام").intent).toMatchObject({ type: "WORKSHOP_RETURN", gramsMg: 18_000 });
+    expect(parseVoiceCommand("قفلنا؟").intent.type).toBe("CLOSING_STATUS");
+    expect(parseVoiceCommand("إحنا واقفين فين؟").intent.type).toBe("STOCK_GRAMS");
+    expect(parseVoiceCommand("مين عليه آجل قديم؟").intent.type).toBe("OLD_CREDIT");
+    expect(parseVoiceCommand("كسبنا مصنعية كام النهاردة؟").intent.type).toBe("PROFIT_TODAY");
+  });
+});

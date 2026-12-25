@@ -1949,10 +1949,34 @@ export async function voiceAnswerAction(transcript: string, customerPresent = fa
       formula: "راكد = قعدت أكتر من حد الأيام اللي المعلم محدده في الإعدادات من غير حركة",
     };
   }
+  if (intent.type === "EXCHANGE_PREP") {
+    const tax=(await taxConfigAt()).tax;
+    const oldVal=Math.round(intent.oldGramsMg*boardPrice(board,intent.oldKarat,"buy")/1000);
+    const line=priceSaleLine({karat:intent.newKarat,grossMg:intent.newGramsMg,sellPricePiastersPerGram:boardPrice(board,intent.newKarat,"sell"),makingPiastersPerGram:intent.makingPiastersPerGram},tax);
+    const diff=line.totalPiasters-oldVal;
+    return {...base,answer:`القديم يعمل ${formatMoneyPiasters(oldVal,{digits})} جنيه، والجديدة ${formatMoneyPiasters(line.totalPiasters,{digits})} جنيه، والفرق ${formatMoneyPiasters(Math.abs(diff),{digits})} جنيه ${diff>=0?"عليها":"ليها"}. الفاتورة جاهزة للتأكيد على الكاشير.`,formula:`جديد: معدن ${formatMoneyPiasters(line.metalPiasters,{digits})} + مصنعية ${formatMoneyPiasters(line.makingPiasters,{digits})} + ضريبة ودمغة ${formatMoneyPiasters(line.vatPiasters+line.damghaPiasters,{digits})} − قيمة القديم بسعر الشراء`,navigateTo:"/pos"};
+  }
+  if (intent.type === "QUOTE_LOG") {
+    await db.quoteLog.create({data:{tenantId:TENANT_ID,actorId:user.id,boardId:board?.id,karat:intent.karat,gramsMg:intent.gramsMg,quotedMakingPiastersPerGram:intent.makingPiastersPerGram,status:"LEFT",reason:intent.reason,decidedAt:new Date(),decidedById:user.id}});
+    return {...base,answer:`اتسجل سؤال السعر: ${formatWeightMg(intent.gramsMg,{digits})} جرام عيار ${formatNumber(intent.karat,{digits})} بمصنعية ${formatMoneyPiasters(intent.makingPiastersPerGram,{digits})} جنيه، ومشي عشان ${intent.reason}. آخر الشهر هتعرف كام واحد مشي وليه.`};
+  }
+  if (intent.type === "WORKSHOP_RETURN") {
+    return {...base,answer:`رجوع ${formatWeightMg(intent.gramsMg,{digits})} جرام جاهز على شاشة الورش — اختار الورشة وهيبان الفاقد وعدى المسموح ولا لأ قبل ما تأكد.`,navigateTo:"/workshops"};
+  }
+  if (intent.type === "CLOSING_STATUS") {
+    if(user.role==="SALES") return {...base,answer:"التقفيل على شاشة التقفيل — العد الأعمى هناك",navigateTo:"/closing"};
+    const {drawerExpectedPiasters}=await import("./queries"); const expected=await drawerExpectedPiasters();
+    return {...base,answer:customerPresent?"التقفيل جاهز على الشاشة":`الدرج المفروض ${formatMoneyPiasters(expected,{digits})} جنيه. عد من غير ما تشوف الرقم وبعدين قارن على شاشة التقفيل.`,navigateTo:"/closing"};
+  }
+  if (intent.type === "OLD_CREDIT") {
+    const inv=await db.invoice.findMany({where:{tenantId:TENANT_ID},include:{customer:true,payments:true},orderBy:{createdAt:"asc"}});
+    const open=inv.map(i=>({i,due:i.netDuePiasters-i.payments.reduce((a,p)=>a+p.amountPiasters,0)})).filter(x=>x.due>0&&x.i.customer);
+    return {...base,answer:open.length?`أقدم آجل: ${open.slice(0,3).map(x=>`${x.i.customer!.name} عليه ${formatMoneyPiasters(x.due,{digits})} جنيه من فاتورة ${formatNumber(x.i.number,{digits})}`).join("، ")}`:"مفيش آجل مفتوح دلوقتي",navigateTo:"/customers"};
+  }
   if (intent.type === "HELP") {
     return {
       ...base,
-      answer: "أقدر أجاوبك عن سعر الجرام، أحسب لك قطعة بمصنعيتها، أقولك عندنا كام جرام، مكسب النهاردة، كاش الدرج، التصليحات الجاهزة، والراكد، وأفتح لك أي شاشة. البيع والتقفيل بإيدك على الشاشة.",
+      answer: "أجهز لك استبدال بالفرق، أسجل سؤال سعر وسبب المشي، أجهز رجوع الورشة ويبان الفاقد، أقولك مركزك والآجل القديم والراكد ومصنعية النهاردة والتقفيل. أي فلوس تأكيدها على الشاشة برقم سري.",
     };
   }
   if (intent.type === "PROFIT_TODAY") {

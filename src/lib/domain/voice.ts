@@ -13,6 +13,11 @@ export type VoiceIntent =
   | { type: "DRAWER" }
   | { type: "CUSTODY_READY" }
   | { type: "DEAD_STOCK" }
+  | { type: "EXCHANGE_PREP"; oldKarat: Karat; oldGramsMg: number; newKarat: Karat; newGramsMg: number; makingPiastersPerGram: number }
+  | { type: "QUOTE_LOG"; karat: Karat; gramsMg: number; makingPiastersPerGram: number; reason: string }
+  | { type: "WORKSHOP_RETURN"; gramsMg: number }
+  | { type: "CLOSING_STATUS" }
+  | { type: "OLD_CREDIT" }
   | { type: "HELP" }
   | { type: "UNKNOWN" };
 
@@ -130,6 +135,20 @@ export function parseVoiceCommand(transcript: string): VoiceParse {
     [/الورش|الموردين/, "workshops", "الورش والموردين"],
     [/شاشه الاسعار|الاسعار/, "board", "شاشة الأسعار"],
   ];
+  if (/استبدال|تبديل/.test(t)) {
+    const grams=[...t.matchAll(/([0-9]+(?:\.[0-9]+)?|[\u0600-\u06FF]+(?:\s+و[\u0600-\u06FF]+)?)\s*(?:جرام|غرام)/g)].map(m=>parseArabicNumber(m[1])).filter((n):n is number=>n!=null);
+    if(grams.length>=2){const karat=extractKarat(t);return{...base,intent:{type:"EXCHANGE_PREP",oldKarat:karat,oldGramsMg:Math.round(grams[0]*1000),newKarat:karat,newGramsMg:Math.round(grams[1]*1000),makingPiastersPerGram:extractMaking(t)},confidence:"عالية",explanation:"فهمت استبدال: هجهز الفاتورة والفرق، والتأكيد على الشاشة"};}
+  }
+  if (/سجل سؤال سعر|سؤال سعر/.test(t)&&extractGramsMg(t)!=null){
+    const reason=/مصنعيه/.test(t)&&/مشي/.test(t)?"المصنعية":/سعر/.test(t)&&/مشي/.test(t)?"السعر":"بيفكر";
+    return{...base,intent:{type:"QUOTE_LOG",karat:extractKarat(t),gramsMg:extractGramsMg(t)!,makingPiastersPerGram:extractMaking(t),reason},confidence:"عالية",explanation:"فهمت تسجيل سؤال سعر وسبب المشي"};
+  }
+  if (/ورشه|الورشه/.test(t)&&/رجعت|رجع/.test(t)&&extractGramsMg(t)!=null)
+    return{...base,intent:{type:"WORKSHOP_RETURN",gramsMg:extractGramsMg(t)!},confidence:"عالية",explanation:"فهمت رجوع شغل من ورشة: هجهزه ويبان الفاقد قبل التأكيد"};
+  if (/قفلنا|التقفيل|نقفل/.test(t)&&!/افتح|روح|وديني/.test(t))
+    return{...base,intent:{type:"CLOSING_STATUS"},confidence:"عالية",explanation:"فهمت إنك بتسأل عن تقفيل اليوم والدرج"};
+  if (/اجل قديم|عليه اجل|مين عليه/.test(t))
+    return{...base,intent:{type:"OLD_CREDIT"},confidence:"عالية",explanation:"فهمت إنك بتسأل عن الآجل القديم"};
   if (/افتح|روح|وديني|هات/.test(t)) {
     for (const [re, target, label] of navTargets)
       if (re.test(t))
@@ -139,7 +158,7 @@ export function parseVoiceCommand(transcript: string): VoiceParse {
   if (/كسبنا|المكسب|ربحنا|مصنعيه النهاردة|مصنعيه النهارد/.test(t) && /كام|النهارد/.test(t))
     return { ...base, intent: { type: "PROFIT_TODAY" }, confidence: "عالية", explanation: "فهمت إنك بتسأل عن مكسب النهاردة متقسم" };
 
-  if (/عندنا كام جرام|كام جرام عندنا|المخزون كام|عندنا دهب قد ايه|مركزنا/.test(t))
+  if (/عندنا كام جرام|كام جرام عندنا|المخزون كام|عندنا دهب قد ايه|مركزنا|واقفين فين/.test(t))
     return { ...base, intent: { type: "STOCK_GRAMS" }, confidence: "عالية", explanation: "فهمت إنك بتسأل عن جرامات المخزون والمركز" };
 
   if (/احسب|حساب|تكلف|هتتكلف|تعمل كام|بكام/.test(t) && extractGramsMg(t) != null) {
@@ -178,6 +197,6 @@ export function parseVoiceCommand(transcript: string): VoiceParse {
     ...base,
     intent: { type: "UNKNOWN" },
     confidence: "منخفضة",
-    explanation: "ما فهمتش الأمر ده — جرّب: سعر الجرام عيار ٢١؟ أو احسب غويشة اتناشر جرام عيار واحد وعشرين مصنعية مية وخمسين",
+    explanation: "ما فهمتش الأمر ده — جرّب: استبدال قديم اتناشر جرام ونص والجديدة خمستاشر جرام مصنعية مية وخمسين، أو إحنا واقفين فين؟",
   };
 }
